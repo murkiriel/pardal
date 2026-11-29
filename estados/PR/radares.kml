@@ -69,7 +69,6 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-53.120449,-26.069987,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-53.088250,-26.069117,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-53.720958,-26.068501,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-53.033949,-26.066396,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-53.057798,-26.064442,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-53.719324,-26.064330,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-53.058295,-26.060928,0</coordinates></Point></Placemark>
@@ -149,10 +148,12 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: PRF</description><Point><coordinates>-49.935798,-25.845140,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 289° (oeste)</description><Point><coordinates>-49.072600,-25.845100,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT · sentido 226° (sudoeste)</description><Point><coordinates>-53.753836,-25.844606,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: PRF · sentido 46° (nordeste)</description><Point><coordinates>-49.349387,-25.844178,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: PRF · sentido 226° (sudoeste)</description><Point><coordinates>-49.348523,-25.843362,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 160° (sul)</description><Point><coordinates>-50.836236,-25.842723,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 226° (sudoeste)</description><Point><coordinates>-49.347278,-25.842278,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT+OSM</description><Point><coordinates>-49.027230,-25.840020,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: PRF · sentido 339° (norte)</description><Point><coordinates>-49.329087,-25.801903,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.326523,-25.787001,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-49.847030,-25.785570,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT+OSM · sentido 11° (norte)</description><Point><coordinates>-49.324472,-25.778139,0</coordinates></Point></Placemark>
@@ -469,6 +470,7 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.671044,-25.471294,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT</description><Point><coordinates>-50.467598,-25.470968,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-50.321984,-25.470919,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT+OSM</description><Point><coordinates>-50.470551,-25.470816,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: CURITIBA+OSM</description><Point><coordinates>-49.254920,-25.470630,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-50.466551,-25.470526,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: CURITIBA</description><Point><coordinates>-49.255210,-25.470520,0</coordinates></Point></Placemark>
@@ -496,6 +498,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CURITIBA</description><Point><coordinates>-49.283530,-25.465460,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.284108,-25.464887,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.761246,-25.464365,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT</description><Point><coordinates>-50.385353,-25.463829,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-50.382934,-25.463743,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.251362,-25.462952,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT+OSM</description><Point><coordinates>-49.587210,-25.462920,0</coordinates></Point></Placemark>
@@ -527,11 +530,11 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.287747,-25.453856,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.287981,-25.453689,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT</description><Point><coordinates>-50.647387,-25.453245,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: PRF</description><Point><coordinates>-50.649962,-25.453240,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.242723,-25.453193,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: CURITIBA</description><Point><coordinates>-49.243380,-25.453190,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-50.646984,-25.453163,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: CURITIBA+OSM</description><Point><coordinates>-49.242830,-25.452720,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT</description><Point><coordinates>-50.655944,-25.452706,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-50.657852,-25.452137,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CURITIBA+OSM</description><Point><coordinates>-49.263860,-25.452110,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: CURITIBA</description><Point><coordinates>-49.263910,-25.451850,0</coordinates></Point></Placemark>
@@ -712,6 +715,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CURITIBA</description><Point><coordinates>-49.271320,-25.431930,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.328877,-25.430615,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-49.213540,-25.430543,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT</description><Point><coordinates>-49.333098,-25.430500,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.263935,-25.430184,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CURITIBA+OSM</description><Point><coordinates>-49.266570,-25.430010,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CURITIBA+OSM</description><Point><coordinates>-49.213730,-25.430010,0</coordinates></Point></Placemark>

@@ -113,7 +113,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.286190,-14.795053,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-39.032989,-14.791717,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.032173,-14.787478,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-39.290530,-14.786640,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-39.290530,-14.786640,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-39.222698,-14.785693,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-39.059068,-14.773379,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-40.688952,-14.755903,0</coordinates></Point></Placemark>
@@ -192,7 +192,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-39.957754,-13.012055,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: TRANSALVADOR+INMETRO</description><Point><coordinates>-38.471268,-13.011744,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: TRANSALVADOR+INMETRO</description><Point><coordinates>-38.493544,-13.011125,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: TRANSALVADOR+OSM</description><Point><coordinates>-38.467610,-13.010798,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: TRANSALVADOR</description><Point><coordinates>-38.467610,-13.010798,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.501014,-13.010783,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-39.071500,-13.010700,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 30 km/h</name><description>Fonte: TRANSALVADOR</description><Point><coordinates>-38.529221,-13.009808,0</coordinates></Point></Placemark>
@@ -271,7 +271,6 @@
 <Placemark><name>Radar 70 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.395955,-12.958413,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: TRANSALVADOR+OSM</description><Point><coordinates>-38.454140,-12.957650,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: TRANSALVADOR+OSM</description><Point><coordinates>-38.454370,-12.957420,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.465263,-12.957413,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.386955,-12.955829,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 70 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.386420,-12.955398,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 185° (sul)</description><Point><coordinates>-38.471488,-12.954744,0</coordinates></Point></Placemark>
@@ -381,7 +380,8 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.113500,-12.686200,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-45.930663,-12.684387,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.306420,-12.682870,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-39.142411,-12.682702,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-39.142411,-12.682702,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.142119,-12.682355,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.383400,-12.681200,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.510800,-12.673100,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.113021,-12.665453,0</coordinates></Point></Placemark>
@@ -409,7 +409,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.051528,-12.601955,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.045530,-12.600200,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.042510,-12.591080,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-38.975431,-12.569637,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-38.975431,-12.569637,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT+OSM</description><Point><coordinates>-38.977916,-12.554937,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-38.504926,-12.534563,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: SEINFRA-BA</description><Point><coordinates>-38.307700,-12.533350,0</coordinates></Point></Placemark>
@@ -603,6 +603,14 @@
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: TRANSALVADOR+OSM</description><Point><coordinates>-38.336055,-12.940866,0</coordinates></Point></Placemark>
 </Folder>
 <Folder><name>Avanço de sinal vermelho</name>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.472458,-13.013597,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.471317,-13.011857,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.467736,-13.011073,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.500406,-13.006452,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.450211,-12.987292,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.435164,-12.969043,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.471170,-12.961732,0</coordinates></Point></Placemark>
+<Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.465268,-12.957456,0</coordinates></Point></Placemark>
 <Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.365909,-12.944629,0</coordinates></Point></Placemark>
 <Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.365906,-12.944434,0</coordinates></Point></Placemark>
 <Placemark><name>Avanço de sinal</name><description>Fonte: OSM</description><Point><coordinates>-38.335990,-12.940708,0</coordinates></Point></Placemark>

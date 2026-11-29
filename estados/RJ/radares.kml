@@ -213,7 +213,6 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: RIO</description><Point><coordinates>-43.197560,-22.940976,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-43.590354,-22.940933,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: RIO+OSM</description><Point><coordinates>-43.367805,-22.940791,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: RIO</description><Point><coordinates>-43.332117,-22.940623,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: RIO</description><Point><coordinates>-43.685468,-22.940195,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: RIO</description><Point><coordinates>-43.196968,-22.940091,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-43.171171,-22.939847,0</coordinates></Point></Placemark>

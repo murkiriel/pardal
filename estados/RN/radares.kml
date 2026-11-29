@@ -42,7 +42,7 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 17° (norte)</description><Point><coordinates>-35.225583,-5.881733,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 215° (sudoeste)</description><Point><coordinates>-35.224401,-5.878233,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 85° (leste)</description><Point><coordinates>-35.402525,-5.866615,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-35.361414,-5.866534,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: DNIT</description><Point><coordinates>-35.361414,-5.866534,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 286° (oeste)</description><Point><coordinates>-35.342811,-5.864739,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 25° (nordeste)</description><Point><coordinates>-35.214212,-5.860889,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-35.205754,-5.856807,0</coordinates></Point></Placemark>

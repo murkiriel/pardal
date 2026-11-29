@@ -503,9 +503,8 @@
 <wpt lat="-23.717110" lon="-46.551829"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.716525" lon="-47.414599"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.716275" lon="-46.852220"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.715458" lon="-46.533179"><name>Radar 50 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.715458" lon="-46.533179"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.715315" lon="-46.599598"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.715168" lon="-46.592392"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.715164" lon="-46.699042"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO · sentido 199° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.715152" lon="-46.533067"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.715111" lon="-46.541760"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
@@ -616,7 +615,7 @@
 <wpt lat="-23.695250" lon="-46.553100"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.694734" lon="-46.543892"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.694336" lon="-46.568239"><name>Avanço de sinal</name><desc>Fonte: OSM</desc><type>RED_LIGHT</type></wpt>
-<wpt lat="-23.693639" lon="-46.567976"><name>Radar 40 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.693639" lon="-46.567976"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.693505" lon="-46.568016"><name>Avanço de sinal</name><desc>Fonte: OSM</desc><type>RED_LIGHT</type></wpt>
 <wpt lat="-23.693445" lon="-46.701553"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.692376" lon="-46.507157"><name>Radar 50 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
@@ -839,7 +838,7 @@
 <wpt lat="-23.647725" lon="-46.868205"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.647718" lon="-46.727634"><name>Radar 60 km/h</name><desc>Fonte: CET-SP · sentido 167° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.647150" lon="-46.632090"><name>Radar 70 km/h</name><desc>Fonte: CET-SP+OSM · sentido 201° (sul)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.646934" lon="-46.488861"><name>Radar 60 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.646934" lon="-46.488861"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.646800" lon="-46.631670"><name>Radar 70 km/h</name><desc>Fonte: CET-SP+OSM · sentido 20° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.646669" lon="-46.808498"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.645896" lon="-46.710138"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
@@ -1491,12 +1490,12 @@
 <wpt lat="-23.554721" lon="-46.650253"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.554588" lon="-46.648744"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM · sentido 208° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.554359" lon="-46.680285"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM · sentido 223° (sudoeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.554333" lon="-47.107085"><name>Radar</name><desc>Fonte: DER-SP · sentido 67° (nordeste)</desc><type>FIXED</type></wpt>
+<wpt lat="-23.554333" lon="-47.107085"><name>Radar 80 km/h</name><desc>Fonte: DER-SP+OSM · sentido 67° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.554295" lon="-46.435097"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.554264" lon="-46.676087"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.554244" lon="-46.485984"><name>Radar 40 km/h</name><desc>Fonte: CET-SP · sentido 291° (oeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.553961" lon="-46.675548"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO · sentido 237° (sudoeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.553939" lon="-47.106725"><name>Radar</name><desc>Fonte: DER-SP · sentido 247° (sudoeste)</desc><type>FIXED</type></wpt>
+<wpt lat="-23.553939" lon="-47.106725"><name>Radar 80 km/h</name><desc>Fonte: DER-SP+OSM · sentido 247° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.553853" lon="-47.116280"><name>Radar</name><desc>Fonte: DER-SP · sentido 316° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.553424" lon="-46.779411"><name>Radar 50 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.553290" lon="-45.250128"><name>Radar 60 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
@@ -2088,7 +2087,7 @@
 <wpt lat="-23.503766" lon="-46.222381"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.503556" lon="-46.603398"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.503345" lon="-46.619954"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM · sentido 44° (nordeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.503242" lon="-46.609540"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.503242" lon="-46.609540"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.502924" lon="-47.452627"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.502869" lon="-46.666640"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM · sentido 39° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.502746" lon="-46.458631"><name>Radar 50 km/h</name><desc>Fonte: CET-SP · sentido 167° (sul)</desc><type>FIXED</type></wpt>
@@ -2114,10 +2113,10 @@
 <wpt lat="-23.500203" lon="-46.628933"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.500136" lon="-46.622327"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM · sentido 1° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.500000" lon="-46.524730"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.499873" lon="-46.608510"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.499873" lon="-46.608510"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.499697" lon="-46.680444"><name>Radar 40 km/h</name><desc>Fonte: CET-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.499665" lon="-46.523095"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM · sentido 251° (oeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.499611" lon="-46.598713"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.499611" lon="-46.598713"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.499519" lon="-46.464454"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.499234" lon="-46.487386"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.499167" lon="-46.587676"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
@@ -2132,7 +2131,7 @@
 <wpt lat="-23.497824" lon="-46.615734"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.497386" lon="-46.706363"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.497266" lon="-46.612284"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.496879" lon="-46.630977"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM · sentido 357° (norte)</desc><type>FIXED</type></wpt>
+<wpt lat="-23.496879" lon="-46.630977"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM · sentido 357° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.496875" lon="-46.612324"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.496371" lon="-46.507034"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.496162" lon="-47.641964"><name>Radar</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
@@ -2231,7 +2230,6 @@
 <wpt lat="-23.480776" lon="-46.674098"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM · sentido 223° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.480406" lon="-46.632242"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+INMETRO+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.480371" lon="-46.567206"><name>Radar 40 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.480334" lon="-46.539734"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.480105" lon="-46.673330"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM · sentido 16° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.480018" lon="-47.467388"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.479988" lon="-46.447129"><name>Radar 100 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -2371,7 +2369,6 @@
 <wpt lat="-23.459250" lon="-46.344667"><name>Radar</name><desc>Fonte: DER-SP · sentido 255° (oeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.459017" lon="-46.446298"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.458908" lon="-46.483360"><name>Radar 90 km/h</name><desc>Fonte: ANTT · sentido 247° (sudoeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.458883" lon="-46.521321"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.458779" lon="-46.563839"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.458767" lon="-46.494342"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.458700" lon="-46.347060"><name>Radar</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
@@ -2393,7 +2390,6 @@
 <wpt lat="-23.456241" lon="-46.246118"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.456218" lon="-46.246018"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.455943" lon="-47.464983"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.455729" lon="-46.549499"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.455261" lon="-47.463853"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.455028" lon="-47.477339"><name>Radar 50 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.455023" lon="-46.557807"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
@@ -2402,7 +2398,6 @@
 <wpt lat="-23.454198" lon="-47.473174"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.454105" lon="-47.445232"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.453592" lon="-47.484350"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.453383" lon="-46.520227"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.453290" lon="-49.397330"><name>Radar 60 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.453259" lon="-46.914888"><name>Radar 60 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.453095" lon="-46.508935"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
@@ -2411,6 +2406,7 @@
 <wpt lat="-23.452810" lon="-47.456061"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.452789" lon="-46.517473"><name>Radar 50 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.452705" lon="-47.458613"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.452695" lon="-45.074811"><name>Radar 40 km/h</name><desc>Fonte: ANTT+OSM · sentido 316° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.452607" lon="-46.484286"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.452593" lon="-47.458424"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.452495" lon="-47.458245"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -2421,7 +2417,6 @@
 <wpt lat="-23.451483" lon="-46.515650"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.451334" lon="-46.493335"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.451099" lon="-46.378782"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.450198" lon="-46.508061"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.450040" lon="-46.715563"><name>Radar 40 km/h</name><desc>Fonte: CET-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.449890" lon="-46.493662"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.449193" lon="-46.721600"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM · sentido 163° (sul)</desc><type>FIXED</type></wpt>
@@ -2449,11 +2444,12 @@
 <wpt lat="-23.441117" lon="-47.515051"><name>Radar 60 km/h</name><desc>Fonte: DER-SP+OSM · sentido 346° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.441080" lon="-45.611440"><name>Radar 80 km/h</name><desc>Fonte: DER-SP+OSM · sentido 151° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.440874" lon="-46.616184"><name>Radar 40 km/h</name><desc>Fonte: CET-SP</desc><type>FIXED</type></wpt>
+<wpt lat="-23.440116" lon="-45.087368"><name>Radar 40 km/h</name><desc>Fonte: ANTT · sentido 158° (sul)</desc><type>FIXED</type></wpt>
+<wpt lat="-23.439830" lon="-45.087480"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.439502" lon="-46.721298"><name>Radar 50 km/h</name><desc>Fonte: CET-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.439313" lon="-46.769053"><name>Radar 100 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.439181" lon="-47.516031"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.439148" lon="-46.519717"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.437967" lon="-46.547846"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.437738" lon="-46.432452"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.437684" lon="-46.432245"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.437676" lon="-47.512860"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -2499,17 +2495,17 @@
 <wpt lat="-23.427043" lon="-46.503008"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.426644" lon="-46.280072"><name>Radar 80 km/h</name><desc>Fonte: DER-SP · sentido 308° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.426028" lon="-46.404565"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-23.425878" lon="-45.077354"><name>Radar 40 km/h</name><desc>Fonte: ANTT</desc><type>FIXED</type></wpt>
+<wpt lat="-23.425793" lon="-45.077134"><name>Radar 110 km/h</name><desc>Fonte: ANTT+OSM · sentido 50° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.425276" lon="-46.029955"><name>Radar 30 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.424466" lon="-46.407637"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.424243" lon="-46.493426"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.424005" lon="-46.493113"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.423617" lon="-47.405189"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.423595" lon="-46.505975"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.423426" lon="-47.406524"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.423349" lon="-49.099785"><name>Radar</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.423348" lon="-47.408127"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.422975" lon="-47.152752"><name>Radar 120 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.422790" lon="-46.554404"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.421892" lon="-46.030269"><name>Radar 30 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.421849" lon="-46.564397"><name>Radar 80 km/h</name><desc>Fonte: DER-SP · sentido 263° (oeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.421421" lon="-46.016049"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -2576,7 +2572,6 @@
 <wpt lat="-23.404039" lon="-47.314219"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.404004" lon="-46.041609"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.403977" lon="-47.314545"><name>Radar</name><desc>Fonte: DER-SP · sentido 279° (oeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-23.403446" lon="-46.518459"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.403245" lon="-47.337454"><name>Radar</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.403164" lon="-46.738880"><name>Radar 40 km/h</name><desc>Fonte: CET-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-23.402876" lon="-46.317192"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -2906,7 +2901,6 @@
 <wpt lat="-23.207826" lon="-45.422963"><name>Radar 40 km/h</name><desc>Fonte: DER-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.207710" lon="-45.422621"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.207401" lon="-46.814259"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.207084" lon="-46.863264"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.206541" lon="-45.904992"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.205720" lon="-46.869642"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.203907" lon="-46.786950"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
@@ -2940,7 +2934,6 @@
 <wpt lat="-23.189808" lon="-46.872966"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.189532" lon="-46.890491"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.189512" lon="-46.882292"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-23.189058" lon="-46.868832"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.188621" lon="-45.878509"><name>Radar 50 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.187897" lon="-46.932464"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.187038" lon="-47.523517"><name>Radar 30 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -3005,7 +2998,6 @@
 <wpt lat="-23.149518" lon="-46.930928"><name>Radar 30 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-23.148332" lon="-47.253388"><name>Radar 110 km/h</name><desc>Fonte: DER-SP · sentido 217° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.143377" lon="-48.415708"><name>Radar 120 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-23.142075" lon="-46.943287"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-23.141246" lon="-47.733169"><name>Radar 80 km/h</name><desc>Fonte: DER-SP · sentido 28° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.141172" lon="-47.732922"><name>Radar 80 km/h</name><desc>Fonte: DER-SP · sentido 28° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-23.138600" lon="-48.440400"><name>Radar 120 km/h</name><desc>Fonte: DER-SP+OSM · sentido 104° (leste)</desc><type>FIXED</type></wpt>
@@ -3371,7 +3363,6 @@
 <wpt lat="-22.908751" lon="-47.215868"><name>Radar</name><desc>Fonte: DER-SP · sentido 120° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.907392" lon="-47.057983"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.906152" lon="-47.039694"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-22.906034" lon="-47.044458"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.905384" lon="-47.009031"><name>Radar 100 km/h</name><desc>Fonte: DER-SP+OSM · sentido 17° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.905334" lon="-47.050521"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-22.903830" lon="-47.004230"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
@@ -3412,7 +3403,6 @@
 <wpt lat="-22.891483" lon="-47.062975"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.890720" lon="-48.474920"><name>Radar</name><desc>Fonte: DER-SP · sentido 239° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.890151" lon="-45.379515"><name>Radar 50 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
-<wpt lat="-22.889584" lon="-47.192597"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.889487" lon="-46.983561"><name>Radar</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.889035" lon="-48.458815"><name>Radar</name><desc>Fonte: DER-SP · sentido 162° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.888771" lon="-48.458684"><name>Radar</name><desc>Fonte: DER-SP · sentido 347° (norte)</desc><type>FIXED</type></wpt>
@@ -3504,6 +3494,8 @@
 <wpt lat="-22.846068" lon="-45.615597"><name>Radar 40 km/h</name><desc>Fonte: DER-SP+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-22.844706" lon="-47.081201"><name>Radar</name><desc>Fonte: DER-SP · sentido 220° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.843409" lon="-47.047454"><name>Radar 100 km/h</name><desc>Fonte: DER-SP+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-22.843230" lon="-45.224667"><name>Radar 100 km/h</name><desc>Fonte: ANTT · sentido 23° (nordeste)</desc><type>FIXED</type></wpt>
+<wpt lat="-22.842587" lon="-45.224316"><name>Radar 100 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-22.842088" lon="-47.168686"><name>Radar</name><desc>Fonte: DER-SP · sentido 140° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.842075" lon="-47.168205"><name>Radar</name><desc>Fonte: DER-SP · sentido 319° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.841858" lon="-50.511206"><name>Radar 60 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
@@ -3895,7 +3887,7 @@
 <wpt lat="-22.470989" lon="-47.504558"><name>Radar 110 km/h</name><desc>Fonte: DER-SP+OSM · sentido 116° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.469420" lon="-48.553251"><name>Radar 60 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-22.469419" lon="-48.553222"><name>Radar 50 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
-<wpt lat="-22.469026" lon="-48.553360"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-22.469028" lon="-48.553373"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-22.467694" lon="-47.511472"><name>Radar 110 km/h</name><desc>Fonte: DER-SP+OSM · sentido 295° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-22.460583" lon="-49.337839"><name>Radar 50 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>
 <wpt lat="-22.460494" lon="-46.790302"><name>Radar 80 km/h</name><desc>Fonte: DER-SP</desc><type>FIXED</type></wpt>

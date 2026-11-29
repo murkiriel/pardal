@@ -323,7 +323,6 @@
 <wpt lat="-22.940976" lon="-43.197560"><name>Radar 40 km/h</name><desc>Fonte: RIO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.940933" lon="-43.590354"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-22.940791" lon="-43.367805"><name>Radar 40 km/h</name><desc>Fonte: RIO+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-22.940623" lon="-43.332117"><name>Radar 40 km/h</name><desc>Fonte: RIO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.940195" lon="-43.685468"><name>Radar 50 km/h</name><desc>Fonte: RIO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.940091" lon="-43.196968"><name>Radar 40 km/h</name><desc>Fonte: RIO</desc><type>FIXED</type></wpt>
 <wpt lat="-22.939847" lon="-43.171171"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>

@@ -28,7 +28,7 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-35.892007,-7.299750,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT</description><Point><coordinates>-35.890755,-7.292514,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-35.767196,-7.281763,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 258° (oeste)</description><Point><coordinates>-35.767616,-7.281722,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: DNIT · sentido 258° (oeste)</description><Point><coordinates>-35.767616,-7.281722,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT+OSM · sentido 149° (sudeste)</description><Point><coordinates>-35.771188,-7.279490,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 276° (oeste)</description><Point><coordinates>-35.744783,-7.277118,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DNIT · sentido 127° (sudeste)</description><Point><coordinates>-35.746467,-7.276792,0</coordinates></Point></Placemark>
@@ -132,7 +132,6 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-34.850244,-7.126736,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMJP</description><Point><coordinates>-34.849687,-7.126389,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 117° (sudeste)</description><Point><coordinates>-34.942940,-7.126183,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 56° (nordeste)</description><Point><coordinates>-34.948963,-7.126112,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-34.930485,-7.125903,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMJP</description><Point><coordinates>-34.838735,-7.125803,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMJP+OSM</description><Point><coordinates>-34.839089,-7.125669,0</coordinates></Point></Placemark>

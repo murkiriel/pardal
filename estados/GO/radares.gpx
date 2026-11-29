@@ -848,6 +848,7 @@
 <wpt lat="-16.106317" lon="-49.334353"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-16.105597" lon="-48.451473"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-16.104406" lon="-47.963111"><name>Radar 60 km/h</name><desc>Fonte: DER-GO</desc><type>FIXED</type></wpt>
+<wpt lat="-16.103908" lon="-48.869386"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 264° (oeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-16.102987" lon="-47.960114"><name>Radar 60 km/h</name><desc>Fonte: DER-GO</desc><type>FIXED</type></wpt>
 <wpt lat="-16.102225" lon="-47.948994"><name>Radar 40 km/h</name><desc>Fonte: DER-GO</desc><type>FIXED</type></wpt>
 <wpt lat="-16.101981" lon="-48.465910"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
