@@ -192,8 +192,8 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.598828,-3.888872,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.598725,-3.888142,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.501807,-3.887176,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.452793,-3.881035,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.458650,-3.879883,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.452793,-3.881035,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.458650,-3.879883,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 11° (norte)</description><Point><coordinates>-38.500383,-3.878207,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT+OSM · sentido 196° (sul)</description><Point><coordinates>-38.500180,-3.876627,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.463491,-3.875341,0</coordinates></Point></Placemark>
@@ -207,8 +207,8 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.474227,-3.865684,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.472110,-3.864196,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.677943,-3.862335,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.471664,-3.858603,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.471593,-3.858563,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.471652,-3.858605,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.471553,-3.858546,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.547465,-3.857880,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.474945,-3.851586,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.476516,-3.849095,0</coordinates></Point></Placemark>
@@ -223,6 +223,7 @@
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.548326,-3.823861,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.550633,-3.823492,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.550277,-3.823479,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.536930,-3.823078,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.481184,-3.822332,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.481312,-3.822255,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.560597,-3.819846,0</coordinates></Point></Placemark>
@@ -344,7 +345,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.547626,-3.777978,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.547495,-3.777911,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.574747,-3.775290,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.574725,-3.774997,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.574725,-3.774997,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.499433,-3.774648,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.481653,-3.774535,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.582811,-3.774491,0</coordinates></Point></Placemark>
@@ -384,7 +385,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.504365,-3.757324,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.504670,-3.757320,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.591222,-3.757307,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.538891,-3.757252,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.538891,-3.757252,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.560845,-3.757164,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.490650,-3.757143,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.591826,-3.757140,0</coordinates></Point></Placemark>
@@ -420,7 +421,6 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.457636,-3.748639,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.584713,-3.748626,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.545859,-3.748360,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.615146,-3.748358,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.584751,-3.748355,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.461226,-3.748150,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.561371,-3.747920,0</coordinates></Point></Placemark>
@@ -434,7 +434,7 @@
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.547606,-3.746954,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.491712,-3.746840,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.489465,-3.746748,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.489459,-3.746606,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.489459,-3.746606,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.660323,-3.745989,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.469797,-3.745510,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.469536,-3.745482,0</coordinates></Point></Placemark>
@@ -451,6 +451,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.622540,-3.742979,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.622271,-3.742922,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.479742,-3.742256,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-38.489305,-3.742106,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.566393,-3.741890,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.453182,-3.741733,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.525957,-3.741660,0</coordinates></Point></Placemark>
@@ -515,7 +516,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.480507,-3.726915,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.506269,-3.726795,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO</description><Point><coordinates>-38.498561,-3.726469,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.489221,-3.726310,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.489221,-3.726310,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: PMF</description><Point><coordinates>-38.498325,-3.726290,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.495211,-3.726050,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-38.461838,-3.725880,0</coordinates></Point></Placemark>
@@ -575,6 +576,12 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.362325,-3.673499,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.369072,-3.673018,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-40.350900,-3.672370,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.112062,-3.671953,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-39.111916,-3.671950,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.976080,-3.670274,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.975956,-3.670209,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.980220,-3.668296,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.980553,-3.668084,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.377536,-3.656492,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.762792,-3.648499,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-38.760008,-3.648362,0</coordinates></Point></Placemark>
@@ -616,7 +623,7 @@
 <Placemark><name>Radar de trecho 60 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.560842,-3.769798,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 60 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.560892,-3.769775,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.546743,-3.761140,0</coordinates></Point></Placemark>
-<Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.564167,-3.760220,0</coordinates></Point></Placemark>
+<Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.564167,-3.760220,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 60 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.553585,-3.757060,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.555546,-3.755150,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.555327,-3.754780,0</coordinates></Point></Placemark>
@@ -645,7 +652,7 @@
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.568719,-3.708390,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.568513,-3.708300,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.574354,-3.706220,0</coordinates></Point></Placemark>
-<Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.574294,-3.706070,0</coordinates></Point></Placemark>
+<Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+INMETRO+OSM</description><Point><coordinates>-38.574294,-3.706070,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.585958,-3.700880,0</coordinates></Point></Placemark>
 <Placemark><name>Radar de trecho 50 km/h</name><description>Fonte: PMF+OSM</description><Point><coordinates>-38.585894,-3.700780,0</coordinates></Point></Placemark>
 </Folder>

@@ -144,6 +144,8 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 354° (norte)</description><Point><coordinates>-40.379800,-19.756700,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.379984,-19.755835,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 174° (sul)</description><Point><coordinates>-40.380100,-19.755100,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.377537,-19.747516,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.366285,-19.743987,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.359576,-19.730879,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.359256,-19.730337,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 334° (noroeste)</description><Point><coordinates>-40.388254,-19.692172,0</coordinates></Point></Placemark>
@@ -156,8 +158,8 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 149° (sudeste)</description><Point><coordinates>-40.399875,-19.676945,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 1° (norte)</description><Point><coordinates>-40.462723,-19.649859,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DNIT · sentido 193° (sul)</description><Point><coordinates>-40.462493,-19.648048,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT · sentido 34° (nordeste)</description><Point><coordinates>-40.227000,-19.632400,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT · sentido 214° (sudoeste)</description><Point><coordinates>-40.225900,-19.630700,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT+OSM · sentido 34° (nordeste)</description><Point><coordinates>-40.227000,-19.632400,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT+OSM · sentido 214° (sudoeste)</description><Point><coordinates>-40.225900,-19.630700,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-40.200937,-19.598178,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 31° (nordeste)</description><Point><coordinates>-40.200700,-19.597900,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT · sentido 222° (sudoeste)</description><Point><coordinates>-40.199300,-19.596100,0</coordinates></Point></Placemark>

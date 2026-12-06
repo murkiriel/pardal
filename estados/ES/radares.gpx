@@ -151,6 +151,8 @@
 <wpt lat="-19.756700" lon="-40.379800"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 354° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-19.755835" lon="-40.379984"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-19.755100" lon="-40.380100"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 174° (sul)</desc><type>FIXED</type></wpt>
+<wpt lat="-19.747516" lon="-40.377537"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-19.743987" lon="-40.366285"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-19.730879" lon="-40.359576"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-19.730337" lon="-40.359256"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-19.692172" lon="-40.388254"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 334° (noroeste)</desc><type>FIXED</type></wpt>
@@ -163,8 +165,8 @@
 <wpt lat="-19.676945" lon="-40.399875"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 149° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-19.649859" lon="-40.462723"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 1° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-19.648048" lon="-40.462493"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 193° (sul)</desc><type>FIXED</type></wpt>
-<wpt lat="-19.632400" lon="-40.227000"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 34° (nordeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-19.630700" lon="-40.225900"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 214° (sudoeste)</desc><type>FIXED</type></wpt>
+<wpt lat="-19.632400" lon="-40.227000"><name>Radar 80 km/h</name><desc>Fonte: ANTT+OSM · sentido 34° (nordeste)</desc><type>FIXED</type></wpt>
+<wpt lat="-19.630700" lon="-40.225900"><name>Radar 80 km/h</name><desc>Fonte: ANTT+OSM · sentido 214° (sudoeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-19.598178" lon="-40.200937"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-19.597900" lon="-40.200700"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 31° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-19.596100" lon="-40.199300"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 222° (sudoeste)</desc><type>FIXED</type></wpt>

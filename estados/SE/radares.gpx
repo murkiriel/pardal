@@ -21,6 +21,7 @@
 <wpt lat="-11.357700" lon="-37.452300"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-11.351300" lon="-37.448800"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-11.348831" lon="-37.617012"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-11.318628" lon="-37.553578"><name>Radar 60 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-11.311920" lon="-37.599070"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-11.301800" lon="-37.452500"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-11.294700" lon="-37.452000"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
@@ -121,7 +122,7 @@
 <wpt lat="-10.908359" lon="-37.087548"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.907046" lon="-37.096888"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.906941" lon="-37.096907"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-10.906931" lon="-37.096457"><name>Radar</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
+<wpt lat="-10.906931" lon="-37.096457"><name>Radar 40 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-10.906115" lon="-37.052624"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.905956" lon="-37.052382"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.905946" lon="-37.111775"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
@@ -147,6 +148,7 @@
 <wpt lat="-10.896409" lon="-37.105087"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.895940" lon="-37.132134"><name>Radar 60 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.890553" lon="-37.051994"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-10.871409" lon="-37.164891"><name>Radar 60 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.868706" lon="-37.079226"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.860187" lon="-37.135513"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.860186" lon="-37.135431"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
@@ -157,10 +159,14 @@
 <wpt lat="-10.807461" lon="-37.556549"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.807389" lon="-37.140258"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.805755" lon="-37.181808"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
+<wpt lat="-10.802525" lon="-37.267780"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
+<wpt lat="-10.801922" lon="-37.268660"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.781369" lon="-37.141237"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.779813" lon="-37.139956"><name>Radar 40 km/h</name><desc>Fonte: DNIT · sentido 44° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-10.772202" lon="-37.148714"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.765300" lon="-37.159340"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
+<wpt lat="-10.764504" lon="-37.322252"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
+<wpt lat="-10.761690" lon="-37.388349"><name>Radar 40 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.760320" lon="-37.852390"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.752161" lon="-37.791062"><name>Radar 40 km/h</name><desc>Fonte: DER-SE+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.745006" lon="-37.502908"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
@@ -174,6 +180,7 @@
 <wpt lat="-10.701475" lon="-37.444184"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.697449" lon="-37.256286"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.688281" lon="-37.792500"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
+<wpt lat="-10.683809" lon="-37.440799"><name>Radar 40 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.668400" lon="-37.311500"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.660592" lon="-36.894233"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.648598" lon="-36.905884"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
@@ -205,6 +212,7 @@
 <wpt lat="-10.371476" lon="-37.248651"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.360977" lon="-36.752347"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.360091" lon="-37.255687"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
+<wpt lat="-10.358370" lon="-37.699196"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-10.295263" lon="-37.032193"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.275514" lon="-37.115852"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
 <wpt lat="-10.270556" lon="-37.301389"><name>Radar 50 km/h</name><desc>Fonte: DER-SE</desc><type>FIXED</type></wpt>
