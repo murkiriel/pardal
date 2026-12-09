@@ -7,7 +7,7 @@
 #   uv pip compile requirements-dev.in --generate-hashes --python-version 3.12 \
 #     --python-platform x86_64-unknown-linux-gnu -o requirements-dev.txt
 # Ao atualizar alguma versão, rode os testes e um build de um estado antes de publicar.
-requests==2.32.5
+requests==2.33.0
 osmium==4.3.1      # pyosmium: filtro do extrato .pbf da Geofabrik (dispensa o binário osmium)
 openpyxl==3.1.5    # leitura dos XLSX do DNIT / Artesp / DER-SP
 shapely==2.1.2     # UF de cada ponto pelo polígono do IBGE (opcional — sem ele, recorte por bbox)
