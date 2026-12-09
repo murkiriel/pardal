@@ -98,6 +98,33 @@ class SourceCacheTest(_Isolated):
         self.assertEqual(source_cache.load("FONTE", self.raw, lambda: [], []), [1, 2, 3])
         self.assertIn("veio vazia", self.new_warnings()[0])
 
+    def test_read_that_shrank_keeps_the_copy_and_warns(self):
+        old = SourceData(cameras=[_cam(-22.9 + i / 1000) for i in range(635)])
+        source_cache.load("RIO", self.raw, lambda: old, SourceData())
+        new = SourceData(cameras=old.cameras[:554])
+        self.assertEqual(len(source_cache.load("RIO", self.raw, lambda: new, SourceData()).cameras), 635)
+        self.assertEqual(self.new_failures(), [])
+        self.assertIn("veio menor (radares 554 de 635)", self.new_warnings()[0])
+        # a cópia não foi trocada pela leitura menor
+        self.assertEqual(len(source_cache.load("RIO", self.raw, lambda: new, SourceData()).cameras), 635)
+
+    def test_small_or_growing_change_replaces_the_copy(self):
+        source_cache.load("FONTE", self.raw, lambda: list(range(100)), [])
+        self.assertEqual(len(source_cache.load("FONTE", self.raw, lambda: list(range(91)), [])), 91)
+        self.assertEqual(len(source_cache.load("FONTE", self.raw, lambda: list(range(200)), [])), 200)
+        self.assertEqual(self.new_warnings(), [])
+
+    def test_shrank_needs_both_the_fraction_and_the_count(self):
+        self.assertEqual(source_cache.shrank(list(range(5)), list(range(30))), "itens 5 de 30")
+        self.assertIsNone(source_cache.shrank(list(range(910)), list(range(1000))))    # 9%
+        self.assertEqual(source_cache.shrank(list(range(880)), list(range(1000))), "itens 880 de 1000")
+        self.assertIsNone(source_cache.shrank(list(range(15)), list(range(30))))       # 50%, só 15 itens
+        self.assertEqual(source_cache.shrank(("2026-10", list(range(50))), ("2026-09", list(range(100)))),
+                         "itens 50 de 100")
+        self.assertIsNone(source_cache.shrank("texto", "outro"))
+        lims = SourceData(limits=[1] * 100)
+        self.assertEqual(source_cache.shrank(SourceData(limits=[1] * 50), lims), "limites 50 de 100")
+
     def test_empty_read_without_copy_is_accepted(self):
         self.assertEqual(source_cache.load("FONTE", self.raw, lambda: ("", []), ("", [])), ("", []))
         self.assertEqual((self.new_failures(), self.new_warnings()), ([], []))

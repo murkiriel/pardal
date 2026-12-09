@@ -2,7 +2,8 @@
 
 Cada fonte é lida por `load()`. Leitura boa: o resultado é guardado em data/raw/fontes/<nome>.pickle
 e segue para o build. Leitura que falha — exceção, uma base interna da fonte que falhou (DER-SP,
-capitais, malha do DER-GO) ou resultado vazio quando a cópia tinha dados — usa essa cópia: a falha
+capitais, malha do DER-GO), resultado vazio quando a cópia tinha dados ou resultado que encolheu
+mais que MAX_DROP em relação à cópia (`shrank`) — usa essa cópia: a falha
 vira aviso (`failures.warn`, com a data da cópia), as outras fontes seguem normalmente e a
 publicação não é barrada. Sem cópia (fonte que nunca foi lida com sucesso nesta máquina, ou cache do
 Actions apagado), vale o que a fonte tinha na edição publicada (`edition`, datakit/edition.py), também
@@ -32,6 +33,11 @@ CACHE_DIR = "fontes"
 FORMAT = 1   # sobe quando o envelope abaixo muda
 # Fonte que fica isto sem leitura boa: o aviso ganha "ATENÇÃO" (a fonte pode ter mudado de endereço)
 STALE_DAYS = 60
+# Leitura que encolheu mais que isto (e pelo menos MIN_DROP itens) em relação à cópia conta como
+# falha: em 01/12/2026 o Rio perdeu 81 de 635 radares sem erro (o geocodificador da prefeitura parou de
+# achar números de porta), e a trava do publish.py, por estado, não viu (o RJ caiu 3,6%).
+MAX_DROP = 0.10
+MIN_DROP = 20
 
 _DATES: Dict[str, str] = {}
 
@@ -65,6 +71,33 @@ def _empty(value: Any) -> Optional[bool]:
     if isinstance(value, tuple):
         inner = [e for e in (_empty(x) for x in value) if e is not None]
         return all(inner) if inner else None
+    return None
+
+
+def _counts(value: Any) -> Optional[Tuple[int, ...]]:
+    """Tamanho de cada parte do valor (radares, limites, desativados; ou cada item da tupla), ou None se o
+    valor não é contável."""
+    from datakit.context import SourceData
+    if isinstance(value, SourceData):
+        return (len(value.cameras), len(value.limits), len(value.deactivated))
+    if isinstance(value, (list, dict, set)) or hasattr(value, "keys"):
+        return (len(value),)
+    if isinstance(value, tuple):
+        parts = [_counts(x) for x in value]
+        return tuple(n for p in parts if p is not None for n in p) if any(p is not None for p in parts) else None
+    return None
+
+
+def shrank(new: Any, old: Any, max_drop: float = MAX_DROP, min_drop: int = MIN_DROP) -> Optional[str]:
+    """"radares 554 de 635" se alguma parte de `new` caiu mais que `max_drop` e pelo menos `min_drop`
+    itens em relação a `old`; None se não caiu (ou não dá para comparar). Puro, testado."""
+    a, b = _counts(old), _counts(new)
+    if a is None or b is None or len(a) != len(b):
+        return None
+    names = ("radares", "limites", "desativados") if len(a) == 3 else ("itens",) * len(a)
+    for name, before, now in zip(names, a, b):
+        if before and now < before * (1 - max_drop) and before - now >= min_drop:
+            return f"{name} {now} de {before}"
     return None
 
 
@@ -110,16 +143,20 @@ def load(label: str, raw_dir: str, fn: Callable[[], Any], default: Any,
     path = path_for(raw_dir, label)
 
     if error is None and not partial:
-        if not _empty(value):
-            _write(path, value)
-            _DATES[label] = date.today().isoformat()
-            return value
         cached = _read(path)
-        if cached is None or _empty(cached[0]):
+        if not _empty(value):
+            drop = shrank(value, cached[0]) if cached is not None else None
+            if drop is None:
+                _write(path, value)
+                _DATES[label] = date.today().isoformat()
+                return value
+            reason = f"veio menor ({drop})"
+        elif cached is None or _empty(cached[0]):
             _write(path, value)
             _DATES[label] = date.today().isoformat()
             return value
-        reason = "veio vazia"
+        else:
+            reason = "veio vazia"
     else:
         cached = _read(path)
         reason = (f"{type(error).__name__}" if error is not None
