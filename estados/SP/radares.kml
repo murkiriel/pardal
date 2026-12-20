@@ -604,7 +604,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.561213,-23.690418,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP · sentido 321° (noroeste)</description><Point><coordinates>-46.686520,-23.690418,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 30 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.521870,-23.690358,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 30 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-46.521971,-23.690267,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 30 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.521971,-23.690267,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-46.552381,-23.689814,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM · sentido 15° (norte)</description><Point><coordinates>-46.697541,-23.689676,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.546537,-23.689435,0</coordinates></Point></Placemark>
@@ -732,7 +732,6 @@
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.482450,-23.664167,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.478625,-23.663818,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP</description><Point><coordinates>-46.649928,-23.663698,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-46.620307,-23.663515,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-47.008058,-23.663314,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.474304,-23.663285,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 354° (norte)</description><Point><coordinates>-46.632739,-23.662856,0</coordinates></Point></Placemark>
@@ -1092,7 +1091,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP · sentido 355° (norte)</description><Point><coordinates>-46.609749,-23.596440,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM · sentido 4° (norte)</description><Point><coordinates>-46.650471,-23.596313,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.609779,-23.596153,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM · sentido 164° (sul)</description><Point><coordinates>-46.680055,-23.595626,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 164° (sul)</description><Point><coordinates>-46.680055,-23.595626,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.621773,-23.595472,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.864433,-23.595390,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM</description><Point><coordinates>-46.715637,-23.595316,0</coordinates></Point></Placemark>
@@ -1402,7 +1401,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM</description><Point><coordinates>-46.449934,-23.556449,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 90 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.717651,-23.556298,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.637589,-23.556200,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-46.389030,-23.556150,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.389030,-23.556150,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.768368,-23.556103,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.388753,-23.556088,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.637589,-23.556068,0</coordinates></Point></Placemark>
@@ -1606,7 +1605,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP+OSM</description><Point><coordinates>-46.403367,-23.536264,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-47.008537,-23.536217,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 147° (sudeste)</description><Point><coordinates>-46.642822,-23.536211,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-46.323577,-23.536125,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-46.323577,-23.536125,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.323772,-23.536057,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 77° (leste)</description><Point><coordinates>-46.553105,-23.536051,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP+OSM</description><Point><coordinates>-46.416981,-23.535875,0</coordinates></Point></Placemark>
@@ -1737,7 +1736,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 91° (leste)</description><Point><coordinates>-46.698370,-23.524948,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 250° (oeste)</description><Point><coordinates>-46.435473,-23.524894,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.802759,-23.524869,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM · sentido 78° (leste)</description><Point><coordinates>-46.707511,-23.524587,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM · sentido 78° (leste)</description><Point><coordinates>-46.707511,-23.524587,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.811911,-23.524584,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-47.464911,-23.524560,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP · sentido 298° (noroeste)</description><Point><coordinates>-46.683407,-23.524473,0</coordinates></Point></Placemark>
@@ -2023,7 +2022,6 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP+OSM · sentido 289° (oeste)</description><Point><coordinates>-46.607380,-23.498318,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 30 km/h</name><description>Fonte: CET-SP</description><Point><coordinates>-46.627417,-23.498074,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP+OSM</description><Point><coordinates>-46.615734,-23.497824,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.706363,-23.497386,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+INMETRO+OSM</description><Point><coordinates>-46.612284,-23.497266,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP+INMETRO+OSM · sentido 357° (norte)</description><Point><coordinates>-46.630977,-23.496879,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: CET-SP+OSM</description><Point><coordinates>-46.612324,-23.496875,0</coordinates></Point></Placemark>
@@ -2423,7 +2421,6 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-46.474562,-23.417196,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 30 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.363344,-23.417136,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: CET-SP</description><Point><coordinates>-46.781619,-23.416851,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.749244,-23.416502,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-46.892247,-23.416004,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 42° (nordeste)</description><Point><coordinates>-47.343841,-23.414306,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP</description><Point><coordinates>-47.343960,-23.414137,0</coordinates></Point></Placemark>
@@ -3154,7 +3151,6 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-46.543859,-22.967687,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP</description><Point><coordinates>-45.461934,-22.967648,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.544173,-22.967257,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.550277,-22.966583,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: OSM</description><Point><coordinates>-46.995107,-22.966276,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-47.120250,-22.965298,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 322° (noroeste)</description><Point><coordinates>-47.120579,-22.964812,0</coordinates></Point></Placemark>
@@ -3174,7 +3170,6 @@
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.543691,-22.958849,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 30 km/h</name><description>Fonte: OSM</description><Point><coordinates>-45.838952,-22.958071,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-47.006031,-22.957951,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-46.528824,-22.957802,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-49.626980,-22.956320,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP+OSM</description><Point><coordinates>-45.623217,-22.955243,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 122° (sudeste)</description><Point><coordinates>-46.860004,-22.954435,0</coordinates></Point></Placemark>
@@ -3288,8 +3283,8 @@
 <Placemark><name>Radar</name><description>Fonte: DER-SP+OSM · sentido 288° (oeste)</description><Point><coordinates>-47.000534,-22.898935,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-48.447981,-22.898468,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-48.448043,-22.898392,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 23° (nordeste)</description><Point><coordinates>-48.764139,-22.897817,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: DER-SP</description><Point><coordinates>-48.764389,-22.897639,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 24° (nordeste)</description><Point><coordinates>-48.764139,-22.897817,0</coordinates></Point></Placemark>
+<Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 198° (sul)</description><Point><coordinates>-48.764389,-22.897639,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-47.058875,-22.897050,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-47.095306,-22.894872,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-47.047232,-22.894381,0</coordinates></Point></Placemark>
@@ -3688,7 +3683,6 @@
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-47.414337,-22.590793,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: OSM</description><Point><coordinates>-47.368769,-22.590394,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO</description><Point><coordinates>-47.372084,-22.588410,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-47.411596,-22.586778,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-47.148472,-22.586761,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-47.380218,-22.585307,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: ANTT · sentido 75° (leste)</description><Point><coordinates>-44.879490,-22.585175,0</coordinates></Point></Placemark>
@@ -4274,7 +4268,7 @@
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-47.877181,-22.033670,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-47.905323,-22.029450,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-47.905934,-22.029061,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 36° (nordeste)</description><Point><coordinates>-48.403011,-22.027582,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 35° (nordeste)</description><Point><coordinates>-48.403011,-22.027582,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.403222,-22.027411,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-49.789314,-22.025801,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO</description><Point><coordinates>-47.890601,-22.025181,0</coordinates></Point></Placemark>
@@ -4492,7 +4486,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 13° (norte)</description><Point><coordinates>-47.948711,-21.572248,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 190° (sul)</description><Point><coordinates>-47.948953,-21.572159,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-47.948531,-21.571863,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 18° (norte)</description><Point><coordinates>-47.948660,-21.571720,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 16° (norte)</description><Point><coordinates>-47.948660,-21.571720,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DER-SP+OSM</description><Point><coordinates>-51.204058,-21.569803,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-51.208394,-21.567656,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DER-SP+OSM</description><Point><coordinates>-51.208392,-21.567605,0</coordinates></Point></Placemark>
@@ -4804,10 +4798,10 @@
 <Placemark><name>Radar 110 km/h</name><description>Fonte: DER-SP+OSM · sentido 312° (noroeste)</description><Point><coordinates>-49.202714,-20.992911,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 124° (sudeste)</description><Point><coordinates>-51.213400,-20.991400,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.555233,-20.955987,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 23° (nordeste)</description><Point><coordinates>-47.633985,-20.944447,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 202° (sul)</description><Point><coordinates>-47.634299,-20.944318,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 24° (nordeste)</description><Point><coordinates>-47.633985,-20.944447,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 197° (sul)</description><Point><coordinates>-47.634299,-20.944318,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 24° (nordeste)</description><Point><coordinates>-47.633378,-20.943316,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 203° (sudoeste)</description><Point><coordinates>-47.633701,-20.942803,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 206° (sudoeste)</description><Point><coordinates>-47.633701,-20.942803,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-49.265560,-20.938603,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.538729,-20.920649,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 110 km/h</name><description>Fonte: DER-SP · sentido 343° (norte)</description><Point><coordinates>-48.456800,-20.918500,0</coordinates></Point></Placemark>
@@ -4851,7 +4845,7 @@
 <Placemark><name>Radar 50 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-49.401595,-20.824975,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: INMETRO+OSM</description><Point><coordinates>-49.385550,-20.824238,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.385729,-20.823959,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.389889,-20.823838,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.389883,-20.823818,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 90 km/h</name><description>Fonte: DER-SP+OSM</description><Point><coordinates>-49.376116,-20.823526,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 90 km/h</name><description>Fonte: DER-SP · sentido 271° (oeste)</description><Point><coordinates>-49.376060,-20.823387,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-49.396451,-20.823026,0</coordinates></Point></Placemark>
@@ -4952,8 +4946,8 @@
 <Placemark><name>Radar</name><description>Fonte: DER-SP · sentido 183° (sul)</description><Point><coordinates>-47.893436,-20.722583,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.997333,-20.715961,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP</description><Point><coordinates>-48.054936,-20.715581,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 20° (norte)</description><Point><coordinates>-47.506089,-20.714276,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 198° (sul)</description><Point><coordinates>-47.506272,-20.714195,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 19° (norte)</description><Point><coordinates>-47.506089,-20.714276,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 199° (sul)</description><Point><coordinates>-47.506272,-20.714195,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 199° (sul)</description><Point><coordinates>-47.506264,-20.714001,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 100 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.518253,-20.704794,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.941410,-20.701674,0</coordinates></Point></Placemark>
@@ -5046,7 +5040,7 @@
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP · sentido 3° (norte)</description><Point><coordinates>-47.813370,-20.380286,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 40 km/h</name><description>Fonte: DER-SP+OSM · sentido 177° (sul)</description><Point><coordinates>-47.813895,-20.379655,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.300041,-20.335019,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-47.413970,-20.310712,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP+OSM</description><Point><coordinates>-47.413970,-20.310712,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DER-SP</description><Point><coordinates>-49.731255,-20.307444,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-50.503767,-20.304811,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DER-SP</description><Point><coordinates>-48.665559,-20.303377,0</coordinates></Point></Placemark>

@@ -304,7 +304,7 @@
 <wpt lat="-15.926514" lon="-48.203918"><name>Radar 80 km/h</name><desc>Fonte: DETRAN-DF</desc><type>FIXED</type></wpt>
 <wpt lat="-15.921326" lon="-48.170776"><name>Radar 80 km/h</name><desc>Fonte: DETRAN-DF</desc><type>FIXED</type></wpt>
 <wpt lat="-15.921082" lon="-48.185486"><name>Radar 80 km/h</name><desc>Fonte: DETRAN-DF</desc><type>FIXED</type></wpt>
-<wpt lat="-15.919887" lon="-48.165129"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-15.919887" lon="-48.165129"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-15.919678" lon="-47.604919"><name>Radar</name><desc>Fonte: DETRAN-DF</desc><type>FIXED</type></wpt>
 <wpt lat="-15.919495" lon="-48.164978"><name>Radar 60 km/h</name><desc>Fonte: DETRAN-DF</desc><type>FIXED</type></wpt>
 <wpt lat="-15.919312" lon="-48.165100"><name>Radar 60 km/h</name><desc>Fonte: DETRAN-DF+OSM</desc><type>FIXED</type></wpt>

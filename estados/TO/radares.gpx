@@ -58,6 +58,7 @@
 <wpt lat="-10.184933" lon="-48.384295"><name>Radar 70 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>
 <wpt lat="-10.184775" lon="-48.365441"><name>Radar 70 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>
 <wpt lat="-10.183797" lon="-48.880168"><name>Radar 40 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
+<wpt lat="-10.183231" lon="-48.880196"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-10.179310" lon="-48.300690"><name>Radar 70 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>
 <wpt lat="-10.166107" lon="-48.881016"><name>Radar 40 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-10.161359" lon="-48.299589"><name>Radar 50 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>
@@ -79,9 +80,10 @@
 <wpt lat="-9.533482" lon="-48.593619"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 6° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-9.515612" lon="-48.589865"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-9.265766" lon="-49.956937"><name>Radar 40 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>
+<wpt lat="-8.848755" lon="-48.509901"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-8.848327" lon="-48.509941"><name>Radar 60 km/h</name><desc>Fonte: DNIT · sentido 348° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-8.835660" lon="-48.512075"><name>Radar 40 km/h</name><desc>Fonte: DNIT+OSM · sentido 0° (norte)</desc><type>FIXED</type></wpt>
-<wpt lat="-8.829097" lon="-48.512269"><name>Radar 40 km/h</name><desc>Fonte: DNIT · sentido 180° (sul)</desc><type>FIXED</type></wpt>
+<wpt lat="-8.829097" lon="-48.512269"><name>Radar 40 km/h</name><desc>Fonte: DNIT+OSM · sentido 180° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-8.828160" lon="-48.512235"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-8.828160" lon="-48.512159"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-8.595844" lon="-48.933684"><name>Radar 40 km/h</name><desc>Fonte: AGETO-TO</desc><type>FIXED</type></wpt>

@@ -306,7 +306,7 @@
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DETRAN-DF</description><Point><coordinates>-48.203918,-15.926514,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DETRAN-DF</description><Point><coordinates>-48.170776,-15.921326,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 80 km/h</name><description>Fonte: DETRAN-DF</description><Point><coordinates>-48.185486,-15.921082,0</coordinates></Point></Placemark>
-<Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-48.165129,-15.919887,0</coordinates></Point></Placemark>
+<Placemark><name>Radar 60 km/h</name><description>Fonte: OSM</description><Point><coordinates>-48.165129,-15.919887,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DETRAN-DF</description><Point><coordinates>-47.604919,-15.919678,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DETRAN-DF</description><Point><coordinates>-48.164978,-15.919495,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 60 km/h</name><description>Fonte: DETRAN-DF+OSM</description><Point><coordinates>-48.165100,-15.919312,0</coordinates></Point></Placemark>
