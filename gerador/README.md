@@ -234,6 +234,38 @@ passo do túnel abre cada site pelo servidor da configuração e, se mais de um 
 pelos de outro provedor. O log diz quantos sites abriram por servidor e quais ficaram fechados; se nenhum servidor basta, fica o
 melhor, com aviso. Um site com página que denuncia o bloqueio sem erro (a CET-Rio) tem a sua verificação em `CHECKS`.
 
+## Correções à mão
+
+`correcoes.csv` (vazio hoje) guarda o que alguém conferiu e a fonte ainda não diz: um alerta que o piloto marcou como errado no
+app, um radar em que dois cadastros oficiais discordam. No fim da montagem de cada estado o build aplica as linhas dele
+(`datakit/corrections.py`) e diz no log o que fez: o radar sai, ou troca de limite, situação, sentido ou tipo. A posição não se
+corrige: radar posto no lugar errado sai. O código da fonte (`source`) continua o mesmo.
+
+**A linha vale só para o radar como ele estava quando foi conferido**, com as colunas dele no `radares.csv`. Se a fonte mudar (o radar
+sai, anda, muda de limite, de situação, de sentido ou de tipo, ou outra fonte passa a confirmá-lo), a linha deixa de valer sozinha, o
+dado novo fica como veio e o aviso sai no log e nas notas da release, até alguém apagar a linha ou conferir de novo.
+
+| Coluna | O que é |
+|---|---|
+| `id` | O `pardal_id` do alerta exportado pelo app: a regra do id estável (`docs/FORMATO_SQLITE.md`) sempre com a fonte e a posição, a coluna "Sem id da fonte", que é o que o CSV traz. Tem de bater com a própria linha, o que pega erro de cópia |
+| `uf` e `lat`, `lng`, `kind`, `limit_kmh`, `source`, `active`, `direction_deg` | O estado e o radar como estava publicado |
+| `action`, `value` | `remove` (ali não há radar; `value` vazio) ou o campo a trocar e o valor certo: `limit_kmh`, `active` (`0`: existiu e foi desligado), `direction_deg` ou `kind`. `value` vazio apaga o limite ou o sentido. Dois campos do mesmo radar: duas linhas |
+| `reason` | A prova, em poucas palavras: "placa de 40 na pista", "estudo técnico de 2026: 40" |
+| `date` | O dia da revisão (AAAA-MM-DD) |
+| `confirmed_by` | `ON_SITE` (visto no local) ou `DOCUMENT` (documento do órgão); nunca o nome de alguém |
+
+Para revisar um alerta:
+
+1. No arquivo que o app exporta, pegue o `pardal_id` e o estado.
+2. `python run.py datakit.corrections --uf SP --id <pardal_id>` imprime a linha do radar na edição publicada, com a ação em branco. Se
+   não achar, o radar já mudou; `--near=LAT,LNG` mostra os que estão em volta.
+3. Confira. Alerta marcado é relato, não prova: vale o que se viu no local ou o que o órgão publica. Na dúvida, não corrija.
+4. Complete a linha, cole no fim do `correcoes.csv` e rode os testes. Linha com erro (id que não bate, limite que não existe em placa,
+   motivo ou data faltando, nome no lugar de quem confirmou) para os testes e o build, em vez de ser pulada em silêncio.
+
+**O arquivo exportado pelo app não entra no repositório**: ele diz onde a moto estava, quando e a que velocidade. Aqui entra só a linha
+revista, sem nome, hora nem caminho.
+
 ## Convenções
 
 **Idioma**

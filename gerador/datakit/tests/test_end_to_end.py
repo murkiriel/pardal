@@ -27,6 +27,7 @@ LAT = -22.90
 INLAND = (-22.90, -43.25)                    # dentro do "RJ"
 BRIDGE = (-22.87, -43.15)                    # ~3 km a leste do "RJ": na ponte
 SEA = (-22.87, -43.00)                       # ~18 km: mar aberto
+GONE = (-22.85, -43.27)                      # a fonte diz que há radar; quem passou lá não viu nenhum
 
 
 def _east(lat, lng, m):
@@ -60,7 +61,18 @@ class _Antt:
     def fetch(ctx):
         from datakit.context import SourceData
         return SourceData([Camera(INLAND[0], _east(*INLAND, 29.0), CameraKind.FIXED, None, "ANTT", True, direction_deg=90),
-                           Camera(BRIDGE[0], BRIDGE[1], CameraKind.FIXED, 80, "ANTT", True, direction_deg=270)])
+                           Camera(BRIDGE[0], BRIDGE[1], CameraKind.FIXED, 80, "ANTT", True, direction_deg=270),
+                           Camera(GONE[0], GONE[1], CameraKind.FIXED, 60, "ANTT", True)])
+
+
+def _by_hand():
+    """Duas correções à mão: uma vale (tira o radar que não existe), a outra venceu (a fonte já diz 80, e não 60)."""
+    from datakit.corrections import REMOVE, Correction, radar_id, seen
+    gone = Camera(GONE[0], GONE[1], CameraKind.FIXED, 60, "ANTT", True)
+    old = Camera(BRIDGE[0], BRIDGE[1], CameraKind.FIXED, 60, "ANTT", True, direction_deg=270)
+    return [Correction(radar_id(gone), "RJ", seen(gone), REMOVE, "", "não há radar", "2026-12-24", "ON_SITE"),
+            Correction(radar_id(old), "RJ", seen(old), "limit_kmh", "40", "placa de 40", "2026-12-24", "ON_SITE"),
+            Correction(1, "ES", seen(old), REMOVE, "", "de outro estado", "2026-12-24", "ON_SITE")]
 
 
 def _rio_street():
@@ -73,7 +85,7 @@ def _rio_street():
 @unittest.skipIf(osmium is None, "pyosmium/shapely não instalados")
 class EndToEnd(unittest.TestCase):
     def test_build_one_state(self):
-        from datakit import build, failures
+        from datakit import build, corrections, failures
         from datakit.sources import antt_pedagio, cet_sp, dnit_icm, inmetro, osm_pbf, prf_accidents, prf_concessions, prf_fines, prf_portable_radar, rio, snv
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -84,7 +96,7 @@ class EndToEnd(unittest.TestCase):
             extract = osm_pbf.Extract(path=pbf, region="sudeste", file_date="Wed, 30 Sep 2026 00:00:00 GMT",
                                       sha256="0" * 64, bytes=os.path.getsize(pbf))
             polys = {"RJ": box(-43.30, -23.00, -43.18, -22.80), "ES": box(-41.0, -21.0, -40.0, -20.0)}
-            before = list(failures._FAILURES)
+            before, warned = list(failures._FAILURES), list(failures._WARNINGS)
 
             def no_network(*a, **k):
                 raise AssertionError("o teste não pode ir à rede")
@@ -92,6 +104,7 @@ class EndToEnd(unittest.TestCase):
             from datakit.common import ufpoly
             with mock.patch.dict(build.OFFICIAL, {"ANTT": _Antt}, clear=True), \
                     mock.patch.object(ufpoly, "polygons", lambda raw_dir: polys), \
+                    mock.patch.object(corrections, "load", _by_hand), \
                     mock.patch.object(osm_pbf, "ensure_extract", lambda region, raw_dir, refresh=True: extract), \
                     mock.patch.object(snv, "ensure", lambda raw_dir: None), \
                     mock.patch.object(snv, "load_routes", lambda raw_dir: SnvRoutes({})), \
@@ -113,8 +126,9 @@ class EndToEnd(unittest.TestCase):
                     code = build.main(["--uf", "RJ", "--raw", raw, "--packs", os.path.join(tmp, "packs"),
                                        "--dist", os.path.join(tmp, "dist")])
                     new_failures = failures.recorded()[len(before):]
+                    new_warnings = failures.warnings()[len(warned):]
                 finally:
-                    failures._FAILURES[:] = before
+                    failures._FAILURES[:], failures._WARNINGS[:] = before, warned
 
             self.assertEqual(code, 0)
             self.assertEqual(new_failures, [])
@@ -148,7 +162,12 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((joined["source"], joined["limit_kmh"], joined["direction_deg"]), ("ANTT+OSM", "60", "90"))
         bridge = by_pos[(round(BRIDGE[0], 5), round(BRIDGE[1], 5))]
         self.assertEqual((bridge["source"], bridge["direction_deg"]), ("ANTT", "270"))
-        self.assertEqual(len(cams), 2)                                  # o do mar aberto ficou de fora
+        self.assertEqual(len(cams), 2)                                  # o do mar aberto ficou de fora, e o corrigido à mão
+        self.assertEqual(bridge["limit_kmh"], "80")                     # a correção vencida não mexe no dado novo
+        by_hand = [w for w in new_warnings if w.startswith("Correções")]
+        self.assertEqual(len(by_hand), 1)
+        self.assertRegex(by_hand[0], r"^Correções à mão \(RJ\): \d+, ANTT em -22.87.*a fonte mudou \(limit_kmh 60 → 80\)")
+        self.assertIn({"name": "Correções à mão", "count": 1, "lapsed": 1}, manifest["sources"])
         self.assertEqual([(a["rule"], a["source_a"], a["source_b"]) for a in audit], [("osm_official", "ANTT", "OSM")])
         self.assertEqual(len(structs), 1)
         self.assertEqual(structs[0]["kind"], "BRIDGE")

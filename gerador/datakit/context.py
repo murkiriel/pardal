@@ -20,8 +20,9 @@ import os
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
-from datakit import failures, limit_lines, source_cache
+from datakit import corrections, failures, limit_lines, source_cache
 from datakit.common.model import Camera, Limit
+from datakit.corrections import Correction
 
 _NOT_LOADED = object()
 
@@ -76,6 +77,7 @@ class BuildContext:
         self._osm_lines: list = []
         self._enforcement: Optional[list] = None
         self._inmetro_points: Dict[str, List[Camera]] = {}
+        self._corrections: Optional[List[Correction]] = None
 
     def _cached(self, label: str, fn, default, owns=(), cameras=(), limits=()):
         """fn() com a última leitura boa da fonte como reserva (datakit/source_cache.py) e, sem ela, as
@@ -111,6 +113,12 @@ class BuildContext:
             from datakit.common import ufpoly
             self._polygons = ufpoly.polygons(self.raw_dir)
         return self._polygons
+
+    def corrections(self) -> List[Correction]:
+        """As correções de radar revisadas à mão (gerador/correcoes.csv). Arquivo inválido é ValueError."""
+        if self._corrections is None:
+            self._corrections = corrections.load()
+        return self._corrections
 
     def snv_routes(self):
         """Rotas do SNV (SnvRoutes), ou None se o SNV falhar (a falha é registrada uma vez)."""

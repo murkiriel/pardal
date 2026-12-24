@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from email.utils import parsedate_to_datetime
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from datakit.common.model import (AccidentZone, Bump, Camera, CameraKind, EnforcementCamera, Hazard, Limit, LimitLine,
+from datakit.common.model import (AccidentZone, Bump, Camera, EnforcementCamera, Hazard, Limit, LimitLine,
                                   PotholeZone, RadarZone, Struct, Toll, parse_dir, source_parts)
 
 # Sobe quando muda algo que um leitor feito para a versão anterior não entenderia (tabela ou coluna renomeada ou
@@ -320,6 +320,12 @@ def _point_key(kind: str, source: str, ref, lat: int, lng: int, *extra: str) -> 
     if ref:
         return (kind, ref[0], "id", ref[1], *extra)
     return (kind, source, "pos", str(lat), str(lng), *extra)
+
+
+def position_id(kind: str, source: str, lat: float, lng: float) -> int:
+    """O id de um registro de ponto só com o que o CSV traz, a fonte dona (a primeira de `source`) e a posição. É o do banco nas fontes
+    sem id próprio; nas outras (OSM, CET-SP...), o banco usa o id da fonte. Quem lê o CSV só tem este (corrections.py)."""
+    return stable_id(_point_key(kind, source, None, e5(lat), e5(lng)))
 
 
 def _dir_text(direction: Optional[int]) -> str:
@@ -651,19 +657,11 @@ def _int(v: Optional[str]) -> Optional[int]:
     return int(v) if v else None
 
 
-def _float(v: Optional[str]) -> Optional[float]:
-    v = (v or "").strip()
-    return float(v) if v else None
-
-
 def read_csv_dir(folder: str) -> PackData:
     """As listas de um pacote a partir dos CSVs de uma pasta de estado (estados/<UF>/ do repositório, mais o
     limites_trechos.csv do zip da release, se estiver lá). Cada objeto refaz exatamente a linha do CSV (testado)."""
     d = PackData()
-    for r in _rows(folder, TYPE_FILES[CAMERA]):
-        d.cameras.append(Camera(float(r["lat"]), float(r["lng"]), CameraKind(r["kind"]), _int(r.get("limit_kmh")),
-                                r.get("source") or "", r.get("active", "1") != "0", _float(r.get("end_lat")),
-                                _float(r.get("end_lng")), parse_dir(r.get("direction_deg"))))
+    d.cameras = [Camera.from_row(r) for r in _rows(folder, TYPE_FILES[CAMERA])]
     d.limits = [Limit.from_row(r) for r in _rows(folder, TYPE_FILES[SPEED_LIMIT])]
     for r in _rows(folder, TYPE_FILES[SPEED_LIMIT_LINE]):
         oneway = (r.get("oneway") or "").strip()

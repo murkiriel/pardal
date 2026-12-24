@@ -408,6 +408,9 @@ fontes e manter a mesma licença em bases derivadas.
 - **O repositório pode estar até uma semana atrás** da release mais nova; o `limites_trechos.csv` e o banco SQLite só
   existem na release.
 - **Fonte fora do ar** fica com a última leitura boa; a data do dado de cada fonte está em `source_dates`.
+- **Correções à mão** ([`gerador/correcoes.csv`](gerador/correcoes.csv), vazio hoje): um radar conferido no local ou num documento
+  do órgão pode sair ou trocar de limite, situação, sentido ou tipo. O `source` continua o da fonte, e a correção deixa de
+  valer quando a fonte muda.
 
 ## Geração e reprodutibilidade
 

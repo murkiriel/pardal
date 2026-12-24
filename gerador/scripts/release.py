@@ -329,7 +329,7 @@ def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo
         L += ["", "Entre parênteses, a diferença para a geração anterior."]
     if warnings:
         L += ["", "## Avisos", "",
-              "Fontes que falharam nesta geração e foram lidas da cópia anterior guardada:", ""]
+              "O que pediu atenção nesta geração. Fonte que falhou foi lida da cópia anterior guardada:", ""]
         L += [f"- {a}" for a in warnings]
     L += ["", "Dados sob a licença ODbL 1.0 (citar as fontes, manter a licença em bases derivadas); "
           "fontes e colunas no README do repositório."]

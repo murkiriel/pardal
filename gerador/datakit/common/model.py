@@ -60,6 +60,14 @@ class Camera:
             _dir(self.direction_deg),
         ]
 
+    @staticmethod
+    def from_row(r: Dict[str, str]) -> "Camera":
+        """Da linha do radares.csv; row() devolve a mesma."""
+        limit, end_lat, end_lng = ((r.get(k) or "").strip() for k in ("limit_kmh", "end_lat", "end_lng"))
+        return Camera(float(r["lat"]), float(r["lng"]), CameraKind(r["kind"]), int(limit) if limit else None,
+                      r.get("source") or "", r.get("active", "1") != "0", float(end_lat) if end_lat else None,
+                      float(end_lng) if end_lng else None, parse_dir(r.get("direction_deg")))
+
 
 @dataclass(frozen=True)
 class Limit:

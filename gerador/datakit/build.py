@@ -20,7 +20,7 @@ import sys
 
 from datakit.build_catalog import build as build_catalog
 from datakit.build_pack import build as build_pack
-from datakit import (accident_spots, failures, inmetro_addresses, inmetro_status, limit_lines, potholes, radar_zones,
+from datakit import (accident_spots, corrections, failures, inmetro_addresses, inmetro_status, limit_lines, potholes, radar_zones,
                      source_cache)
 from datakit.common import merge_cameras, merge_limits
 from datakit.common.model import merge_tolls
@@ -170,6 +170,16 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     conc = [r for r in ctx.prf_concessions() if r.uf == uf]
     cams, conc_stats = prf_concessions.apply(cams, conc, ctx.snv_routes() if conc else None)
     print(f"[build] {uf}: PRF (concessões): {conc_stats['retired']} radares inativos, {conc_stats['added']} novos")
+    # por último, o que foi revisto à mão: a foto de cada correção é a do radares.csv, então ela olha a lista final
+    fixes = [f for f in ctx.corrections() if f.uf == uf]
+    applied: list = []
+    lapsed: list = []
+    if fixes:
+        cams, applied, lapsed = corrections.apply(merge_cameras(cams), fixes)
+    for text in applied:
+        print(f"[build] {uf}: correção à mão: {text}")
+    for text in lapsed:
+        failures.warn(f"Correções à mão ({uf})", text)
     off_by_src = {n: split.points(uf, ("limites", n), pts) for n, pts in nat["official_limits"].items()}
     off_l = [x for pts in off_by_src.values() for x in pts]
     lims = merge_limits(override_limits(off_l, osm_l))
@@ -192,6 +202,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     if status:
         sources.append({"name": "Inmetro (situação)", "snv": nat["snv_version"], **status})
     sources.append({"name": "PRF (radares das concessões)", **conc_stats})
+    if fixes:
+        sources.append({"name": "Correções à mão", "count": len(applied), "lapsed": len(lapsed)})
     sources.append({"name": "Inmetro (endereços, CNEFE)", "count": len(by_address), **addressed})
     valid_from, stretches = ctx.prf_portable_radar()
     mine = [s for s in stretches if s.uf == uf]
@@ -273,6 +285,7 @@ def main(argv=None) -> int:
                        edition_dir=None if args.no_edition else args.edition)
     if ctx.edition is not None:
         print(f"[build] edição publicada de reserva: {ctx.edition.root} (de {ctx.edition.built_at})")
+    ctx.corrections()   # arquivo inválido para aqui, antes de baixar qualquer coisa
     poly = {} if args.no_polygon else ctx.polygons()
     split = _Split(UfAssigner(poly) if poly else None)
     targets = sorted(UF_BBOX) if args.all else [u.strip().upper() for u in args.uf.split(",") if u.strip()]
