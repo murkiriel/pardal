@@ -1,7 +1,8 @@
 """DER-SP — rodovia estadual de São Paulo. Duas listas de radares:
   * Artesp "Recursos Operacionais" (concessões)                      -> _artesp
   * DER-SP radares.xlsx (Edital 145/2023 e parte das concessões)     -> _der_sp_own
-source="DER-SP" nas duas. `active` vem do status/cancelamento.
+source="DER-SP" nas duas. `active` vem do status/cancelamento; o ponto que a Artesp dá como inativo volta a
+ativo se o DER tem ali um radar em operação (a lista da Artesp é mais velha que a do DER).
 Sentido: a Artesp dá o sentido nominal da rodovia (Norte/Sul/Leste/Oeste) e o DER-SP as faixas
 por sentido ("N-1, S-1" = os dois; "O-1" = só oeste). Viram heading_hint, que o build converte
 em direction_deg com a geometria do OSM (common/direction.py).
@@ -55,6 +56,10 @@ _NOT_A_RADAR = ("Port", "Est", "Equipamento N")
 
 _ARTESP_RADAR = re.compile(r"medidor de velocidade|radar fixo|lombada eletr", re.I)
 _ARTESP_DEAD = {"Inativo", "Desativado"}
+# "Ponto Inativo de Operação de Radar Fixo": lugar que já teve radar. Vem com a situação "Sem Telemetria", a mesma
+# de radar que funciona, e saía como radar ativo: 169 linhas em 2026-12-24, só 5 com radar em operação no
+# radares.xml (entre os de situação "Ativo", 404 de 416 têm).
+_ARTESP_INACTIVE = re.compile(r"\binativ", re.I)
 
 
 @dataclass(frozen=True)
@@ -171,7 +176,8 @@ def _artesp(bbox, listing: Listing) -> List[Camera]:
         if ri is not None and ki is not None:
             rk = road_km(row[ri], row[ki])
             there = listing.at("", road_name(row[ri]), km_value(row[ki]), (lat, lng), hint)
-        active = str(row[si] or "").strip() not in _ARTESP_DEAD
+        gone = str(row[si] or "").strip() in _ARTESP_DEAD or _ARTESP_INACTIVE.search(str(row[di]))
+        active = not gone or any(x.working for x in there)
         light, heavy = only_limit(there)
         out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, light, "DER-SP", active,
                           heading_hint=hint, road_km=rk, heavy_kmh=heavy))

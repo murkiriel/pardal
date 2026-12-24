@@ -527,6 +527,28 @@ do veículo pesado ou o do OSM.
 
 **Licença.** Publicação oficial do DER-SP, sem licença nem termo de reuso declarados.
 
+### DER-SP — pontos inativos da Artesp (2026-12-24)
+
+A planilha da Artesp tem, entre os componentes que o gerador lê como radar, o "Ponto Inativo de Operação de Radar Fixo": 169
+linhas de lugares que já tiveram radar. A situação delas é "Sem Telemetria", a mesma de parte dos radares que funcionam, e por
+isso saíam como radar **ativo**. Três medidas independentes dizem que não há radar ali:
+
+| | Pontos inativos | Radares "Ativo" | Radares "Sem Telemetria" |
+|---|---|---|---|
+| Radar em operação no `radares.xml` do DER, no mesmo ponto | 5 de 169 | 404 de 416 | 81 de 85 |
+
+e, dos 153 que estavam publicados como ativos e passam a inativos, 151 não têm medidor válido do Inmetro no mesmo km (a até
+150 m) e 131 não têm nenhum equipamento em operação do DER a 500 m. Os 2 com medidor válido (SP-330 km 54,39 e SP-351 km 201,23)
+têm outro radar ativo publicado a 140 m e a 90 m, que continua.
+
+A regra vale para os dois lados: o ponto que a Artesp dá como inativo (pela descrição ou pela situação "Inativo" e "Desativado")
+e que tem um radar em operação na lista do DER, mais nova, sai **ativo**. São 21 radares que voltam, 8 deles sem nenhum radar ativo
+publicado a 100 m (SP-304 km 176,45, SP-333 km 357,1 e km 244,95, SP-255 km 81,89 e km 78,95, SP-294 km 631,85, SP-334 km 401,5 e
+SPA-228/225 km 3,3). A falta na lista do DER não desliga nenhum radar.
+
+No total, os radares ativos do DER-SP vão de 1.594 para 1.462, e os ativos sem limite, de 447 para 55. Os que saem continuam no
+arquivo com `active=0`, como os outros desativados.
+
 ### Pontos de atenção do OSM (2026-11-08)
 
 Ideia tirada dos apps de alerta Super Tripper (Pod e Dash), que além dos radares avisam de perigos na via e de pontos de

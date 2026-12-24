@@ -196,7 +196,7 @@ class Load(unittest.TestCase):
         cams, limits = self._load()
         self.assertEqual([(c.lat, c.limit_kmh, c.road_km, c.active, c.source) for c in cams], [
             (-21.55758, 40, (("SP", 326), 307.6), True, "DER-SP"),
-            (-21.799659, 90, (("SP", 255), 78.95), False, "DER-SP"),
+            (-21.799659, 90, (("SP", 255), 78.95), True, "DER-SP"),   # "Inativo", mas com radar novo: ver Situation
             (-22.910293, 60, (("SP", 8), 96.86), True, "DER-SP"),
             (-22.934, 60, None, True, "DER-SP"),                    # acesso: não casa com o Inmetro, mas casa aqui
             (-23.51698, None, None, True, "DER-SP"),                # posição errada na planilha
@@ -243,6 +243,39 @@ class Load(unittest.TestCase):
         self.assertEqual([m.split(":")[0] for m in got], ["DER-SP (radares.xml, limites)"])
         self.assertEqual({c.limit_kmh for c in cams}, {None})
         self.assertEqual(len(cams), 7)
+
+
+class Situation(unittest.TestCase):
+    """A situação na lista da Artesp, com as linhas de 2026-12-24."""
+    PLACE = "Ponto Inativo de Operação de Radar Fixo"
+    CATANDUVA = _record("CEV260549", "SP 323", "40.260", "Sul", "-21.0943200", "-48.6765300", "100/080 Km/h")
+
+    def _load(self, *rows, listing):
+        files = {der_sp.ARTESP_XLSX: _xlsx(ARTESP_HEADER, *rows), der_sp.DER_SP_OWN_XLSX: _xlsx(OWN_HEADER),
+                 der_sp.DER_SP_LISTING_XML: _xml(*listing)}
+        with mock.patch.object(der_sp, "get_bytes", files.__getitem__):
+            return [(c.active, c.limit_kmh) for c in der_sp.load("/nada")[0]]
+
+    def test_place_that_had_a_radar_is_inactive(self):
+        """"Sem Telemetria" é também a situação de radar que funciona: quem diz que não há mais radar é a descrição."""
+        got = self._load((self.PLACE, "SP127", "km 131+000", "Sul", "-23.4474", "-47.9533", "Sem Telemetria"),
+                         (FIXED, "SP326", "km 307+600", "Norte", "-21.55758", "-48.33308", "Sem Telemetria"),
+                         listing=[BRAGANCA, TOLL_N])
+        self.assertEqual(got, [(False, None), (True, 40)])
+
+    def test_place_with_a_working_radar_is_active(self):
+        """A lista do DER, mais nova, tem radar em operação no ponto: o lugar inativo e o radar "Inativo" voltam."""
+        rows = ((self.PLACE, "SP323", "km 040+260", "Sul", "-21.0951", "-48.6763", "Sem Telemetria"),
+                (FIXED, "SP255", "km 078+950", "Sul", "-21.799659", "-48.142533", "Inativo"))
+        self.assertEqual(self._load(*rows, listing=[self.CATANDUVA, ARARAQUARA_OLD, ARARAQUARA_NEW]),
+                         [(True, 100), (True, 90)])
+        # só o equipamento que saiu: continua inativo
+        self.assertEqual(self._load(*rows, listing=[ARARAQUARA_OLD]), [(False, None), (False, 100)])
+
+    def test_active_radar_missing_from_the_listing_stays_active(self):
+        """A falta na lista do DER não desliga radar nenhum."""
+        row = (FIXED, "SP021", "km 010+000", "Sul", "-23.50", "-46.80", "Ativo")
+        self.assertEqual(self._load(row, listing=[BRAGANCA]), [(True, None)])
 
 
 if __name__ == "__main__":
