@@ -69,6 +69,7 @@ nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, pas
   Pioneiro (12 controladores nas PR-407, PR-151 e PR-092, rodovia + km, sem coordenada). É concessão federal da ANTT:
   nos sete municípios do PDF o pacote do PR já tem os radares da ANTT (Arapoti 4, Sengés 2, Siqueira Campos 2, Castro,
   Carambeí, Piraí do Sul, Paranaguá). Sem ganho; e sem malha estadual do PR com km em aberto, o km não teria onde cair.
+  (A malha existe, achada em 2026-11-23 e medida em 2026-12-24: ver "DER-PR — a malha das rodovias estaduais" abaixo.)
 - **SIE-SC, radar portátil** (conferido em 2026-10-09): SC não tem radar fixo estadual; a SIE publica os locais de
   operação do radar portátil da PMRv (`sie.sc.gov.br/webdocs/sie/consultamultas/radares/`, PDF de 12 páginas, válido
   desde 16/05/2023): 596 pontos em rodovias SC, cada um com código, rodovia, km, sentido (crescente/decrescente),
@@ -569,6 +570,42 @@ a cópia de 2026-11-08, entre os 1.222 radares confirmados por medidor:
 
 Desde 2026-12-24 a data usada é a do download da cópia (`inmetro.load`), e nenhum radar muda de situação só porque o site está fora. O que se
 perde com a fonte parada: o radar novo ou desligado depois dela.
+
+### DER-PR — a malha das rodovias estaduais (2026-12-24)
+
+**Não entrou.** A pergunta era se ela dá posição aos medidores do Inmetro que só dizem "PR-xxx km": são cinco lugares no estado
+inteiro, e um dos três que dá para conferir sairia a 870 m do radar.
+
+**A malha.** WFS do governo do Paraná (`geoserver.pr.gov.br/geoserver/wfs`, camada `seil_der:sistema_rodoviario_lin_p31982`, em
+GeoJSON: 1,7 MB compactado, sem licença escrita). São 2.268 trechos com rodovia, SRE, km inicial, km final, situação e
+jurisdição, uma linha por trecho, desenhada do km inicial ao final. Fora os planejados, 1.998 servem, e o comprimento da linha
+difere do que o km diz em 32 m na mediana (p90 149 m).
+
+**O que ganharia posição** (Inmetro de 2026-11-08): 79 medidores dizem "PR-xxx", 67 com km, 42 deles válidos, em 27 lugares.
+
+| Lugares com medidor válido | |
+|---|---|
+| Já têm radar publicado, da ANTT: são as rodovias estaduais que entraram nas concessões federais | 21 |
+| Sem trecho na malha (PR-092 km 396,9; ela acaba no km 395,15) | 1 |
+| Ganhariam posição (PR-151 km 184,785, km 223,1 e km 304,25; PR-444 km 0,85 e km 1,8) | 5 |
+
+**A posição**, contra os 27 radares da ANTT em rodovia estadual do Paraná, que têm coordenada e km:
+
+| Referência | Mediana | Até 100 m | Até 500 m | Pior |
+|---|---|---|---|---|
+| Malha do DER-PR | 82 m | 16 de 27 | 27 de 27 | 419 m |
+| SNV, contra os radares do DNIT (2026-09-29) | 226 m | 34% | | |
+| Marcos do OSM (2026-09-29) | 83 m | | | |
+
+O km é tão bom quanto o da malha da GOINFRA (km impresso a até 500 m do da malha: 27 de 27 aqui, 599 de 604 lá), só que de lá sai o
+sentido, não a posição. Os três lugares da PR-151 são praças de pedágio (quatro medidores de 40 km/h, um por faixa), e a praça
+publicada pela ANTT está a 13 m do km em Sengés, a 271 m em Jaguariaíva e a **867 m** em Carambeí, onde o OSM já tem os dois
+radares: o terceiro sairia repetido e no lugar errado. Radar no lugar errado é pior que radar faltando.
+
+Nas BR do estado a malha não serve: o km dela não é o das concessões (95 de 225 radares da ANTT a até 500 m), e para elas há o SNV.
+
+**Para o que ela serve:** o sentido de 24 radares da ANTT nessas rodovias, que saem sem ele porque o SNV não tem rodovia estadual.
+Está no `PENDENCIAS.md`.
 
 ### Pontos de atenção do OSM (2026-11-08)
 
