@@ -208,6 +208,16 @@ e passa ao `notify` as fontes com cópia de 3 dias ou mais (`STALE_DAYS`); com e
 comentário mesmo com a geração verde, e só fecha quando não há falha nem fonte parada. As notas da
 release já traziam os avisos, mas só nos dias com release.
 
+**Publicação parada** (workflow `.github/workflows/vigia.yml`, `scripts/routine.py watch`, desde 24/12/2026). Os dois avisos acima
+são um job da própria geração e só falam quando ela roda. Se o workflow estiver desligado, com erro no arquivo, sem disparar ou for
+cancelado no meio, nada falha e ninguém é avisado, enquanto a release velha continua no ar. O vigia é outro workflow, todo dia às
+20:41 em Brasília, e olha só o resultado: com 3 dias (`STOPPED_DAYS`) sem release nova, abre a issue "Publicação parada". Ela diz
+se o workflow da geração está ligado, como terminou a última execução agendada, o que conferir, em ordem, e o dia em que o GitHub
+desliga os agendamentos (60 dias sem commit no repositório, o que para também o vigia; o commit semanal recomeça a conta). Lembra
+uma vez por semana e fecha sozinha quando sai release nova. O limite veio das releases: nos 43 intervalos entre 08/11 e 24/12/2026,
+a maior folga foi de 70,6 horas (19 a 22/11, uma falha que a outra issue já avisava) e a segunda, de 48,2. Ele fica acima das duas, e
+o vigia não teria aberto nenhuma vez à toa.
+
 As máquinas do Actions ficam nos EUA, e o DNIT, o Inmetro, a API de malhas do IBGE, a AGETO-TO, o DER-SE e a lista de radares do Rio (CET-Rio) não aceitam conexão de fora do Brasil
 (o portal da ANTT às vezes devolve uma página de bloqueio, a página da Setran de Curitiba deixa a conexão
 sem resposta em dias alternados, o www.gov.br, das páginas da PRF, corta a conexão de fora desde 21/11/2026, e a SIE-SC não

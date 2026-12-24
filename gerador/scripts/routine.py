@@ -4,6 +4,7 @@
     python scripts/routine.py prune --repo murkiriel/pardal                       # apaga releases velhas
     python scripts/routine.py stale --catalog data/dist/catalogo.json            # imprime o JSON das fontes paradas
     python scripts/routine.py notify --repo murkiriel/pardal --failed --run-url URL [--stale JSON]
+    python scripts/routine.py watch --repo murkiriel/pardal --run-url URL        # a publicação parou? (vigia.yml)
 
 `mode`: o commit no repositório sai uma vez por semana. Na primeira geração agendada que passar a
 partir do domingo (00:00 em Brasília), se o catalogo.json do repositório for de antes desse
@@ -23,6 +24,12 @@ já estiver aberta), com a data e o link da execução e a lista das fontes; a p
 sem fonte parada comenta e fecha. As notas da release já listam os avisos, mas só nos dias em que há
 release: a fonte parada precisa de um aviso que apareça todo dia.
 
+`watch`: issue fixa WATCH_TITLE, no workflow vigia.yml, separado. O `notify` roda dentro da geração e só fala quando ela roda:
+com o workflow desligado (o GitHub faz isso sozinho no repositório público que fica IDLE_DAYS dias sem commit), com erro no
+arquivo dele, sem disparar ou cancelado no meio, nada falha e ninguém é avisado. O vigia olha só o resultado, a data da última
+release de dados: com STOPPED_DAYS dias sem release nova abre a issue, com o que conferir, em ordem; lembra uma vez por semana
+e fecha quando sai release nova.
+
 O `gh` é injetado (`Gh`) para os testes usarem um falso (datakit/tests/test_routine.py).
 """
 from __future__ import annotations
@@ -38,6 +45,11 @@ BRT = timezone(timedelta(hours=-3))   # Brasília, sem horário de verão desde 
 KEEP_DAYS = 90
 STALE_DAYS = 3   # fonte com cópia de 3 dias ou mais vira alerta (1 a 2 dias é a oscilação normal de um portal)
 ISSUE_TITLE = "Geração falhando"
+STOPPED_DAYS = 3   # a release sai todo dia (o OSM muda todo dia): três dias sem ela é publicação parada
+WATCH_TITLE = "Publicação parada"
+REMIND_EVERY = timedelta(days=6, hours=12)   # uma vez por semana; a folga é do disparo diário, que atrasa ou adianta horas
+IDLE_DAYS = 60   # o GitHub desliga os agendamentos de um repositório público com esse tempo sem atividade
+WORKFLOW = "gerar-dados.yml"
 WEEKLY_MARK = "no commit desta versão"   # release.py: a nota das releases que foram para o repositório
 
 Gh = Callable[[Sequence[str]], str]
@@ -49,6 +61,23 @@ def real_gh(args: Sequence[str]) -> str:
 
 def _parse(ts: str) -> datetime:
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
+def _brasilia(moment: datetime) -> str:
+    return moment.astimezone(BRT).strftime("%d/%m/%Y %H:%M")
+
+
+def _published(release: dict) -> datetime:
+    """Quando a release saiu. O `created_at` não serve: é a data do commit da etiqueta, que é o do domingo, e as releases
+    diárias da semana inteira têm a mesma (a de 24/12/2026 diz 20/12)."""
+    return _parse(release.get("published_at") or release["created_at"])
+
+
+def _data_releases(listing: str) -> List[dict]:
+    """As releases dados-* da resposta do gh (uma lista, ou a lista de páginas do --slurp), da mais velha à mais nova."""
+    pages = json.loads(listing or "[]")
+    flat = [r for page in pages for r in (page if isinstance(page, list) else [page])]
+    return sorted((r for r in flat if str(r.get("tag_name", "")).startswith("dados-")), key=_published)
 
 
 def week_start(now: datetime) -> datetime:
@@ -71,27 +100,24 @@ def mode(published_built_at: Optional[str], event: str, publish: bool, now: date
 
 def prune(repo: str, now: datetime, gh: Gh = real_gh, keep_days: int = KEEP_DAYS) -> List[str]:
     """Apaga as releases dados-* velhas (ver o topo). Devolve as etiquetas apagadas."""
-    releases = json.loads(gh(["api", "--paginate", "--slurp", f"repos/{repo}/releases"]) or "[]")
-    flat = [r for page in releases for r in (page if isinstance(page, list) else [page])]
-    dados = sorted((r for r in flat if str(r.get("tag_name", "")).startswith("dados-")),
-                   key=lambda r: r["created_at"])
+    dados = _data_releases(gh(["api", "--paginate", "--slurp", f"repos/{repo}/releases"]))
     if not dados:
         return []
     newest = dados[-1]["tag_name"]
     limit = now - timedelta(days=keep_days)
     gone = []
     for r in dados:
-        if r["tag_name"] == newest or _parse(r["created_at"]) >= limit or WEEKLY_MARK in (r.get("body") or ""):
+        if r["tag_name"] == newest or _published(r) >= limit or WEEKLY_MARK in (r.get("body") or ""):
             continue
         gh(["release", "delete", r["tag_name"], "--repo", repo, "--yes", "--cleanup-tag"])
         gone.append(r["tag_name"])
     return gone
 
 
-def _open_issue(repo: str, gh: Gh) -> Optional[int]:
+def _open_issue(repo: str, gh: Gh, title: str = ISSUE_TITLE) -> Optional[dict]:
     found = json.loads(gh(["issue", "list", "--repo", repo, "--state", "open", "--search",
-                           f'in:title "{ISSUE_TITLE}"', "--json", "number,title"]) or "[]")
-    return next((i["number"] for i in found if i.get("title") == ISSUE_TITLE), None)
+                           f'in:title "{title}"', "--json", "number,title,updatedAt"]) or "[]")
+    return next((i for i in found if i.get("title") == title), None)
 
 
 def stale_sources(catalog: dict, min_days: int = STALE_DAYS) -> List[dict]:
@@ -125,8 +151,9 @@ def notify(repo: str, failed: bool, run_url: str, now: datetime, gh: Gh = real_g
     """Abre/comenta/fecha a issue de falha. `stale`: fontes paradas (stale_sources); com elas a issue abre
     ou recebe comentário mesmo que a geração tenha passado. Devolve o que fez:
     opened|commented|closed|nothing."""
-    when = now.astimezone(BRT).strftime("%d/%m/%Y %H:%M")
-    number = _open_issue(repo, gh)
+    when = _brasilia(now)
+    issue = _open_issue(repo, gh)
+    number = issue["number"] if issue else None
     stale = [e for e in stale or [] if e.get("days", 0) >= STALE_DAYS]   # a lista pode vir de fora: confere o limite
     if failed or stale:
         text = (f"A geração agendada de {when} (Brasília) falhou: {run_url}" if failed
@@ -149,6 +176,82 @@ def notify(repo: str, failed: bool, run_url: str, now: datetime, gh: Gh = real_g
     return "closed"
 
 
+_ENDED = {"success": "passou", "failure": "falhou", "cancelled": "foi cancelada", "timed_out": "passou do tempo",
+          "startup_failure": "nem começou (erro no arquivo do workflow)", "skipped": "foi pulada"}
+
+
+def _diagnosis(repo: str, gh: Gh) -> List[str]:
+    """O que dá para ver de fora: o workflow está ligado? a última execução agendada, de quando é e como terminou? O que o
+    gh não souber responder vira "não deu para ler": a issue abre assim mesmo."""
+    try:
+        state = json.loads(gh(["api", f"repos/{repo}/actions/workflows/{WORKFLOW}"]))["state"]
+        seen = [f"O workflow Gerar dados está {'ligado' if state == 'active' else f'**desligado** ({state})'}."]
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+        seen = [f"Não deu para ler se o workflow Gerar dados ({WORKFLOW}) está ligado."]
+    try:
+        runs = json.loads(gh(["api", f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?event=schedule&per_page=1"]))["workflow_runs"]
+        if runs:
+            how = ("ainda não terminou" if runs[0]["status"] != "completed"
+                   else _ENDED.get(runs[0]["conclusion"], f"terminou como {runs[0]['conclusion']}"))
+            seen.append(f"A última execução agendada é de {_brasilia(_parse(runs[0]['created_at']))} e {how}: {runs[0]['html_url']}")
+        else:
+            seen.append("O GitHub não tem nenhuma execução agendada na lista.")
+    except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+        seen.append("Não deu para ler a última execução agendada.")
+    return seen
+
+
+def _switch_off(repo: str, now: datetime, gh: Gh) -> str:
+    """Até quando o GitHub mantém os agendamentos, contado do último commit."""
+    rule = f"O GitHub desliga os agendamentos de um repositório público que fica {IDLE_DAYS} dias sem commit"
+    try:
+        last = _parse(json.loads(gh(["api", f"repos/{repo}/commits?per_page=1"]))[0]["commit"]["committer"]["date"])
+    except (subprocess.CalledProcessError, ValueError, KeyError, IndexError, TypeError):
+        return rule + ", e este vigia para junto."
+    off = last + timedelta(days=IDLE_DAYS)
+    day = off.astimezone(BRT).strftime("%d/%m/%Y")
+    since = f"o último é de {last.astimezone(BRT).strftime('%d/%m/%Y')}"
+    if off <= now:
+        return f"{rule}, e {since}: o prazo venceu em {day}. Depois de religar, o passo 3 faz o commit que recomeça a conta."
+    return f"{rule}, e {since}: sem outro, a geração e este vigia param em **{day}**."
+
+
+def watch(repo: str, run_url: str, now: datetime, gh: Gh = real_gh) -> str:
+    """Abre, lembra ou fecha a issue da publicação parada (ver o topo). Sem a lista das releases não dá para dizer que parou:
+    o erro do gh sobe e quem avisa é o job vermelho. Devolve o que fez: opened|commented|closed|nothing."""
+    released = [r for r in _data_releases(gh(["api", f"repos/{repo}/releases?per_page=30"])) if not r.get("draft")]
+    last = released[-1] if released else None
+    issue = _open_issue(repo, gh, WATCH_TITLE)
+    if last is not None and now - _published(last) < timedelta(days=STOPPED_DAYS):
+        if issue is None:
+            return "nothing"
+        gh(["issue", "comment", str(issue["number"]), "--repo", repo, "--body",
+            f"Voltou: a release {last['tag_name']} saiu em {_brasilia(_published(last))} (Brasília)."])
+        gh(["issue", "close", str(issue["number"]), "--repo", repo])
+        return "closed"
+    if issue is not None and now - _parse(issue["updatedAt"]) < REMIND_EVERY:
+        return "nothing"
+    if last is None:
+        text = "O repositório não tem nenhuma release de dados. O normal é sair uma por dia."
+    else:
+        text = (f"A última release de dados é a {last['tag_name']}, de {_brasilia(_published(last))} (Brasília), há "
+                f"{(now - _published(last)).days} dias. O normal é sair uma por dia.")
+    text += "\n\nO que dá para ver daqui (horários de Brasília):\n" + "\n".join(f"- {s}" for s in _diagnosis(repo, gh))
+    text += ("\n\nO que conferir, em ordem:\n"
+             "1. Se o workflow está desligado, ligue: Actions → Gerar dados → \"Enable workflow\".\n"
+             f"2. Veja a última execução. A que falhou também está na issue \"{ISSUE_TITLE}\", e o registro diz a causa. A que foi "
+             "cancelada, parou no meio ou nem começou não avisa em outro lugar.\n"
+             "3. Rode à mão: Actions → Gerar dados → \"Run workflow\", com \"publish\" marcado. Sai a release e o commit dos dados."
+             "\n\n") + _switch_off(repo, now, gh)
+    if issue is not None:
+        gh(["issue", "comment", str(issue["number"]), "--repo", repo, "--body", f"Continua parada. {text}"])
+        return "commented"
+    gh(["issue", "create", "--repo", repo, "--title", WATCH_TITLE, "--body",
+        f"{text}\n\nEsta issue é do workflow Vigia (.github/workflows/vigia.yml; esta execução: {run_url}), que confere todo dia. "
+        "Lembra uma vez por semana e fecha sozinha quando sai release nova."])
+    return "opened"
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -166,6 +269,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     n.add_argument("--stale", default="", help="JSON da saída do `stale` (lista de fontes paradas)")
     st = sub.add_parser("stale")
     st.add_argument("--catalog", required=True, help="catalogo.json do build (data/dist)")
+    w = sub.add_parser("watch")
+    w.add_argument("--repo", required=True)
+    w.add_argument("--run-url", required=True)
     args = ap.parse_args(argv)
     now = datetime.now(timezone.utc)
 
@@ -187,6 +293,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         except (OSError, ValueError, TypeError):
             found = []   # sem catálogo (o build nem chegou a gravá-lo): quem avisa é a falha do job
         print(json.dumps(found, ensure_ascii=False, separators=(",", ":")))
+    elif args.cmd == "watch":
+        print(f"publicação: {watch(args.repo, args.run_url, now)}")
     else:
         try:
             stale = json.loads(args.stale) if args.stale.strip() else []

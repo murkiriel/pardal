@@ -13,6 +13,8 @@ name: Gerar dados
 #     Fonte parada (usando cópia de 3 dias ou mais, STALE_DAYS em scripts/routine.py) também abre
 #     ou comenta a issue, mesmo com a geração verde: nos dias sem release ninguém lê os avisos das
 #     notas. A issue só fecha quando não há falha nem fonte parada.
+#   - Se este workflow parar de rodar (desligado, com erro no arquivo), o aviso daqui cala junto: quem
+#     vê é o vigia.yml, que confere todo dia a data da última release.
 # O link releases/latest/download/pardal-<UF>.zip traz sempre o dado mais novo (até 1 dia); o
 # repositório, o da semana.
 #

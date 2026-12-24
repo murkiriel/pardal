@@ -1,8 +1,9 @@
-"""Rotina da geração (scripts/routine.py): commit semanal com nova tentativa, limpeza das releases e
-issue de falha, com um gh falso."""
+"""Rotina da geração (scripts/routine.py): commit semanal com nova tentativa, limpeza das releases, issue de
+falha e vigia da publicação, com um gh falso."""
 import importlib.util
 import json
 import os
+import subprocess
 import unittest
 from datetime import datetime, timezone
 
@@ -26,6 +27,8 @@ class FakeGh:
         self.calls.append(list(args))
         for prefix, out in self.answers.items():
             if list(args[:len(prefix)]) == list(prefix):
+                if isinstance(out, Exception):
+                    raise out
                 return out
         return ""
 
@@ -72,6 +75,15 @@ class Prune(unittest.TestCase):
         gone = rt.prune("x/y", now, gh)
         self.assertEqual(gone, ["dados-2026-11-09", "dados-2026-11-10-1530"])
         self.assertIn(["release", "delete", "dados-2026-11-09", "--repo", "x/y", "--yes", "--cleanup-tag"], gh.calls)
+
+    def test_the_age_is_counted_from_the_publication_and_not_from_the_commit_of_the_tag(self):
+        # a de sábado aponta para o commit do domingo anterior: pelo created_at, sairia 6 dias antes
+        rels = [{"tag_name": "dados-2026-12-27", "created_at": "2026-12-27T07:00:00Z", "published_at": "2026-12-27T07:10:00Z",
+                 "body": ""},
+                {"tag_name": "dados-2026-12-26", "created_at": "2026-12-20T13:08:36Z", "published_at": "2026-12-26T07:00:00Z",
+                 "body": ""}]
+        self.assertEqual(rt.prune("x/y", utc("2027-03-23T07:00:00"), self._gh(rels)), [])    # 87 dias
+        self.assertEqual(rt.prune("x/y", utc("2027-03-27T07:00:00"), self._gh(rels)), ["dados-2026-12-26"])
 
     def test_the_newest_release_is_never_deleted(self):
         rels = [{"tag_name": "dados-2026-01-01", "created_at": "2026-01-01T07:00:00Z", "body": ""}]
@@ -223,6 +235,139 @@ class NotifyStale(unittest.TestCase):
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL, "--stale", "isto não é json"])
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL])
         self.assertEqual([kw["stale"] for _, kw in calls], [self.PARADA, [], []])
+
+
+class Watch(unittest.TestCase):
+    """A publicação parou? O vigia roda fora da geração (vigia.yml) e só olha a data da última release."""
+    URL = "https://github.com/x/y/actions/runs/9"
+    RUN = "https://github.com/x/y/actions/runs/8"
+    ISSUE = {"number": 12, "title": "Publicação parada", "updatedAt": "2026-12-28T00:10:00Z"}
+    WORKFLOW = "repos/x/y/actions/workflows/gerar-dados.yml"
+
+    def _gh(self, issue=None, releases=None, state="active", conclusion="success", **changed):
+        """Os campos e as datas são os de 2026-12-24: a release diária aponta para o commit de domingo (created_at)."""
+        if releases is None:
+            releases = [{"tag_name": f"dados-2026-12-{d}", "created_at": "2026-12-20T13:08:36Z", "draft": False,
+                         "published_at": f"2026-12-{d}T14:43:51Z"} for d in (24, 23, 22)]
+        answers = {
+            "releases": json.dumps(releases),
+            "state": json.dumps({"state": state}),
+            "runs": json.dumps({"workflow_runs": [{"created_at": "2026-12-27T18:51:00Z", "status": "completed",
+                                                   "conclusion": conclusion, "html_url": self.RUN}]}),
+            "commits": json.dumps([{"commit": {"committer": {"date": "2026-12-20T13:08:36Z"}}}]), **changed}
+        return FakeGh({("issue", "list"): json.dumps([issue] if issue else []),
+                       ("api", "repos/x/y/releases?per_page=30"): answers["releases"],
+                       ("api", self.WORKFLOW): answers["state"],
+                       ("api", self.WORKFLOW + "/runs?event=schedule&per_page=1"): answers["runs"],
+                       ("api", "repos/x/y/commits?per_page=1"): answers["commits"]})
+
+    def _body(self, gh, command="create"):
+        call = [c for c in gh.calls if c[:2] == ["issue", command]][0]
+        return call[call.index("--body") + 1]
+
+    def test_with_a_release_a_day_it_stays_quiet(self):
+        gh = self._gh()
+        # o commit da etiqueta já tem 5 dias: o que conta é a publicação
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "nothing")
+        self.assertEqual([c[:2] for c in gh.calls], [["api", "repos/x/y/releases?per_page=30"], ["issue", "list"]])
+
+    def test_three_days_without_a_release_open_the_issue(self):
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-27T14:00:00"), self._gh()), "nothing")   # 2 dias e 23 h
+        gh = self._gh()
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-27T23:41:00"), gh), "opened")
+        self.assertIn(rt.WATCH_TITLE, [c for c in gh.calls if c[:2] == ["issue", "create"]][0])
+        body = self._body(gh)
+        self.assertIn("dados-2026-12-24, de 24/12/2026 11:43 (Brasília), há 3 dias", body)
+        self.assertIn("O workflow Gerar dados está ligado.", body)
+        self.assertIn(f"A última execução agendada é de 27/12/2026 15:51 e passou: {self.RUN}", body)
+        self.assertIn("o último é de 20/12/2026: sem outro, a geração e este vigia param em **18/02/2027**", body)
+        self.assertIn(self.URL, body)
+        order = [body.index(s) for s in ("1. Se o workflow", "2. Veja a última", "3. Rode à mão")]
+        self.assertEqual(order, sorted(order))
+
+    def test_it_says_that_the_workflow_is_off_and_how_the_last_run_ended(self):
+        gh = self._gh(state="disabled_inactivity", conclusion="cancelled")
+        rt.watch("x/y", self.URL, utc("2027-03-01T23:41:00"), gh)
+        body = self._body(gh)
+        self.assertIn("está **desligado** (disabled_inactivity)", body)
+        self.assertIn("e foi cancelada", body)
+        self.assertIn("o prazo venceu em 18/02/2027", body)
+
+    def test_it_reminds_once_a_week(self):
+        gh = self._gh(self.ISSUE)
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2027-01-02T23:41:00"), gh), "nothing")
+        self.assertFalse([c for c in gh.calls if c[0] == "issue" and c[1] != "list"])
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2027-01-03T23:20:00"), gh), "commented")   # disparou 21 min antes
+        self.assertEqual(gh.calls[-1][:3], ["issue", "comment", "12"])
+        self.assertIn("Continua parada. A última release de dados é a dados-2026-12-24", self._body(gh, "comment"))
+
+    def test_a_new_release_closes_it(self):
+        gh = self._gh(self.ISSUE)
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "closed")
+        self.assertIn("dados-2026-12-24", self._body(gh, "comment"))
+        self.assertEqual(gh.calls[-1], ["issue", "close", "12", "--repo", "x/y"])
+
+    def test_drafts_and_other_tags_are_not_a_publication(self):
+        old = {"tag_name": "dados-2026-12-20", "created_at": "2026-12-20T13:08:36Z", "published_at": "2026-12-20T14:00:00Z"}
+        draft = {"tag_name": "dados-2026-12-24", "created_at": "2026-12-24T14:00:00Z", "published_at": None, "draft": True}
+        other = {"tag_name": "v1.0", "created_at": "2026-12-24T14:00:00Z", "published_at": "2026-12-24T14:00:00Z"}
+        gh = self._gh(releases=[other, draft, old])
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-24T23:41:00"), gh), "opened")
+        self.assertIn("dados-2026-12-20", self._body(gh))
+        gh = self._gh(releases=[other])
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-24T23:41:00"), gh), "opened")
+        self.assertIn("não tem nenhuma release de dados", self._body(gh))
+
+    def test_what_cannot_be_read_does_not_hold_the_issue_back(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        gh = self._gh(runs=error, commits=error)
+        gh.answers["api", self.WORKFLOW] = error
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-27T23:41:00"), gh), "opened")
+        body = self._body(gh)
+        self.assertIn("Não deu para ler se o workflow", body)
+        self.assertIn("Não deu para ler a última execução", body)
+        self.assertIn("60 dias sem commit, e este vigia para junto", body)
+
+    def test_without_the_list_of_releases_it_does_not_guess(self):
+        gh = self._gh(releases=[])
+        gh.answers["api", "repos/x/y/releases?per_page=30"] = subprocess.CalledProcessError(1, "gh")
+        with self.assertRaises(subprocess.CalledProcessError):
+            rt.watch("x/y", self.URL, utc("2026-12-27T23:41:00"), gh)
+        self.assertFalse([c for c in gh.calls if c[0] == "issue"])
+
+    def test_the_two_issues_do_not_mix(self):
+        both = [{"number": 7, "title": rt.ISSUE_TITLE, "updatedAt": "2026-12-24T14:44:00Z"}, self.ISSUE]
+        gh = self._gh()
+        gh.answers["issue", "list"] = json.dumps(both)
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "closed")
+        self.assertEqual(gh.calls[-1][2], "12")
+        self.assertEqual(rt.notify("x/y", False, self.URL, utc("2026-12-25T23:41:00"), gh), "closed")
+        self.assertEqual(gh.calls[-1][2], "7")
+
+
+class WatchWiring(unittest.TestCase):
+    """O vigia só serve se não depender da geração."""
+    FOLDER = os.path.join(os.path.dirname(__file__), "..", "..", "..", ".github", "workflows")
+
+    def _read(self, name):
+        with open(os.path.join(self.FOLDER, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_it_runs_every_day_in_a_workflow_of_its_own(self):
+        text = self._read("vigia.yml")
+        self.assertRegex(text, r'\n  schedule:\n    - cron: "\d+ \d+ \* \* \*"')
+        self.assertIn("python3 gerador/scripts/routine.py watch --repo", text)
+        self.assertIn("sparse-checkout: gerador/scripts/routine.py", text)
+        self.assertIn("if: github.repository == 'murkiriel/pardal'", text)
+        self.assertNotIn("routine.py watch", self._read("gerar-dados.yml"))
+
+    def test_it_can_read_what_it_reports_and_only_writes_issues(self):
+        permissions = self._read("vigia.yml").split("\npermissions:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual([ln.split("#")[0].strip() for ln in permissions.splitlines()],
+                         ["contents: read", "actions: read", "issues: write"])
+
+    def test_the_workflow_it_watches_exists(self):
+        self.assertTrue(os.path.exists(os.path.join(self.FOLDER, rt.WORKFLOW)))
 
 
 class WorkflowWiring(unittest.TestCase):

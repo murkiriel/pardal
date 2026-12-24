@@ -1,0 +1,43 @@
+name: Vigia
+
+# A publicação parou? Confere todo dia a data da última release de dados e, com 3 dias sem release nova
+# (STOPPED_DAYS em gerador/scripts/routine.py), abre a issue "Publicação parada": diz o que dá para ver de
+# fora, o que conferir, em ordem, e o dia em que o GitHub desliga os agendamentos (60 dias sem commit).
+# Lembra uma vez por semana e fecha quando sai release nova.
+#
+# Fica fora do gerar-dados.yml de propósito. O aviso de lá ("Geração falhando") é um job da própria geração
+# e só fala quando ela roda: com o workflow desligado, com erro no arquivo dele, sem disparar ou cancelado
+# no meio, nada falha, ninguém é avisado e a release velha continua no ar. A regra dos 60 dias vale também
+# para este agendamento; por isso a issue abre muito antes e já diz a data.
+
+on:
+  schedule:
+    - cron: "41 23 * * *"   # todo dia, 20:41 em Brasília: depois dos dois disparos da geração, mesmo atrasados
+  workflow_dispatch:
+
+permissions:
+  contents: read     # releases e último commit
+  actions: read      # o workflow da geração está ligado? como terminou a última execução?
+  issues: write
+
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    # só no repositório do projeto: um fork com o Actions ligado não publica, e a issue dele abriria à toa
+    if: github.repository == 'murkiriel/pardal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Código (só o script da rotina)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          sparse-checkout: gerador/scripts/routine.py
+          sparse-checkout-cone-mode: false
+      - name: Abre, lembra ou fecha a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 gerador/scripts/routine.py watch --repo "$GITHUB_REPOSITORY" --run-url "$RUN_URL"
