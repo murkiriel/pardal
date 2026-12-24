@@ -2,9 +2,15 @@
 
     python -m unittest discover -s datakit/tests -t .
 """
+import json
+import os
+import tempfile
 import unittest
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
+from unittest import mock
+
+import requests
 
 from datakit.common import Camera, CameraKind, Limit
 from datakit.common.geo import haversine_m, utm_to_latlng
@@ -92,6 +98,36 @@ class Inmetro(unittest.TestCase):
         bad = dict(self.REC, UltimoResultado="Reprovado")
         for r in (old, bad):
             self.assertFalse(inmetro.parse([r], "GO", date(2026, 9, 29))[0].valid)
+
+    def test_a_stored_copy_is_judged_on_its_own_date(self):
+        """Em 24/12/2026 o Inmetro passou a dar 404. Julgada na data de hoje, a cópia parada venceria aos poucos e os
+        radares das BR sairiam como desligados sem ninguém ter desligado nada."""
+        from datakit import failures
+        records = [dict(self.REC, DataValidade="10/01/2027"), dict(self.REC, DataValidade="10/12/2026")]
+        gone = requests.Response()
+        gone.status_code, gone.url = 404, inmetro.URL.format(uf="GO")
+        before = list(failures._WARNINGS), list(failures._FAILURES), dict(failures._STALE)
+        with tempfile.TemporaryDirectory() as raw:
+            path = os.path.join(raw, "inmetro", "GO.json")
+            os.makedirs(os.path.dirname(path))
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(records, f)
+            saved = datetime(2026, 12, 23, 12).timestamp()
+            os.utime(path, (saved, saved))
+            try:
+                with mock.patch.object(inmetro, "get_bytes", side_effect=requests.HTTPError("x", response=gone)):
+                    got = inmetro.load(raw, date(2027, 2, 20))
+                said = [w for w in failures._WARNINGS[len(before[0]):] if w.startswith("Inmetro GO")]
+            finally:
+                failures._WARNINGS[:], failures._FAILURES[:] = before[0], before[1]
+                failures._STALE.clear()
+                failures._STALE.update(before[2])
+            self.assertEqual([m.valid for m in got], [True, False])     # válido e vencido no dia da cópia
+            self.assertEqual(said, ["Inmetro GO: download falhou (HTTPError 404 em servicos.rbmlq.gov.br); "
+                                    "usada a cópia de 2026-12-23"])
+            with mock.patch.object(inmetro, "get_bytes", return_value=json.dumps(records[:1]).encode()):
+                fresh = [m for m in inmetro.load(raw, date(2027, 2, 20)) if m.uf == "GO"]
+            self.assertFalse(any(m.valid for m in fresh))               # lido hoje, vale a data de hoje
 
     def test_decide(self):
         d = inmetro_status.decide

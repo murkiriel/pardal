@@ -549,6 +549,27 @@ SPA-228/225 km 3,3). A falta na lista do DER não desliga nenhum radar.
 No total, os radares ativos do DER-SP vão de 1.594 para 1.462, e os ativos sem limite, de 447 para 55. Os que saem continuam no
 arquivo com `active=0`, como os outros desativados.
 
+### Inmetro fora do ar (2026-12-24)
+
+Desde a geração de 2026-12-24 (13:56 UTC) os 26 arquivos de medidores (`servicos.rbmlq.gov.br/dados-abertos/<UF>/medidores.json`)
+respondem **HTTP 404**, do Actions e do Brasil. Endereço novo não foi achado; o plano de dados abertos do Inmetro ia até novembro de
+2026, e não há como dizer daqui se é passageiro. O build usa a cópia guardada de cada estado, com aviso, e com três dias as 26
+entram na issue "Geração falhando".
+
+**A cópia é julgada na data dela.** A aferição vale um ano e é renovada o tempo todo, mas a cópia parada não vê a renovação: com a data
+de hoje, os medidores dela venceriam aos poucos e o `inmetro_status` daria por desligados radares que ninguém desligou. Medido com
+a cópia de 2026-11-08, entre os 1.222 radares confirmados por medidor:
+
+| Cópia parada há | Radares desligados à toa |
+|---|---|
+| 30 dias | 43 |
+| 60 dias | 50 |
+| 90 dias | 90 |
+| 180 dias | 280 |
+
+Desde 2026-12-24 a data usada é a do download da cópia (`inmetro.load`), e nenhum radar muda de situação só porque o site está fora. O que se
+perde com a fonte parada: o radar novo ou desligado depois dela.
+
 ### Pontos de atenção do OSM (2026-11-08)
 
 Ideia tirada dos apps de alerta Super Tripper (Pod e Dash), que além dos radares avisam de perigos na via e de pontos de

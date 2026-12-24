@@ -15,7 +15,7 @@ from typing import List, Optional, Tuple
 
 from datakit.common.lrs import parse_km, parse_road
 from datakit.common.ufs import UF_BBOX
-from datakit.sources._http import get_bytes
+from datakit.sources._http import describe, get_bytes
 
 URL = "https://servicos.rbmlq.gov.br/dados-abertos/{uf}/medidores.json"
 
@@ -57,7 +57,11 @@ def parse(records: list, uf: str, today: date) -> List[Meter]:
 
 
 def load(raw_dir: str, today: Optional[date] = None) -> List[Meter]:
-    """Todas as UFs; UF que falha no download fica de fora (e é avisada)."""
+    """Todas as UFs. A que falha no download usa a cópia guardada (aviso) ou, sem cópia, fica de fora (falha).
+
+    A cópia é julgada na data dela, e não na de hoje: a aferição vale um ano e é renovada o tempo todo, mas a cópia
+    parada não vê a renovação. Com a data de hoje os medidores dela venceriam aos poucos, e o inmetro_status daria por
+    desligados radares que ninguém desligou (FONTES.md, "Inmetro fora do ar")."""
     today = today or date.today()
     folder = os.path.join(raw_dir, "inmetro")
     os.makedirs(folder, exist_ok=True)
@@ -66,6 +70,7 @@ def load(raw_dir: str, today: Optional[date] = None) -> List[Meter]:
         if uf == "DF":
             continue  # não há arquivo do DF (404 sempre): os medidores de Brasília estão no de GO
         path = os.path.join(folder, f"{uf}.json")
+        as_of = today
         try:
             data = get_bytes(URL.format(uf=uf))
             with open(path, "wb") as f:
@@ -75,13 +80,14 @@ def load(raw_dir: str, today: Optional[date] = None) -> List[Meter]:
             if not os.path.exists(path):
                 failures.record(f"Inmetro {uf}", e)
                 continue
-            when = date.fromtimestamp(os.path.getmtime(path)).isoformat()
-            failures.warn(f"Inmetro {uf}", f"download falhou ({type(e).__name__}); usada a cópia de {when}",
-                          copy_date=when, reason=f"download falhou ({type(e).__name__})")
+            as_of = min(today, date.fromtimestamp(os.path.getmtime(path)))
+            when = as_of.isoformat()
+            failures.warn(f"Inmetro {uf}", f"download falhou ({describe(e)}); usada a cópia de {when}",
+                          copy_date=when, reason=f"download falhou ({describe(e)})")
         try:
             with open(path, encoding="utf-8-sig") as f:
                 records = json.load(f)
         except ValueError:
             continue  # cópia corrompida/não-JSON: melhor sem esta UF do que parar o build
-        meters.extend(parse(records, uf, today))
+        meters.extend(parse(records, uf, as_of))
     return meters
