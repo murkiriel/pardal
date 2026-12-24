@@ -49,6 +49,12 @@ uv pip compile requirements-dev.in --generate-hashes --python-version 3.12 \
   --python-platform x86_64-unknown-linux-gnu -o requirements-dev.txt
 ```
 
+**Atualizar o pypdf** pede uma conferência a mais: os testes usam trechos de texto, não os PDFs, e uma versão
+que separe as palavras de outro jeito faz um leitor perder linhas sem erro nenhum. Antes de juntar, baixe os PDFs do
+dia (Rio, SIE-SC, AGETO-TO, Detran-MA, SEINFRA-BA, SEMTRAN Porto Velho e GOINFRA) e compare o que o `parse` de cada
+fonte tira deles na versão velha e na nova. Medido em 2026-12-24, da 6.21.4 para a 7.2.0 e para a 7.4.2: as mesmas
+3.084 linhas nos 7 PDFs; do texto, só mudou o espaço entre as palavras do cabeçalho em três deles.
+
 As actions dos workflows ficam fixadas pelo SHA do commit, com a tag no comentário
 (`actions/checkout@<40 caracteres>  # v7.0.1`): uma tag pode ser movida, o SHA não. Para atualizar
 uma action, resolva a tag nova (`gh api repos/<dono>/<action>/git/ref/tags/<tag>`; se for tag
