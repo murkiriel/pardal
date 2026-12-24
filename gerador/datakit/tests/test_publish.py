@@ -732,14 +732,28 @@ class TunnelStepNeverFailsTheJob(unittest.TestCase):
         self.assertRegex(apt[0], r"apt-get update .*&& sudo apt-get install .*wireguard-tools.*&& break$")
         self.assertIn('command -v wg-quick >/dev/null || down "', step)
 
-    def test_every_network_command_falls_back_to_down(self):
+    def test_the_tunnel_script_falls_back_to_down(self):
         step = self._tunnel_step()
-        for cmd in ("wg-quick up", "curl -s"):
-            lines = [i for i, ln in enumerate(step.splitlines()) if cmd in ln]
-            self.assertTrue(lines, cmd)
-            for i in lines:
-                block = " ".join(step.splitlines()[i:i + 2])
-                self.assertIn("|| down", block, cmd)
+        lines = [i for i, ln in enumerate(step.splitlines()) if "scripts/tunnel.py up" in ln]
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("|| down", " ".join(step.splitlines()[lines[0]:lines[0] + 2]))
+
+    def test_the_configuration_goes_only_to_the_script(self):
+        """O segredo só passa pelo ambiente: nenhum comando do passo o escreve (o log do Actions é público)."""
+        commands = [ln for ln in self._tunnel_step().splitlines() if "$WG_CONF" in ln]
+        self.assertEqual([ln.strip() for ln in commands],
+                         ['if [ -z "$WG_CONF" ]; then down "segredo MULLVAD_WG_CONF não configurado"; fi'])
+
+    def test_every_source_behind_the_tunnel_is_checked_on_its_own_page(self):
+        """Um site com verificação própria (scripts/tunnel.py, CHECKS) que saia de TUNNEL_HOSTS não é mais conferido."""
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
+        import tunnel
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "..", ".github", "workflows", "gerar-dados.yml")
+        with open(path, encoding="utf-8") as f:
+            hosts = f.read().split("TUNNEL_HOSTS: >-", 1)[1].split("PYTHONUNBUFFERED", 1)[0].split()
+        self.assertLessEqual(set(tunnel.CHECKS), set(hosts))
+        self.assertIn(tunnel.EXIT_HOST, hosts)
 
 
 class PinnedBuild(unittest.TestCase):

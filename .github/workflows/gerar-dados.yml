@@ -150,13 +150,15 @@ jobs:
       # servidores que não aceitam conexão de fora do Brasil (medido no Actions em 2026-11-08: IBGE, AGETO-TO
       # e DER-SE davam ConnectTimeout); cetrio.prefeitura.rio (lista de radares do Rio) responde 200 daqui
       # mas, das máquinas dos EUA, sem o link da listagem (RIO: "lista de radares do Rio não encontrada" nas
-      # gerações desde 2026-11-12, talvez desde 06/10; achado em 2026-11-17); am.i.mullvad.net só confere a saída
+      # gerações desde 2026-11-12, talvez desde 06/10; achado em 2026-11-17); www.sie.sc.gov.br dá ConnectTimeout
+      # das máquinas do Actions desde 2026-12-08 e responde do Brasil; am.i.mullvad.net só confere a saída
       # do túnel. Fora de propósito: goias.gov.br e cdn.goinfra.go.gov.br (DER-GO, lista e malha da GOINFRA)
       # respondem 200 de nós dos EUA e do Canadá (check-host.net, 2026-11-22), e o IP do cdn muda a cada ~20 s
       # (GSLB), que não cabe no AllowedIPs fixo do túnel; se o Actions der ConnectTimeout, ver gerador/FONTES.md
       TUNNEL_HOSTS: >-
         servicos.dnit.gov.br servicos.rbmlq.gov.br dados.antt.gov.br servicodados.ibge.gov.br
-        www.to.gov.br der.se.gov.br cetrio.prefeitura.rio transito.curitiba.pr.gov.br www.gov.br am.i.mullvad.net
+        www.to.gov.br der.se.gov.br cetrio.prefeitura.rio transito.curitiba.pr.gov.br www.gov.br www.sie.sc.gov.br
+        am.i.mullvad.net
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Código e dados publicados
@@ -195,7 +197,7 @@ jobs:
           sudo mkswap /mnt/swap-pardal >/dev/null && sudo swapon /mnt/swap-pardal
           free -h
 
-      - name: Túnel para os servidores que só aceitam o Brasil (DNIT, Inmetro, ANTT, IBGE, AGETO-TO, DER-SE, CET-Rio, Curitiba, PRF)
+      - name: Túnel para os servidores que só aceitam o Brasil (DNIT, Inmetro, ANTT, IBGE, AGETO-TO, DER-SE, CET-Rio, Curitiba, PRF, SIE-SC)
         env:
           WG_CONF: ${{ secrets.MULLVAD_WG_CONF }}
         run: |
@@ -215,18 +217,10 @@ jobs:
             sleep $((i * 10))
           done
           command -v wg-quick >/dev/null || down "não deu para instalar o wireguard-tools (apt: $(echo "$apt_err" | tail -n 1))"
-          IPS=$(for h in $TUNNEL_HOSTS; do getent ahostsv4 "$h" | awk '{print $1}'; done | sort -u | sed 's#$#/32#' | paste -sd, -)
-          echo "pelo túnel: $IPS"
-          printf '%s\n' "$WG_CONF" \
-            | sed -E '/^[[:space:]]*DNS[[:space:]]*=/d; s#^[[:space:]]*AllowedIPs[[:space:]]*=.*#AllowedIPs = '"$IPS"'#' \
-            | sudo tee /etc/wireguard/wg0.conf >/dev/null
-          sudo chmod 600 /etc/wireguard/wg0.conf
-          sudo wg-quick up wg0 >/dev/null 2>&1 || down "o túnel não subiu (wg-quick)"
-          exit_info=$(curl -s --max-time 20 https://am.i.mullvad.net/json) \
-            || down "o túnel não respondeu (sem handshake com o servidor da Mullvad: chave revogada ou servidor desativado? gere outra configuração)"
-          echo "$exit_info" | python -c 'import json,sys; j=json.load(sys.stdin); print("saída:", j.get("country"), "/", j.get("city"), "| mullvad:", j.get("mullvad_exit_ip"))' || true
-          echo "$exit_info" | python -c 'import json,sys; j=json.load(sys.stdin); sys.exit(0 if j.get("mullvad_exit_ip") and j.get("country") == "Brazil" else 1)' \
-            || down "o túnel não saiu pelo Brasil"
+          # o servidor da configuração pode estar barrado pelos sites (aconteceu de 08 a 10/12/2026): o script
+          # troca por outro do Brasil, com a mesma chave, até achar um que eles aceitem
+          python pardal/gerador/scripts/tunnel.py up \
+            || down "nenhum servidor da VPN no Brasil respondeu (chave revogada ou conta vencida? gere outra configuração)"
 
       - name: Build (27 estados + Brasil)
         working-directory: pardal/gerador

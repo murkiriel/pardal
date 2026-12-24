@@ -203,14 +203,20 @@ comentário mesmo com a geração verde, e só fecha quando não há falha nem f
 release já traziam os avisos, mas só nos dias com release.
 
 As máquinas do Actions ficam nos EUA, e o DNIT, o Inmetro, a API de malhas do IBGE, a AGETO-TO, o DER-SE e a lista de radares do Rio (CET-Rio) não aceitam conexão de fora do Brasil
-(o portal da ANTT às vezes devolve uma página de bloqueio, e a página da Setran de Curitiba deixa a conexão
-sem resposta em dias alternados, e o www.gov.br, das páginas da PRF, corta a conexão de fora desde 21/11/2026): o tráfego para esses servidores (`TUNNEL_HOSTS`),
-e só para eles, sai por um túnel WireGuard com saída no Brasil. A configuração do túnel fica no
-segredo `MULLVAD_WG_CONF` do repositório (Settings → Secrets and variables → Actions). Se o segredo
-faltar ou o túnel não responder (chave revogada, servidor desativado), o job avisa e segue sem
-ele: essas fontes caem nas cópias guardadas (ou na edição publicada). Para consertar, gere outra configuração
-WireGuard na conta da Mullvad (servidor no Brasil) e troque o segredo. Testado em 2026-09-30: build completo em ~30 min, mesmos números do build
-local.
+(o portal da ANTT às vezes devolve uma página de bloqueio, a página da Setran de Curitiba deixa a conexão
+sem resposta em dias alternados, o www.gov.br, das páginas da PRF, corta a conexão de fora desde 21/11/2026, e a SIE-SC não
+abre conexão para as máquinas do Actions desde 08/12/2026): o tráfego para esses servidores (`TUNNEL_HOSTS`), e só para eles,
+sai por um túnel WireGuard com saída no Brasil. A configuração do túnel fica no segredo `MULLVAD_WG_CONF` do repositório
+(Settings → Secrets and variables → Actions). Se o segredo faltar ou nenhum servidor responder (chave revogada, conta vencida), o
+job avisa e segue sem ele: essas fontes caem nas cópias guardadas (ou na edição publicada). Para consertar, gere outra
+configuração WireGuard na conta da Mullvad (servidor no Brasil) e troque o segredo.
+
+**O servidor da VPN troca sozinho** (`scripts/tunnel.py`, desde 24/12/2026). De 08 a 10/12/2026 os sites passaram a barrar o
+servidor da configuração: o túnel subia e saía por São Paulo, mas o IBGE respondia 403 (e o DER-MG, que usa a lista de municípios
+dele, caía junto) e a PRF, o DER-SE e o DNIT não abriam conexão. Como a chave da conta vale em todos os servidores da Mullvad, o
+passo do túnel abre cada site pelo servidor da configuração e, se mais de um não atender, tenta os outros do Brasil, começando
+pelos de outro provedor. O log diz quantos sites abriram por servidor e quais ficaram fechados; se nenhum servidor basta, fica o
+melhor, com aviso. Um site com página que denuncia o bloqueio sem erro (a CET-Rio) tem a sua verificação em `CHECKS`.
 
 ## Convenções
 
