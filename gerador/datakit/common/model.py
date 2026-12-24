@@ -44,6 +44,9 @@ class Camera:
     # também em rodovia estadual, que o SNV não tem. Não vai para o CSV.
     road_km: Optional[Tuple[Tuple[str, int], float]] = field(default=None, compare=False)
     source_ref: Optional[Tuple[str, str]] = field(default=None, compare=False)   # (fonte, id): ver o topo do módulo
+    # O limite do veículo pesado no mesmo radar, na fonte que dá os dois (DER-SP; `limit_kmh` é o do leve). Só para
+    # comparar com o medidor do Inmetro, que às vezes traz o do pesado (inmetro_status.py). Não vai para o CSV.
+    heavy_kmh: Optional[int] = field(default=None, compare=False)
 
     HEADER = ("lat", "lng", "kind", "limit_kmh", "source", "active", "end_lat", "end_lng", "direction_deg")
 
@@ -394,6 +397,7 @@ def _fold(keep: Camera, other: Camera, source: str) -> Camera:
         keep,
         source=source,
         limit_kmh=keep.limit_kmh if keep.limit_kmh is not None else other.limit_kmh,
+        heavy_kmh=keep.heavy_kmh if keep.limit_kmh is not None else other.heavy_kmh,
         kind=CameraKind.SECTION if section else keep.kind,
         end_lat=other.end_lat if section else keep.end_lat,
         end_lng=other.end_lng if section else keep.end_lng,

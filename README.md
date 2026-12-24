@@ -467,8 +467,8 @@ O **código** (pastas `gerador/` e `scripts/`) é **MIT** ([`gerador/LICENSE`](g
 | DNIT — Condições do Pavimento (ICM) | Os km com panela ruim ou péssima do levantamento mais novo, postos na rodovia pelo SNV | Dado aberto governamental |
 | ANTT — Radar | Radares das concessões federais, com situação e sentido | CC-BY |
 | ANTT — Sinalização | Placas de velocidade máxima das concessões federais, por sentido | CC-BY |
-| Inmetro — PSIE, medidores de velocidade | Situação da aferição (ativo/inativo) e, nas rodovias federais e nas estaduais de SP (DER-SP), o limite do radar que não trazia nenhum; nos medidores com endereço urbano, a confirmação do radar, o limite e os radares que nenhuma outra fonte tem | Creative Commons |
-| DER-SP / Artesp | Radares das rodovias estaduais, com o sentido fiscalizado | Dado aberto governamental |
+| Inmetro — PSIE, medidores de velocidade | Situação da aferição (ativo/inativo) e, nas rodovias federais e nas estaduais de SP (DER-SP), o limite do radar que não tinha nenhum na fonte dele; nos medidores com endereço urbano, a confirmação do radar, o limite e os radares que nenhuma outra fonte tem | Creative Commons |
+| DER-SP / Artesp | Radares das rodovias estaduais, com o sentido fiscalizado e o limite (o da lista da página "Localização de radares" do DER) | Dado aberto governamental; a página "Localização de radares" não declara licença |
 | Goinfra (DER-GO) — lista de equipamentos de fiscalização eletrônica ativos | Radares fixos e lombadas eletrônicas das rodovias estaduais de Goiás, com limite e o sentido fiscalizado (PDF da página "Relatório de equipamentos de monitoramento") | Sem licença escrita: publicação oficial da Goinfra, sem termo de reuso (ver `gerador/FONTES.md`) |
 | DER-PE | Lombadas e redutores eletrônicos (limite 40 ou 60 km/h) e equipamentos mistos das rodovias estaduais de Pernambuco, em duas listas do site do DER | Dado aberto governamental |
 | DER-SE, AGETO-TO, Detran-MA, SEINFRA-BA | Radares e lombadas eletrônicas das rodovias estaduais de Sergipe, Tocantins, Maranhão e Bahia, com limite | Dado aberto governamental |

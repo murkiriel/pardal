@@ -173,7 +173,8 @@ das planilhas, como o DNIT:
   os das outras fontes ficaram iguais (793). No estado, os ativos sem limite foram de 2.094 para 1.249.
 
 Os que sobram no DER-SP: acesso (SPA, SPI, sem km que case), medidor só vencido ou reprovado perto,
-ou nenhum medidor no km. De passagem: "KM 004" deixou de ser lido como a rodovia "KM-4" (no
+ou nenhum medidor no km. (Desde 2026-12-24 o limite do DER-SP vem primeiro da lista do próprio DER: ver "DER-SP — o
+limite de cada equipamento".) De passagem: "KM 004" deixou de ser lido como a rodovia "KM-4" (no
 Inmetro de SP, "SPA-372/321 KM 004,000"); 618 medidores válidos do país saem dessa falsa rodovia, e
 um deles, um cruzamento em Rio Claro, passa a poder ser localizado pelo endereço.
 
@@ -457,6 +458,74 @@ Actions (IPs da Azure): se a primeira geração cair na cópia com `ConnectTimeo
 **Licença.** A lista e o mapa são publicação oficial da GOINFRA, sem licença nem termo de reuso declarados (a página não
 traz, só a nota sobre coordenadas referenciais); entra como "dado aberto governamental", como as outras listas estaduais, e fica
 na pendência de autorização escrita das fontes (`PENDENCIAS.md`).
+
+### DER-SP — o limite de cada equipamento (2026-12-24)
+
+As duas listas de radares do DER-SP não dizem o limite; ele vinha do medidor do Inmetro mais perto no km (acima) e, nos
+radares juntados, do OSM. Nos dados publicados em 2026-12-20, 447 dos 1.594 radares ativos do DER-SP saíam sem limite.
+
+**A fonte: `https://dersp.der.sp.gov.br/Upload/XML/radares.xml`**, o arquivo que a página oficial "Localização de radares"
+(`PesquisaRadar.aspx`) carrega. São 4.050 registros: 1.946 locais de radar portátil (sem coordenada), 434 equipamentos que
+não medem velocidade (evasão de pedágio, avanço de sinal) e 1.670 radares fixos, com código, rodovia, km, sentido,
+coordenada, situação e a velocidade regulamentada do veículo leve e do pesado ("090/080 Km/h"), que falta em um só. Vale a
+do leve, que é a da moto e do carro.
+
+**Por que não as notas da Sala de Imprensa.** O plano era ler as notas "novos radares" (`SalaImprensa.aspx?idNoticia=…`),
+em cerca de seis formatos de texto. Lidas as 36 notas com lista (645 linhas): das 551 com velocidade e par no `radares.xml`,
+549 trazem o mesmo limite, e as notas só acrescentariam 3 radares (SP-133 km 5,682, SP-055 km 89,1 e SP-107 km 37,69). As
+duas diferenças: SP-334 km 449,9 (nota 1856: 110/80; lista: 100/80) e SP-088 km 99,1 (nota 1937: 60; lista: 40). A lista é o
+cadastro vivo, com o equipamento que está lá hoje; a nota é a foto do dia, e a seguinte pode ter mudado o limite.
+
+**Casamento.** O radar ganha o limite do equipamento de mesma rodovia com o km a até 0,15 e a posição a até 300 m, nesta
+ordem: o de mesmo código em operação; o de mesmo sentido em operação (o DER troca o equipamento e guarda o que saiu na
+lista, às vezes com outro limite); o de mesmo código; o de mesmo sentido. Dois limites possíveis: fica sem. A posição
+conta mesmo com o código igual: a planilha põe o radar do acesso SPA-032/280 (60 km/h) a 3,4 km dele, em cima da SP-280 (120).
+Dos 1.152 radares da planilha com código, rodovia e km iguais aos da lista, 1.076 estão a até 60 m, 32 entre 60 e 300 m e
+44 mais longe, quase todos por erro de digitação numa das duas: esses ficam sem.
+
+**Quando o medidor do Inmetro discorda.** 1.097 radares têm o limite da lista e um medidor válido no mesmo km (a até 50 m):
+1.086 iguais, 5 com a velocidade do veículo pesado (em 3 lugares; o estudo técnico confirma a lista nos 2 que têm) e 6 com
+outro número. Nesses seis o radar sai **sem limite** (`inmetro_status.contradicted`, com uma linha no log): são dois cadastros
+oficiais, e o estudo técnico do DER, o PDF assinado que a página liga em cada radar, dá razão ora a um, ora a outro:
+
+| Radar | Lista do DER | Inmetro | Estudo técnico | Saía em 20/12 |
+|---|---|---|---|---|
+| SP-274 km 34,764 (REV250063) | 60 | 40 | 40 | 40 |
+| SP-274 km 49,569 (CEV250447) | 60 | 40 | 40 | 40 |
+| SP-332 km 41,957 Norte (REV260102) | 50 | 40 | 40 | 40 |
+| SP-304 km 275,0 Leste (17437) | 60 | 100 | 100 | 100 |
+| SP-056 km 51,47 (CEC260192) | 40 | 60 | 40 | 60 |
+| SP-123 km 5,762 (CEV250297) | 80 | 100 | 80 no Norte, 100 no Sul | 100 |
+
+O estudo não serve de fonte: o PDF não tem texto que se extraia (as letras não têm tabela de caracteres), só a imagem.
+
+**Conferência à mão, pelos estudos técnicos:** 24 radares sorteados entre os que ganham limite, 24 iguais; dos 23 que mudam de
+limite, os 21 que têm estudo, 21 iguais. Pelo número de série do medidor (Inmetro de 2026-11-08, 1.063 equipamentos): 1.038
+iguais, 11 com a velocidade do pesado, 4 com a de uma das faixas e 10 diferentes. O que passa: na SP-310 km 275,13 e na SP-255
+km 80,93 e km 81,89 a lista e o medidor dizem 90, e o estudo de 2026 diz 100 (fica o 90, que as duas têm).
+
+**Resultado**, contra os 1.594 radares ativos do DER-SP publicados em 2026-12-20:
+
+| | Radares ativos |
+|---|---|
+| Ganham limite | 287 |
+| Com o mesmo limite | 997 |
+| Mudam de limite | 23 |
+| Perdem (a tabela acima) | 6 |
+| Fora da lista, com o limite de hoje (Inmetro ou OSM) | 121 |
+| Sem limite, antes e depois | 160 |
+
+Os 23 que mudam, do publicado para o da lista: SPA-099/139 km 0,3 (60 → 50), SP-070 km 27,35 (110 → 100), SP-097 km 1,1
+(60 → 50), SP-157 km 51,45 (80 → 60), SP-294 km 393,9 (110 → 100), km 434 (90 → 110), km 439,75 (80 → 100) e km 451,48 (80 → 40,
+dois), SP-310 km 194 (80 → 90) e km 240,4 (110 → 90), SP-326 km 307,6 (110 → 40) e km 357 (100 → 40, dois), SP-330 km 280,1
+(40 → 110, dois), SP-333 km 173,65 (110 → 100), km 326,56 (80 → 60) e km 334,5 (40 → 60), SP-421 km 132,146 (80 → 60), SP-425
+km 227,52 e km 227,97 (60 → 40) e SP-563 km 112,626 (100 → 80). O valor antigo era o do medidor vizinho, na janela de 1 km, o
+do veículo pesado ou o do OSM.
+
+**Se a lista falhar** (fora do ar, ou com mais de 20% dos radares sem velocidade, sinal de formato novo), a fonte inteira usa a
+última cópia boa, que tem os limites, com aviso: os radares não perdem o limite por um dia ruim do site.
+
+**Licença.** Publicação oficial do DER-SP, sem licença nem termo de reuso declarados.
 
 ### Pontos de atenção do OSM (2026-11-08)
 

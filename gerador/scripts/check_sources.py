@@ -72,6 +72,7 @@ SOURCES = [
     ("DER-GO (malha)", "KMZ do mapa rodoviário (HEAD)", lambda: _req("HEAD", der_go.MAP_KMZ)),
     ("Artesp", "planilha de recursos (xlsx)", lambda: _req("GET", der_sp.ARTESP_XLSX)),
     ("DER-SP", "planilha de radares (xlsx)", lambda: _req("GET", der_sp.DER_SP_OWN_XLSX)),
+    ("DER-SP (limites)", "lista da página Localização de radares (xml)", lambda: _req("GET", der_sp.DER_SP_LISTING_XML)),
     ("DER-PE", "página com a tabela de lombadas", lambda: _req("GET", der_pe.URL)),
     ("DER-PE (mistos)", "página com a lista de equipamentos mistos", lambda: _req("GET", der_pe.MISTOS_URL)),
     ("DER-SE", "página com a planilha", lambda: _req("GET", der_se.PAGE)),

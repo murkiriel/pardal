@@ -10,9 +10,13 @@ Inmetro: em Itaberaí (BR-070) o SNV erra o km em 1,9 km. Os outros, pelo km do 
 Radar sem limite (o PNCV do DNIT não traz nenhum) confirmado por medidor válido ganha a velocidade
 nominal dele: o medidor que confirma é o mesmo equipamento. Vale o do km mais perto; dois no mesmo
 km (um por sentido), o menor.
-Fonte com situação própria (DER-SP) e km do cadastro, também em rodovia estadual: só o limite, do
-medidor válido a até MATCH_KM; a situação não muda. Em SP (2026-10-05), o limite do medidor bate
-com o do OSM em 302 de 320 radares DER-SP+OSM; a diferença é quase sempre OSM 110 e medidor 90/100.
+Fonte com situação própria (DER-SP) e km do cadastro, também em rodovia estadual: só o limite que
+faltar, do medidor válido a até MATCH_KM; a situação não muda. Em SP (2026-10-05), o limite do medidor
+bate com o do OSM em 302 de 320 radares DER-SP+OSM; a diferença é quase sempre OSM 110 e medidor 90/100.
+Quando a própria fonte dá o limite, com o do veículo pesado junto (DER-SP, pelo radares.xml), e o medidor
+válido do mesmo km não mostra nenhum dos dois, o radar fica SEM limite: os dois cadastros são oficiais, e um
+limite errado é pior que nenhum. Em 2026-12-24 eram 6 dos 1.097 radares com as duas informações; pelo estudo
+técnico do DER, o radares.xml errava em 4, o medidor em 1 e cada um num sentido em 1 (FONTES.md).
 Trechos de concessão federal ficam de fora: ali o km cadastrado é o da concessão, não o do
 SNV (ver common/lrs.py). O km do SNV cai a ~230 m da coordenada real na mediana, por isso a
 janela larga e a trava de "nenhum válido por perto" antes de desligar um radar.
@@ -90,6 +94,17 @@ def _locate(c: Camera, uf: str, snv: SnvRoutes, concessions) -> Optional[Tuple[R
     return None if in_ranges(concessions.get((br, uf), []), km) else (("BR", br), km)
 
 
+def contradicted(c: Camera, uf: str, meters_idx) -> List[int]:
+    """As velocidades dos medidores válidos do km do radar (a até SAME_KM), se nenhuma for o limite que a própria
+    fonte dá, nem o do veículo leve nem o do pesado; [] = não há medidor ali, ou ele confere. Só para a fonte que dá
+    os dois (`heavy_kmh`): o limite herdado do OSM não entra."""
+    if c.heavy_kmh is None or c.road_km is None:
+        return []
+    road, km = c.road_km
+    seen = {m[2] for m in meters_idx.get((road, uf), []) if m[1] and m[2] is not None and abs(m[0] - km) <= SAME_KM}
+    return [] if seen & {c.limit_kmh, c.heavy_kmh} else sorted(seen)
+
+
 def _limit_only(c: Camera, uf: str, meters_idx) -> Optional[int]:
     """Fonte com situação própria: o limite do medidor válido no km do cadastro dela, sem mexer
     na situação. Só para radar fixo sem limite e com road_km."""
@@ -99,11 +114,26 @@ def _limit_only(c: Camera, uf: str, meters_idx) -> Optional[int]:
     return meter_limit([m for m in meters_idx.get((road, uf), []) if abs(m[0] - km) <= MATCH_KM], km)
 
 
+def _place(c: Camera) -> str:
+    """'SP-274 km 34,764', do km do cadastro da fonte."""
+    if c.road_km is None:
+        return "sem km"
+    (sigla, number), km = c.road_km
+    return f"{sigla}-{number:03d} km {km:.3f}".replace(".", ",")
+
+
 def apply(cams: List[Camera], uf: str, meters_idx, snv: SnvRoutes, concessions) -> Tuple[List[Camera], Dict[str, int]]:
-    stats = {"confirmed": 0, "deactivated": 0, "no_meter": 0, "limits_filled": 0}
+    stats = {"confirmed": 0, "deactivated": 0, "no_meter": 0, "limits_filled": 0, "limits_dropped": 0}
     out: List[Camera] = []
     for c in cams:
         if c.kind == CameraKind.FIXED and not eligible(c.source):
+            other = contradicted(c, uf, meters_idx)
+            if other:
+                print(f"[build] {uf}: radar de {c.source} em {c.lat:.5f},{c.lng:.5f} ({_place(c)}): a fonte diz "
+                      f"{c.limit_kmh} km/h e o medidor do Inmetro, {'/'.join(map(str, other))}; sai sem limite")
+                stats["limits_dropped"] += 1
+                out.append(replace(c, limit_kmh=None, heavy_kmh=None))
+                continue
             limit = _limit_only(c, uf, meters_idx)
             stats["limits_filled"] += limit is not None
             out.append(c if limit is None else replace(c, limit_kmh=limit))
