@@ -105,9 +105,41 @@ class Retries(unittest.TestCase):
         with self.assertRaises(requests.HTTPError):
             _http.with_retries(fn, sleep_fn=lambda s: None)
         self.assertEqual(len(calls), 1)
-        self.assertFalse(_http.is_transient(subprocess.CalledProcessError(22, "curl")))
         resp.status_code = 503
         self.assertTrue(_http.is_transient(requests.HTTPError(response=resp)))
+
+    def test_curl_failure_reads_like_a_requests_one(self):
+        """O portal da PBH só abre pelo curl. O código 22 dele serve para 404 e para 503: quem diz qual é o texto."""
+        from unittest import mock
+        url = "https://dados.pbh.gov.br/api/3/action/package_show"
+        for said, transient, name in (("curl: (22) The requested URL returned error: 503", True, "HTTPError 503"),
+                                      ("curl: (22) The requested URL returned error: 403 Forbidden", False, "HTTPError 403"),
+                                      ("curl: (22) sem o código", False, "HTTPError")):
+            e = _http.curl_error(url, 22, said)
+            self.assertEqual((_http.is_transient(e), _http.describe(e)), (transient, f"{name} em dados.pbh.gov.br"))
+        e = _http.curl_error(url, 28, "curl: (28) Connection timed out")
+        self.assertTrue(_http.is_transient(e))
+        self.assertEqual(_http.describe(e), "ConnectionError em dados.pbh.gov.br")
+        with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess(
+                [], 22, b"", b"curl: (22) The requested URL returned error: 404")) as run:
+            with self.assertRaises(requests.HTTPError):
+                _http.get_bytes_curl(url)
+        self.assertEqual(run.call_count, 1)                                   # 404 não se tenta de novo
+        with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, b"ok", b"")):
+            self.assertEqual(_http.get_bytes_curl(url), b"ok")
+
+    def test_describe_says_the_code_and_the_server_that_failed(self):
+        resp = requests.Response()
+        resp.status_code, resp.url = 403, "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios"
+        self.assertEqual(_http.describe(requests.HTTPError("x", response=resp)),
+                         "HTTPError 403 em servicodados.ibge.gov.br")
+        self.assertEqual(_http.describe(requests.ConnectTimeout("x", request=requests.Request("GET", "https://a.gov.br/b"))),
+                         "ConnectTimeout em a.gov.br")
+        self.assertEqual(_http.describe(ConnectionError("x")), "ConnectionError")   # sem servidor, só a classe
+        self.assertEqual(_http.describe(ValueError("x")), "ValueError")
+        # a fonte escreveu por que não leu: a mensagem vale mais que a classe, cortada para caber no aviso
+        self.assertEqual(_http.describe(RuntimeError("conjunto sem\n as placas")), "RuntimeError: conjunto sem as placas")
+        self.assertEqual(len(_http.describe(RuntimeError("x" * 500))), len("RuntimeError: ") + 120)
 
 
 if __name__ == "__main__":
@@ -138,8 +170,9 @@ class Resilience(unittest.TestCase):
             with self.assertRaises(requests.ConnectTimeout):
                 _http.guarded("https://servicos.exemplo.gov.br/a.json", boom)
             self.assertEqual(len(calls), _http.ATTEMPTS)
-            with self.assertRaises(ConnectionError):
+            with self.assertRaises(requests.ConnectionError) as failed:
                 _http.guarded("https://servicos.exemplo.gov.br/b.json", boom)
+            self.assertEqual(_http.describe(failed.exception), "ConnectionError em servicos.exemplo.gov.br")
             self.assertEqual(len(calls), _http.ATTEMPTS)           # nem tentou de novo
             self.assertEqual(_http.guarded("https://outro.gov.br/x", lambda: "ok"), "ok")
         finally:

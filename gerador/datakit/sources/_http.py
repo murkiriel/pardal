@@ -44,15 +44,26 @@ def session() -> requests.Session:
 
 
 def is_transient(e: BaseException) -> bool:
-    """Falha que vale tentar de novo: rede, tempo esgotado, 429 ou 5xx, curl sem resposta."""
-    import subprocess
+    """Falha que vale tentar de novo: rede, tempo esgotado, 429 ou 5xx."""
     if isinstance(e, requests.HTTPError):
         code = e.response.status_code if e.response is not None else 0
         return code == 429 or code >= 500
-    if isinstance(e, subprocess.CalledProcessError):
-        return e.returncode != 22   # 22 = curl --fail com HTTP 4xx
     return isinstance(e, (requests.ConnectionError, requests.Timeout,
                           requests.exceptions.ChunkedEncodingError, ConnectionError, TimeoutError, OSError))
+
+
+def describe(e: BaseException) -> str:
+    """O erro em poucas palavras, para o aviso e para a issue: "HTTPError 403 em servicodados.ibge.gov.br". O servidor
+    vai junto porque nem sempre é o da fonte: em dezembro de 2026 o DER-MG ficou duas semanas na cópia porque a lista de
+    municípios do IBGE respondia 403, e o aviso só dizia "HTTPError". Do RuntimeError, que é como as fontes dizem que o
+    formato mudou, vai o começo da mensagem."""
+    if type(e) is RuntimeError and str(e):
+        said = " ".join(str(e).split())
+        return f"RuntimeError: {said[:119]}…" if len(said) > 120 else f"RuntimeError: {said}"
+    response, request = getattr(e, "response", None), getattr(e, "request", None)
+    code = getattr(response, "status_code", None)
+    host = _host(getattr(response, "url", None) or getattr(request, "url", None) or "")
+    return type(e).__name__ + (f" {code}" if code else "") + (f" em {host}" if host else "")
 
 
 def with_retries(fn: Callable[[], T], label: str = "", attempts: int = ATTEMPTS,
@@ -78,7 +89,8 @@ def guarded(url: str, fn: Callable[[], T]) -> T:
     nesta execução, falha na hora; se não abrir agora (depois das tentativas), fica marcado."""
     host = _host(url)
     if host in _DEAD_HOSTS:
-        raise ConnectionError(f"{host} não abriu conexão antes nesta execução")
+        raise requests.ConnectionError(f"{host} não abriu conexão antes nesta execução",
+                                       request=requests.Request("GET", url))
     try:
         return with_retries(fn, url)
     except (requests.ConnectionError, requests.Timeout) as e:
@@ -92,10 +104,26 @@ def get_bytes_curl(url: str) -> bytes:
     """Via o binário `curl`: alguns portais (PBH) barram o handshake TLS do Python com 403
     qualquer que seja o User-Agent, mas deixam o curl passar."""
     import subprocess
-    return with_retries(lambda: subprocess.run(
-        ["curl", "-sSL", "--fail", "--connect-timeout", str(CONNECT_TIMEOUT), "-m", str(HTTP_TIMEOUT),
-         "-A", "Mozilla/5.0", url],
-        capture_output=True, check=True).stdout, url)
+
+    def run() -> bytes:
+        done = subprocess.run(["curl", "-sSL", "--fail", "--connect-timeout", str(CONNECT_TIMEOUT), "-m", str(HTTP_TIMEOUT),
+                               "-A", "Mozilla/5.0", url], capture_output=True)
+        if done.returncode != 0:
+            raise curl_error(url, done.returncode, done.stderr.decode("utf-8", "replace"))
+        return done.stdout
+    return with_retries(run, url)
+
+
+def curl_error(url: str, code: int, stderr: str) -> requests.RequestException:
+    """A falha do curl com o tipo que o requests daria. O código 22 é resposta HTTP de 400 para cima (por causa do
+    --fail), e só o texto diz qual: 5xx vale tentar de novo, 4xx não. Os outros são de rede. Puro, testado."""
+    said = f"curl {code}: {stderr.strip()} ({url})"
+    if code != 22:
+        return requests.ConnectionError(said, request=requests.Request("GET", url))
+    status = re.search(r"returned error: (\d{3})", stderr)
+    response = requests.Response()
+    response.url, response.status_code = url, int(status.group(1)) if status else 0
+    return requests.HTTPError(said, response=response)
 
 
 def _get(url: str, headers: Optional[dict], params: Optional[dict], timeout: float) -> requests.Response:

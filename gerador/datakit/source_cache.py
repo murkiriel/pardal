@@ -129,6 +129,7 @@ def load(label: str, raw_dir: str, fn: Callable[[], Any], default: Any,
     capitais). Falhas de outras bases chamadas por dentro (as rotas do SNV, no DER-MG) não são da fonte
     e ficam como estão. `edition()`: (valor, data do dado) da fonte na edição publicada, ou None se ela
     não tem nada da fonte. NotImplementedError (fonte desligada de propósito) sobe sem tocar na cópia."""
+    from datakit.sources._http import describe
     prefixes = (label, *owns)
     mark = failures.mark()
     error: Optional[BaseException] = None
@@ -159,7 +160,7 @@ def load(label: str, raw_dir: str, fn: Callable[[], Any], default: Any,
             reason = "veio vazia"
     else:
         cached = _read(path)
-        reason = (f"{type(error).__name__}" if error is not None
+        reason = (describe(error) if error is not None
                   else "falhou: " + "; ".join(m.split(":", 1)[0] for m in partial))
 
     if cached is None:

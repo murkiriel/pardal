@@ -11,7 +11,7 @@ from typing import Optional, Tuple
 
 import requests
 
-from datakit.sources._http import CONNECT_TIMEOUT, UA, guarded, session
+from datakit.sources._http import CONNECT_TIMEOUT, UA, describe, guarded, session
 
 SHARE = "https://servicos.dnit.gov.br/dnitcloud/public.php/webdav/"
 TOKEN = "oTpPRmYs5AAdiNr"
@@ -73,7 +73,7 @@ def ensure(raw_dir: str) -> Tuple[str, str, str]:
         if stored is None:
             raise
         from datakit import failures
-        failures.warn("SNV", f"pasta do DNIT falhou ({type(e).__name__}); usada a versão guardada {stored[2]}")
+        failures.warn("SNV", f"pasta do DNIT falhou ({describe(e)}); usada a versão guardada {stored[2]}")
         return stored
     version = route_zip[len("rota_"):-len(".zip")]
     paths = []
