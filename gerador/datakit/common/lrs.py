@@ -33,20 +33,23 @@ def parse_road(text: str) -> Optional[Tuple[str, int]]:
     return m.group(1), int(m.group(2))
 
 
-_KM = re.compile(r"KM\s*[:.]?\s*(\d{1,4})(?:\s*\+\s*(\d{1,3})\s*M?|[.,](\d{1,3}))?", re.I)
+# Os metros vêm com "+" ("+244M"), como fração do km (",000"), por extenso ("KM: 081 METROS: 890") ou depois de
+# vírgula e espaço ("KM 275, 130").
+_KM = re.compile(r"KM\s*[:.]?\s*(\d{1,4})(?:\s*\+\s*(\d{1,3})\s*M?|[.,](\d{1,3})"
+                 r"|\s*[-,]?\s*METROS?\s*[:.]?\s*(\d{1,3})\b(?![.,]\d)|,\s+(\d{3})\b)?", re.I)
 
 
 def parse_km(text: str) -> Optional[float]:
-    """'KM 027+244M' -> 27.244, 'KM  181,000' -> 181.0, 'km 12,5' -> 12.5, 'KM 5' -> 5.0."""
+    """'KM 027+244M' -> 27.244, 'KM  181,000' -> 181.0, 'km 12,5' -> 12.5, 'KM 5' -> 5.0,
+    'KM:081 METROS:890' -> 81.89, 'KM 275, 130 METROS' -> 275.13."""
     m = _KM.search(text or "")
     if not m:
         return None
     whole = int(m.group(1))
-    if m.group(2) is not None:          # +metros
-        return whole + int(m.group(2)) / 1000.0
     if m.group(3) is not None:          # fração decimal
         return float(f"{whole}.{m.group(3)}")
-    return float(whole)
+    meters = m.group(2) or m.group(4) or m.group(5)
+    return whole + int(meters) / 1000.0 if meters is not None else float(whole)
 
 
 class MeasuredLine:

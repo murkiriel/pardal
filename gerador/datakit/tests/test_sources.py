@@ -34,6 +34,18 @@ class Lrs(unittest.TestCase):
         self.assertAlmostEqual(parse_km("km 12,5"), 12.5)
         self.assertIsNone(parse_km("RUA 7"))
 
+    def test_meters_written_out_after_the_km(self):
+        """292 dos 16.756 medidores fixos com rodovia (Inmetro, 2026-11-08) dizem os metros assim; lidos só pelo km,
+        ficavam até 1 km fora do lugar (o da SP-255 km 80,93 contava como km 80)."""
+        for text, km in (("SP-255 KM:080 METROS:930", 80.93), ("BR365   KM  637  METROS: 940", 637.94),
+                         ("SP333 - KM 449 - METROS 760", 449.76), ("SP334 KM:401 METRO:030", 401.03),
+                         ("Rodovia: SP-083 Acesso:000  km: 002 Metros 400", 2.4),
+                         ("SP 348 km: 044 metros: 330 -120 km/h", 44.33),
+                         ("SP 310 KM 275, 130 METROS", 275.13), ("BR-364 KM 302, 200", 302.2),
+                         ("BR-364 KM 302, sentido Sul", 302.0), ("KM 12, 5 METROS DA PONTE", 12.0),
+                         ("RODOVIA PA150 KM: 327 METROS: 326.700", 327.0)):   # metros que não são metros: só o km
+            self.assertAlmostEqual(parse_km(text), km, places=6, msg=text)
+
     def test_km_is_never_read_as_a_road(self):
         """Inmetro SP (2026-10-05): 'SPA-372/321 KM 004,000' (acesso, sem rodovia legível) virava a
         rodovia ('KM', 4). Com as rodovias estaduais no índice, ela casaria com um radar da 'KM-4'."""

@@ -26,6 +26,12 @@ Usos: (1) marcar radar ativo/inativo pela aferição, cruzando com as fontes com
 (2) achar radares que nenhuma outra fonte tem, georreferenciando rodovia+km (ver abaixo) e
 endereços (geocodificador).
 
+O km vem escrito de vários jeitos: "KM 027+244M", "KM 181,000" e também com os metros por extenso ou depois de vírgula
+e espaço ("KM:081 METROS:890", "KM 275, 130"). Até 2026-12-24 o gerador lia só o km inteiro desses últimos: 292 dos 16.756
+medidores fixos com rodovia (cópia de 2026-11-08; 197 deles em SP) ficavam até 1 km fora do lugar. Lidos certos
+(`lrs.parse_km`), nenhum dos 1.487 radares de BR que casam com medidor nos sete estados com esses textos muda de situação
+nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, passam a tomar o do medidor certo.
+
 ## A — Com coordenada, prontas para o gerador
 
 | Fonte | O que tem | Formato / licença |
