@@ -36,7 +36,7 @@ nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, pas
 
 | Fonte | O que tem | Formato / licença |
 |---|---|---|
-| **ANTT — sinalização** (`dados.antt.gov.br/dataset/sinalizacao`) | **14.721 placas de velocidade máxima** das concessões federais: lat/lng, limite leve e pesado, sentido, situação | KMZ, CC-BY, 2026-09-11 |
+| **ANTT — sinalização** (`dados.antt.gov.br/dataset/sinalizacao`) | **14.721 placas de velocidade máxima** das concessões federais: lat/lng, limite leve e pesado, sentido, situação | KMZ até 2026-12-08, depois CSV ou JSON (ver "Placas da ANTT"), CC-BY, 2026-09-11 |
 | **Prefeitura do Rio — trechos de logradouro** (`pgeo3.rio.rj.gov.br/arcgis/rest/services/CadLog/Trechos_Logradouros/MapServer/0`) | `velocidade_regulamentada` em **111.973 de 132.064 trechos** (85% da cidade) | ArcGIS REST; licença a confirmar |
 | **Belo Horizonte — fiscalização eletrônica** (`ckan.pbh.gov.br`, `fiscalizacao-eletronica`) | 448 equipamentos: tipo (velocidade, avanço de sinal, faixa exclusiva), limite | CSV mensal, UTM 31983, CC-BY |
 | **Belo Horizonte — redutor de velocidade** | 4.748 lombadas físicas | CSV mensal, CC-BY |
@@ -571,6 +571,27 @@ a cópia de 2026-11-08, entre os 1.222 radares confirmados por medidor:
 Desde 2026-12-24 a data usada é a do download da cópia (`inmetro.load`), e nenhum radar muda de situação só porque o site está fora. O que se
 perde com a fonte parada: o radar novo ou desligado depois dela.
 
+### Placas da ANTT: o arquivo mudou, e a pista marginal (2026-12-24)
+
+**O arquivo.** O KMZ das placas de velocidade sumiu do conjunto `sinalizacao` entre as gerações de 8 e 9 de dezembro. A leitura parava com
+`StopIteration`, sem dizer por quê, e a fonte ficou na cópia. O que o conjunto tem hoje não foi visto: em 2026-12-24 o portal
+recusou conexão o dia inteiro. Em outras edições a ANTT publicou as mesmas placas em CSV (a de 2022, 13.671 linhas, foi a que
+serviu para medir) e em JSON, os dois com os nomes de campo do dicionário de dados dela. O leitor aceita os três, nesta ordem: KMZ,
+CSV e JSON, escolhidos pelo nome, porque o conjunto traz também as placas de proibido ultrapassar. Se nenhum servir, o erro diz o que
+o conjunto tem; arquivo sem nenhuma placa é falha, não rodovia sem limite.
+
+**A pista marginal.** O campo `tipo_de_pista` diz se a placa é da pista principal ou da marginal, e o gerador não o lia. A rota do
+SNV é uma só para as duas, e a placa da marginal mandava na principal até a próxima placa. Na BR-101 em Balneário Piçarras (SC), a
+principal tem 100 km/h no km 101,275 e no km 111,450, e uma placa de 40 da marginal no km 102,492 punha 40 por 9 km. No CSV de 2022,
+871 das 10.980 placas que caem numa rota do SNV são da marginal, e elas mudam o limite em 482 dos 15.086 km (por sentido): baixam em
+400, sobem em 31 e são as únicas em 51.
+
+Jogar fora a da marginal não basta: na Dutra, a de 40 km/h vem como "Principal" (230 de 453) e a de 90 como "Marginal" (33 de 83). Por
+isso **a placa da marginal só confirma**: com o mesmo limite da última da principal, nada muda; com outro, a ANTT não dá limite dali até
+a próxima placa (`antt_placas._intervals`), e fica o do OSM, que existe em 98% desses km. Ele dá razão à regra: onde a da marginal baixava
+o limite, é igual ao da principal em 293 de 380 km e ao da marginal em nenhum. Esta parte só vale na próxima leitura boa, porque a cópia
+antiga não diz de que pista é cada placa. O log conta as da marginal: se um arquivo vier sem o campo, sai zero.
+
 ### DER-PR — a malha das rodovias estaduais (2026-12-24)
 
 **Não entrou.** A pergunta era se ela dá posição aos medidores do Inmetro que só dizem "PR-xxx km": são cinco lugares no estado
@@ -663,7 +684,7 @@ da posição dela até a próxima do mesmo sentido (máx. 10 km), como nos ponto
 trecho começa ou termina: valor igual nos dois sentidos dá uma linha sem sentido, diferente (ou um sentido só) dá uma linha por
 sentido, desenhada no sentido do trânsito (crescente do km = como o SNV está desenhado, decrescente = ao contrário), com
 `direction_deg` = rumo médio. Pontos e linhas de cada fonte saem da mesma leitura (`rio._segments`, `cet_sp._classified_features`
-guardam as respostas na execução; a ANTT baixa o KMZ duas vezes). As linhas oficiais têm cópia guardada própria
+guardam as respostas na execução; a ANTT baixa o arquivo das placas duas vezes). As linhas oficiais têm cópia guardada própria
 (`Rio trechos (linhas)`, `CET-SP limites (linhas)`, `ANTT placas (trechos)` em `data/raw/fontes/`); sem cópia e sem a fonte, a falha
 vira aviso (não barra o `publish.py`) e o estado sai só com as linhas do OSM, sem corte. Não há reserva pela edição publicada
 (ela só tem os pontos oficiais).

@@ -252,6 +252,72 @@ class AnttSigns(unittest.TestCase):
         self.assertEqual(len(signs), 1)
         self.assertEqual((signs[0].br, signs[0].uf, signs[0].increasing, signs[0].kmh), (60, "GO", True, 80))
 
+    # três placas seguidas do CSV de 2022 da ANTT: a do meio é da pista marginal
+    CSV = ("concessionaria;ano_do_pnv_snv;rodovia;km_m;tipo_de_pista;uf;municipio;sentido;direcao;latitude;longitude;"
+           "velocidade_regulamentada_veiculos_leves;velocidade_regulamentada_veiculos_pesados;situacao;data_da_inativacao\n"
+           "AUTOPISTA LITORAL SUL;2009;BR-101;101,275;Principal;SC;BALNEARIO PICARRAS;Crescente;Sul;-26,768269;-48,686393;"
+           "100;80;Ativo;\n"
+           "AUTOPISTA LITORAL SUL;2009;BR-101;102,492;Marginal;SC;BALNEARIO PICARRAS;Crescente;Sul;-26,778622;-48,685171;"
+           "40;40;Ativo;\n"
+           "AUTOPISTA LITORAL SUL;2009;BR-101;111,450;Principal;SC;Navegantes;Crescente;Sul;-26,842348;-48,717294;"
+           "100;80;Ativo;\n")
+
+    def test_csv_and_json_give_the_same_signs(self):
+        rows = [line.split(";") for line in self.CSV.splitlines()]
+        doc = {"velocidade_maxima": [dict(zip(rows[0], [*r[:-1], []])) for r in rows[1:]]}   # data vazia vem como []
+        for signs in (antt_placas.parse_csv(self.CSV), antt_placas.parse_json(json.dumps(doc).encode())):
+            self.assertEqual(signs, [antt_placas.Sign(101, "SC", True, -26.768269, -48.686393, 100),
+                                     antt_placas.Sign(101, "SC", True, -26.778622, -48.685171, 40, side=True),
+                                     antt_placas.Sign(101, "SC", True, -26.842348, -48.717294, 100)])
+
+    def test_sign_of_the_side_road_confirms_the_limit_or_cuts_it(self):
+        """O km é o da rota: a do SNV é uma só para a pista principal e a marginal."""
+        def spans(placed, increasing=True):
+            return sorted(antt_placas._intervals(placed, increasing))
+        # as três placas de cima: 100 até a da marginal, nada até a próxima, 100 de novo (antes, 40 por 9 km)
+        real = [(101.275, 100, False), (102.492, 40, True), (111.45, 100, False)]
+        self.assertEqual(spans(real), [(101.275, 102.492, 100), (111.45, 121.45, 100)])
+        self.assertEqual(spans(real, False), [(91.275, 101.275, 100), (102.492, 111.45, 100)])
+        # com o limite da principal, o trecho segue, e o alcance conta da placa da principal
+        same = [(10.0, 80, False), (14.0, 80, True), (30.0, 60, False)]
+        self.assertEqual(spans(same), [(10.0, 14.0, 80), (14.0, 20.0, 80), (30.0, 40.0, 60)])
+        self.assertEqual(spans([(10.0, 80, False), (25.0, 80, True)]), [(10.0, 20.0, 80)])
+        # sem placa da principal antes, a da marginal não vale nada; no mesmo km das duas, também não se escolhe
+        self.assertEqual(spans([(5.0, 40, True), (8.0, 80, False)]), [(8.0, 18.0, 80)])
+        for side in (40, 110):
+            for increasing in (True, False):
+                got = spans([(10.0, 80, False), (10.0, side, True)], increasing)
+                self.assertEqual(sum(b - a for a, b, _ in got), 0)
+
+    def test_road_with_signs_of_the_side_road_only_has_no_limit(self):
+        snv = SnvRoutes({(60, "GO"): [_line()]})
+        signs = [antt_placas.Sign(60, "GO", True, -16.09, -49.0, 40, side=True)]
+        self.assertEqual(antt_placas.limits_from_signs(signs, snv), [])
+        self.assertEqual(antt_placas.lines_from_signs(signs, snv), [])
+
+    def test_the_file_of_the_signs_is_chosen_by_name_and_format(self):
+        def res(fmt, name, when="2026-12-09T10:00:00"):
+            return {"format": fmt, "name": name, "last_modified": when, "url": f"https://x/{name}.{fmt.lower()}"}
+        speed, passing = "Placas de Velocidade Máxima", "Placas de Proibido Ultrapassar - Concessionárias"
+        others = [res("CSV", passing), res("JSON", passing), res("PDF", "Dicionário de Dados - Placas de Velocidade Máxima")]
+        self.assertEqual(antt_placas.pick([*others, res("CSV", speed), res("KMZ", speed)])[0], "KMZ")
+        self.assertEqual(antt_placas.pick([*others, res("JSON", speed), res("CSV", speed)]),
+                         ("CSV", f"https://x/{speed}.csv"))
+        self.assertEqual(antt_placas.pick([*others, res("JSON", speed)])[0], "JSON")
+        with self.assertRaisesRegex(RuntimeError, "conjunto sem as placas de velocidade; tem: CSV «Placas de Proibido"):
+            antt_placas.pick(others)
+
+    def test_a_file_without_signs_is_a_failure_and_not_an_empty_road(self):
+        page = [{"format": "CSV", "name": "Placas de Velocidade Máxima", "url": "https://x/p.csv"}]
+        for data, ok in ((self.CSV.encode("latin-1"), True), (b"<html>manuten\xe7\xe3o</html>", False)):
+            with mock.patch.object(antt_placas, "ckan_resources", return_value=page), \
+                    mock.patch.object(antt_placas, "get_bytes", return_value=data):
+                if ok:
+                    self.assertEqual(len(antt_placas.load_signs("/nada")), 3)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "nenhuma placa de velocidade lida do CSV"):
+                        antt_placas.load_signs("/nada")
+
     def test_sign_holds_until_next_same_direction(self):
         snv = SnvRoutes({(60, "GO"): [_line()]})
         signs = antt_placas.parse_kml(self._kml(("Crescente", -16.09, 80, "Ativo"), ("Crescente", -16.06, 60, "Ativo")))

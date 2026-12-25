@@ -1,10 +1,14 @@
 """ANTT — placas de velocidade máxima das rodovias federais concedidas (dataset "sinalizacao").
 
-KMZ com ~14,7 mil placas: rodovia, UF, sentido (Crescente/Decrescente), lat/lng, velocidade
-para leves e pesados, situação. CC-BY. A placa vira limite ao longo da rodovia: projetada na
+~14,7 mil placas: rodovia, UF, sentido (Crescente/Decrescente), lat/lng, velocidade para leves e
+pesados, situação. CC-BY. O arquivo muda de formato: até 08/12/2026 era um KMZ, que sumiu do
+conjunto; em outras edições a ANTT publicou CSV e JSON, os dois do dicionário de dados dela. Lê o
+que houver. A placa vira limite ao longo da rodovia: projetada na
 rota do SNV da própria BR, vale até a próxima placa do mesmo sentido (no máximo CAP_KM), e o
 trecho é amostrado a cada STEP_KM. O km impresso na placa é o da concessão (PNV antigo, até
-~7 km do SNV atual) — por isso a posição sai da coordenada, não do km.
+~7 km do SNV atual) — por isso a posição sai da coordenada, não do km. A rota do SNV é uma só para
+a pista principal e a marginal: a placa da marginal confirma o limite, e onde o contradiz não sai
+limite da ANTT (ver _intervals).
 
 Onde os dois sentidos têm o mesmo limite, sai um ponto sem sentido. Onde diferem, ou só um
 sentido tem placa, sai um ponto por sentido com direction_deg (rumo do trânsito, pela
@@ -13,17 +17,20 @@ geometria do SNV; ver common/direction.py).
 from __future__ import annotations
 
 import bisect
+import csv
 import io
+import json
+import math
 import re
 import zipfile
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
 from datakit import limit_lines
 from datakit.common.lrs import SnvRoutes
 from datakit.common.model import Limit
 from datakit.common.direction import direction_on
-from datakit.sources._http import ckan_resources, get_bytes, in_br, to_float
+from datakit.sources._http import ckan_resources, get_bytes, in_br, newest, to_float
 
 CKAN = "https://dados.antt.gov.br/api/3/action/package_show?id=sinalizacao"
 CAP_KM = 10.0
@@ -39,47 +46,101 @@ class Sign:
     lat: float
     lng: float
     kmh: int
+    side: bool = False      # da pista marginal
 
 
 _CELL = re.compile(r"<td>([^<]*)</td>\s*<td>([^<]*)</td>")
+# A velocidade do veículo leve: no KMZ e, no CSV e no JSON, pelo dicionário de dados da ANTT.
+_SPEED = ("velocidade", "velocidade_regulamentada_veiculos_leves")
 
 
 def parse_kml(kml: str) -> List[Sign]:
+    return parse_rows({k.strip().lower(): v for k, v in _CELL.findall(pm)}
+                      for pm in re.findall(r"<Placemark.*?</Placemark>", kml, re.S))
+
+
+def parse_csv(text: str) -> List[Sign]:
+    reader = csv.reader(io.StringIO(text), delimiter=";")
+    header = [h.strip().lower() for h in next(reader, [])]
+    return parse_rows(dict(zip(header, row)) for row in reader)
+
+
+def parse_json(data: bytes) -> List[Sign]:
+    """{"velocidade_maxima": [{campo: valor}, ...]}, com os nomes de campo do CSV."""
+    doc = json.loads(data)
+    lists = [doc] if isinstance(doc, list) else [v for v in doc.values() if isinstance(v, list)]
+    return parse_rows({str(k).lower(): str(v) for k, v in row.items()} for rows in lists for row in rows)
+
+
+def parse_rows(rows: Iterable[Mapping[str, str]]) -> List[Sign]:
+    """Uma placa por linha, dos nomes de campo da ANTT; só as ativas, com posição, sentido e velocidade. Puro, testado."""
     out: List[Sign] = []
-    for pm in re.findall(r"<Placemark.*?</Placemark>", kml, re.S):
-        f = {k.strip().lower(): v.strip() for k, v in _CELL.findall(pm)}
+    for row in rows:
+        f = {k: v.strip() for k, v in row.items()}
         if f.get("situacao", "").lower() != "ativo":
             continue
         m = re.search(r"(\d{2,3})", f.get("rodovia", ""))
         lat, lng = to_float(f.get("latitude")), to_float(f.get("longitude"))
-        kmh = re.sub(r"\D", "", f.get("velocidade", ""))
+        kmh = re.sub(r"\D", "", next((f[k] for k in _SPEED if f.get(k)), ""))
         direction_text = f.get("sentido", "").lower()
         if not m or lat is None or lng is None or not kmh or not in_br(lat, lng):
             continue
         if not (20 <= int(kmh) <= 130) or direction_text not in ("crescente", "decrescente"):
             continue
-        out.append(Sign(int(m.group(1)), f.get("uf", "").upper(), direction_text == "crescente", lat, lng, int(kmh)))
+        side = any("pista" in k and "marginal" in v.lower() for k, v in f.items())
+        out.append(Sign(int(m.group(1)), f.get("uf", "").upper(), direction_text == "crescente", lat, lng, int(kmh), side))
     return out
 
 
+def pick(resources: List[dict]) -> Tuple[str, str]:
+    """(formato, endereço) do arquivo das placas de velocidade: o KMZ, senão o CSV, senão o JSON. O nome separa das de
+    proibido ultrapassar, que estão no mesmo conjunto. Sem nenhum, o erro diz o que o conjunto tem. Puro, testado."""
+    for fmt in ("KMZ", "CSV", "JSON"):
+        try:
+            return fmt, newest(resources, fmt, "velocidade")["url"]
+        except RuntimeError:
+            continue
+    has = ", ".join(f"{r.get('format') or '?'} «{r.get('name') or '?'}»" for r in resources)
+    raise RuntimeError(f"conjunto sem as placas de velocidade; tem: {has or 'nada'}")
+
+
 def load_signs(raw_dir: str) -> List[Sign]:
-    res = next(r for r in ckan_resources(CKAN) if (r.get("format") or "").upper() == "KMZ")
-    z = zipfile.ZipFile(io.BytesIO(get_bytes(res["url"])))
-    kml = z.read(next(n for n in z.namelist() if n.lower().endswith(".kml"))).decode("utf-8", "replace")
-    return parse_kml(kml)
+    fmt, url = pick(ckan_resources(CKAN))
+    data = get_bytes(url)
+    if fmt == "KMZ":
+        z = zipfile.ZipFile(io.BytesIO(data))
+        inside = [n for n in z.namelist() if n.lower().endswith(".kml")]
+        signs = parse_kml(z.read(inside[0]).decode("utf-8", "replace")) if inside else []
+    else:
+        signs = parse_csv(data.decode("latin-1")) if fmt == "CSV" else parse_json(data)
+    if not signs:
+        raise RuntimeError(f"nenhuma placa de velocidade lida do {fmt} ({url})")
+    print(f"[build] placas da ANTT: {len(signs)} no {fmt}, {sum(s.side for s in signs)} da pista marginal")
+    return signs
 
 
-def _intervals(kms_vals: List[Tuple[float, int]], increasing: bool) -> List[Tuple[float, float, int]]:
-    """Placas de um sentido -> trechos (km_ini, km_fim, limite) onde cada uma vale."""
-    s = sorted(kms_vals)
-    out = []
-    for i, (k, v) in enumerate(s):
+def _intervals(placed: List[Tuple[float, int, bool]], increasing: bool) -> List[Tuple[float, float, int]]:
+    """Placas de um sentido, (km, limite, da marginal?) -> trechos (km_ini, km_fim, limite) onde cada uma vale: até a
+    próxima, no máximo CAP_KM. A da marginal com o mesmo limite da última da principal não muda nada; com outro, corta o
+    trecho até a próxima placa, porque a rota não diz de qual das pistas é, e a ANTT às vezes troca as duas (na Dutra, a
+    placa de 40 km/h da alça vem como "Principal" e a de 110 como "Marginal"). Puro, testado."""
+    way = 1 if increasing else -1
+    s = sorted(placed, key=lambda p: (way * p[0], p[2], way * p[1]))    # na ordem em que o trânsito passa por elas
+    out: List[Tuple[float, float, int]] = []
+    main: Optional[Tuple[float, int]] = None         # a última da pista principal
+    for i, (k, v, side) in enumerate(s):
+        if not side:
+            main = (k, v)
+        if main is None or main[1] != v:
+            continue
         if increasing:
-            end = s[i + 1][0] if i + 1 < len(s) else k + CAP_KM
-            out.append((k, min(end, k + CAP_KM), v))
+            end = min(main[0] + CAP_KM, s[i + 1][0] if i + 1 < len(s) else math.inf)
+            if end >= k:
+                out.append((k, end, v))
         else:
-            start = s[i - 1][0] if i > 0 else k - CAP_KM
-            out.append((max(start, k - CAP_KM), k, v))
+            start = max(main[0] - CAP_KM, s[i + 1][0] if i + 1 < len(s) else -math.inf)
+            if start <= k:
+                out.append((start, k, v))
     return out
 
 
@@ -99,7 +160,7 @@ def limits_from_signs(signs: List[Sign], snv: SnvRoutes) -> List[Limit]:
             continue
         line, km, _ = hit
         slot = per_line.setdefault(id(line), {"line": line, True: [], False: []})
-        slot[s.increasing].append((km, s.kmh))
+        slot[s.increasing].append((km, s.kmh, s.side))
 
     out: List[Limit] = []
     for slot in per_line.values():
@@ -108,6 +169,8 @@ def limits_from_signs(signs: List[Sign], snv: SnvRoutes) -> List[Limit]:
         up.sort(), down.sort()
         up_s, down_s = [a for a, _, _ in up], [a for a, _, _ in down]
         spans = [(a, b) for a, b, _ in up + down]
+        if not spans:                                # só placas da marginal
+            continue
         lo, hi = max(line.m_min, min(a for a, _ in spans)), min(line.m_max, max(b for _, b in spans))
         k = lo
         while k <= hi + 1e-9:
@@ -141,7 +204,7 @@ def lines_from_signs(signs: List[Sign], snv: SnvRoutes) -> List[limit_lines.Piec
             continue
         line, km, _ = hit
         slot = per_line.setdefault(id(line), {"line": line, True: [], False: []})
-        slot[s.increasing].append((km, s.kmh))
+        slot[s.increasing].append((km, s.kmh, s.side))
 
     out: List[limit_lines.Piece] = []
     for slot in per_line.values():
