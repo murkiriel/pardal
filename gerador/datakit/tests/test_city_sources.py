@@ -12,7 +12,7 @@ from unittest import mock
 from datakit import failures, inmetro_addresses
 from datakit.common import CameraKind
 from datakit.context import BuildContext
-from datakit.sources import inmetro, juiz_de_fora
+from datakit.sources import inmetro, juiz_de_fora, santo_andre
 
 
 def _listed(ponto, tipo, limite, logradouro, numero, sentido, y, x):
@@ -180,6 +180,118 @@ class JuizDeFora(unittest.TestCase):
             with mock.patch.object(juiz_de_fora, "query_all", return_value=layer):
                 with self.assertRaises(RuntimeError):
                     juiz_de_fora.load(meters)
+
+
+class SantoAndre(unittest.TestCase):
+    """Linhas reais da lista de setembro de 2026 (texto no desenho da página, com os espaços encurtados) e registros do
+    Inmetro de 08/11/2026."""
+
+    TEXT = """
+     Equipamento Fixo de Velocidade:     Latitude:     Longitude:     Faixas     km/h     Registro Inmetro     Série Fabricante     LOCAL
+   01     AV. DOM PEDRO II, ALT. Nº 2517 SENTIDO B/C     -23.635123     -46.544184     02     50     5856232     000133     8067057
+   03     AV. DOS ESTADOS, 45 METROS APÓS A RUA ITATINGA, SENTIDO MAUÁ/S.A     -23.652100     -46.516166     04     60     14376060     4000015     60107057
+   05     AV. DOS ESTADOS. Nº 1211, SENTIDO SA/SCS     -23.610441     -46.544691     04     60     14372958     NR010004     80007057
+   06     AV. CESÁRIO BASTOS, ALT. N.º 217 (OPOSTO), SENTIDO CENTRO/BAIRRO     -23.660664     46.534796     01     50     14372319     4000016     60147057
+   07     AV. CESÁRIO BASTOS, ALT. N.º 217, SENTIDO BAIRRO/CENTRO     -23.660664     -46.534796     01     50     14372319     4000016     60157057
+   16     RUA ORATÓRIO X RUA DARDANELOS, SENTIDO C/B     -23.623618     -46.501288     02     50     12521654     000116     3197057
+   18     ESTRADA DO PEDROSO, A 70M DA RUA PINTASSILVA SENTIDO B/C     -23.730291     -46.495517     01     40     14389637     ST00000046     2017057
+   19     ESTRADA DO PEDROSO, A 70M DA RUA PINTASSILVA SENTIDO C/B     -23.730291     -46.495517     01     40     14389637     ST00000046     2027057
+     Equipamento Fixo de Velocidade: (Lombada Eletrônica)     Latitude:     Longitude:     Faixas     km/h     Registro Inmetro     Série Fabricante     LOCAL
+   30     RUA JORGE BERETTA, PRÓX. AO Nº 212 SENTIDO CENTRO/BAIRRO     -23.638976     -46.504419     02     40     14373163     4000019     90177057
+Equipamento Fixo de avanço de semáforo vermelho, parada sobre a faixa de pedestes e velocidade     Latitude:     Longitude:     Faixas     km/h     Registro Inmetro     Série Fabricante     LOCAL
+   31     AV. CAPITÃO MÁRIO TOLEDO DE CAMARGO X RUA DO AMARO SENT. C/B     -23692717     46.507112     03     50     14373014     NR010001     3507057
+   37     RUA ANA NERI X ALAMEDA MÉXICO, SENTIDO BAIRRO/CENTRO     -23627637     46.532052     01     40     10562288     000214     3157057
+   41     RUA ANA NERI X ALAMEDA MÉXICO, SENTIDO CENTRO/BAIRRO     -23627637     46.532052     01     40     10562288     000214     3167057
+   45     AV. SANTOS DUMONT X RUA TAMOIOS SENT. B/C     -23.666253     -46.520745     03     60     14390011     4000003     60027057
+     03     60     14390012     4000004     60037057
+Equipamento Fixo de avanço de semáforo vermelho e parada sobre a faixa de pedestres     Latitude:     Longitude:     Faixas     Série Fabricante     LOCAL
+   50     VIADUTO PRES. CASTELO BRANCO X AV. DOS ESTADOS SENT. C/B     -23.638339     -46.535186     03     000494     7047057
+   59     AV. SANTOS DUMONT X AV. FIRESTONE SENT. MAUÁ/S.A     -23.665200     -46.517041     03     011357     40307057
+   67     RUA LUÍS PINTO FLÁQUER X RUA GAL. GLICÉRIO - SENTIDO: C/B     -23.656790     46.524150     03     100025     40387077
+   69     AV. SANTOS DUMONT X AV. FIRESTONE - SENTIDO: C/B     -23.665470     -46.571560     02     100022     40397057
+     02     100023     40407057
+Equipamento Fixo não metrológico para restrição de caminhões     Latitude:     Longitude:     Faixas     Série Fabricante     LOCAL
+   75     AV. ENG. OLAVO ALAYSIO DE LIMA, ALT. DO Nº 44 SENT. C/B     -23632369     -46.536719     01     000007     5027057
+   76     RUA ADELINO FONTOURA X AV. QUEIRÓS FILHO SENT.B/C     -23685114     -46.499179     01     000375     50047057
+   77     RUA ADELINO FONTOURA X AV. QUEIRÓS FILHO SENT.C/B     -23685114     -46.499179     01     000375     50047057
+Ponto de coletas de imagens - PCLI (MURALHA)     Latitude:     Longitude:     Faixas
+   01     VIADUTO ROTARY (AV. LIONS) X AV. PRESTES MAIA – SENT. SBC/SA     -23.660105     -46.555830     04
+   02     AV. PRESTES MAIA X VIADUTO ROTARY (AV. LIONS) – SENT. AS/SBC     -23.659989     -46.555855     03
+"""
+
+    PAGE = ('<a href="https://portais.santoandre.sp.gov.br/observatoriomob/wp-content/uploads/sites/14/2026/09/'
+            'Portal-do-Transito-Equipamentos-de-Fiscalizacao-Eletronica.pdf">Lista</a>')
+
+    def rows(self):
+        return {r.number: r for r in santo_andre.parse_rows(self.TEXT)}
+
+    def test_the_link_of_the_list(self):
+        self.assertTrue(santo_andre.pdf_link(self.PAGE).endswith("/2026/09/Portal-do-Transito-Equipamentos-de-Fiscalizacao-Eletronica.pdf"))
+        for page in ("<a href='x'>nada</a>", self.PAGE + self.PAGE.replace("/09/", "/10/")):
+            with self.assertRaises(RuntimeError):
+                santo_andre.pdf_link(page)
+
+    def test_each_section_says_what_the_equipment_does(self):
+        rows = self.rows()
+        self.assertEqual(len(rows), 20)                                      # os pontos da muralha não entram
+        self.assertEqual({n: (r.kind, r.limit_kmh, r.serials, r.code) for n, r in rows.items() if n in ("01", "30", "45", "50", "75")}, {
+            "01": (santo_andre.SPEED, 50, ("000133",), "8067057"),
+            "30": (santo_andre.SPEED, 40, ("4000019",), "90177057"),
+            "45": (santo_andre.SPEED_AND_LIGHT, 60, ("4000003", "4000004"), "60027057"),   # duas linhas no PDF
+            "50": (santo_andre.LIGHT, None, (), "7047057"),
+            "75": (santo_andre.TRUCK, None, (), "5027057")})
+
+    def test_coordinates_typed_without_the_sign_or_the_point(self):
+        rows = self.rows()
+        self.assertEqual([(rows[n].lat, rows[n].lng) for n in ("06", "31", "01")],
+                         [(-23.660664, -46.534796), (-23.692717, -46.507112), (-23.635123, -46.544184)])
+
+    def test_a_list_read_short_is_an_error(self):
+        for text in (self.TEXT + "Total de locais fiscalizados: 79", "Equipamento Fixo de Velocidade:"):
+            text = text.replace("Ponto de coletas de imagens - PCLI (MURALHA)", "")
+            with self.assertRaises(RuntimeError):
+                santo_andre.parse_rows(text)
+
+    def test_one_radar_per_point_and_the_other_offences_apart(self):
+        rows = santo_andre.parse_rows(self.TEXT)
+        radars = {c.source_ref[1]: (c, serials) for c, serials in santo_andre.radars(rows)}
+        self.assertEqual(len(radars), 14)
+        self.assertNotIn("60157057", radars)                                 # o outro sentido da Cesário Bastos
+        self.assertNotIn("2027057", radars)
+        camera, serials = radars["3157057"]                                  # os dois sentidos da Ana Neri num ponto só
+        self.assertEqual((camera.kind, camera.limit_kmh, serials, camera.streets),
+                         (CameraKind.FIXED, 40, ("000214",), ("ANA NERI", "MEXICO")))
+        self.assertEqual((radars["7047057"][0].kind, radars["7047057"][0].limit_kmh), (CameraKind.RED_LIGHT, None))
+        others = santo_andre.enforcement(rows)
+        self.assertEqual(sorted((e.kind, e.source_ref[1]) for e in others if e.kind == "TRUCK_RESTRICTION"),
+                         [("TRUCK_RESTRICTION", "50047057"), ("TRUCK_RESTRICTION", "5027057")])
+        self.assertEqual(sum(e.kind == "STOP_ON_CROSSWALK" for e in others), 7)          # 31, 37+41, 45, 50, 59, 67 e 69
+        self.assertEqual({e.source for e in others}, {"SANTO-ANDRE:CAM"})
+
+    def test_reads_the_list_and_keeps_only_what_the_inmetro_confirms(self):
+        """A Dom Pedro II (01) tem a aferição vencida em 2023 e fica de fora; a da Itatinga (03) está em dia."""
+        def record(local, until, serial):
+            return {"SiglaUf": "SP", "Municipio": "SANTO ANDRÉ", "LocalVerificacao": local, "TipoMedidor": "Fixo",
+                    "DataValidade": until, "UltimoResultado": "Aprovado",
+                    "Faixas": [{"Sentido": "BAIRRO/CENTRO", "VelocidadeNominal": "60", "NumeroSerie": serial}]}
+        meters = inmetro.parse([record("AV. DOM PEDRO II, ALT. DO Nº 2.517", "20/09/2023", "000133"),
+                                record("AV. DOS ESTADOS, À 45M. APÓS A RUA ITATINGA", "02/07/2027", "4000015")],
+                               "SP", date(2026, 11, 8))
+        santo_andre._rows.cache_clear()
+        self.addCleanup(santo_andre._rows.cache_clear)
+        with mock.patch.object(santo_andre, "get_text", return_value=self.PAGE), \
+                mock.patch.object(santo_andre, "get_bytes", return_value=b"pdf") as pdf, \
+                mock.patch.object(santo_andre, "pdf_layout_text", return_value=self.TEXT):
+            ctx = BuildContext(tempfile.mkdtemp())
+            ctx._meters = meters
+            data = santo_andre.fetch(ctx)
+            self.assertTrue(santo_andre.load_other_cameras())
+        self.assertEqual(pdf.call_count, 1)
+        refs = {c.source_ref[1] for c in data.cameras}
+        self.assertNotIn("8067057", refs)
+        self.assertIn("60107057", refs)
+        self.assertEqual(len(data.cameras), 13)
+        self.assertEqual(list(data.meter_spots.values()), [[(-23.6521, -46.516166)]])
 
 
 if __name__ == "__main__":

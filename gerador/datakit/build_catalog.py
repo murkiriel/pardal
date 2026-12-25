@@ -31,7 +31,7 @@ SCHEMA = 2
 
 _FEDERAL = {"DNIT", "ANTT"}
 _MUNICIPAL = {"PMF", "PCR", "PMJP", "CET-SP", "RIO", "BHTRANS", "CURITIBA", "EPTC", "TRANSALVADOR", "SEMTRAN-PVH", "MOGI-SP",
-              "JUIZ-DE-FORA"}
+              "JUIZ-DE-FORA", "SANTO-ANDRE"}
 # Órgãos estaduais que não se chamam DER-*.
 _STATE = {"DETRAN-DF", "AGETO-TO", "DETRAN-MA", "SEINFRA-BA"}
 

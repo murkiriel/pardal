@@ -230,17 +230,18 @@ class BuildContext:
         return self._tolls
 
     def enforcement_cameras(self) -> list:
-        """As câmeras de fiscalização que não medem velocidade (CET de São Paulo, BHTrans, Setran de Curitiba), lidas uma
+        """As câmeras de fiscalização que não medem velocidade (CET de São Paulo, BHTrans, Setran de Curitiba, Semob de Santo André), lidas uma
         vez por execução. Ficam FORA do SourceData.cameras: ali viram radar na mescla, contam como radar e vão para a
         cópia guardada da fonte. Cada fonte tem a sua cópia guardada (rótulo "<fonte> (outras câmeras)"); sem cópia, a
         falha vira aviso e o arquivo sai sem a fonte. Só as fontes ligadas no build (self.sources)."""
         if self._enforcement is None:
-            from datakit.sources import bh, cet_sp, municipal
+            from datakit.sources import bh, cet_sp, municipal, santo_andre
             self.official()   # as leituras que os radares já fizeram (a CET deixa a tabela em data/raw)
             active = list(self.sources.values())
             readers = ((cet_sp, "CET-SP (outras câmeras)", lambda: cet_sp.load_other_cameras(self.raw_dir)),
                        (bh, "BHTRANS (outras câmeras)", bh.load_other_cameras),
-                       (municipal, "Curitiba (outras câmeras)", municipal.load_other_cameras))
+                       (municipal, "Curitiba (outras câmeras)", municipal.load_other_cameras),
+                       (santo_andre, "SANTO-ANDRE (outras câmeras)", santo_andre.load_other_cameras))
             self._enforcement = []
             for mod, label, fn in readers:
                 if mod in active:

@@ -213,10 +213,10 @@ um local com várias infrações vira uma linha por infração. `kind`: `BUS_LAN
 (conversão proibida), `NO_U_TURN` (retorno proibido), `MANDATORY_TURN` (conversão obrigatória), `STOP_ON_CROSSWALK` (parada
 sobre a faixa de pedestres), `ROAD_ROTATION` (rodízio), `TRUCK_RESTRICTION` (restrição de caminhão: zona, faixa ou peso),
 `CHARTER_RESTRICTION` (zona de restrição de fretados), `MOTORCYCLE_RESTRICTION` (restrição a motocicletas) ou `OTHER`.
-`source`: `CET-SP:CAM` (São Paulo), `BHTRANS:CAM` (Belo Horizonte) ou `CURITIBA:CAM`, um código próprio por fonte, nunca o
-do radar do mesmo órgão. `active`: só entram locais em operação, então é sempre `1` (a coluna acompanha o `radares.csv`). O
+`source`: `CET-SP:CAM` (São Paulo), `BHTRANS:CAM` (Belo Horizonte), `CURITIBA:CAM` ou `SANTO-ANDRE:CAM`, um código próprio por fonte,
+nunca o do radar do mesmo órgão. `active`: só entram locais em operação, então é sempre `1` (a coluna acompanha o `radares.csv`). O
 mesmo local pode estar nos dois arquivos, no `radares.csv` por um tipo de infração e aqui por outro. Só São Paulo, Belo
-Horizonte e Curitiba publicam esses locais com coordenada; para os demais estados o arquivo não existe. No `catalogo.json`,
+Horizonte, Curitiba e Santo André publicam esses locais com coordenada; para os demais estados o arquivo não existe. No `catalogo.json`,
 a entrada `enforcement_cameras` (pacote no schema 11).
 
 **Contornos dos estados (`brasil/ufs.geojson`):** `FeatureCollection` com uma feição por UF (`properties`: `uf`, `name`;
@@ -366,7 +366,7 @@ seção Formato.
 **Como sei se um radar ainda funciona?** A coluna `active` usa a situação informada pela
 ANTT e pelos DERs, nas rodovias federais a validade da aferição no Inmetro e, na cidade de São
 Paulo, os locais que a CET desativou. De Juiz de Fora, cujo cadastro é antigo, só entra o radar com a
-aferição do Inmetro em dia.
+aferição do Inmetro em dia; de Santo André, fica de fora o que só tem aferição vencida.
 
 **O que é um radar com fonte `INMETRO`?** O Inmetro registra todo medidor de velocidade aferido
 do país, com a velocidade e a validade da aferição, mas sem coordenada: só o endereço. Quando o
@@ -405,7 +405,7 @@ fontes e manter a mesma licença em bases derivadas.
   em `position_accuracy_m`.
 - **Limite estimado** (`estimated=1`) é a regra geral do Código de Trânsito para o tipo de via, não a placa, e só
   existe na rede principal.
-- **Câmeras de outras infrações** só em SP, MG e PR (São Paulo, Belo Horizonte e Curitiba publicam os locais com
+- **Câmeras de outras infrações** só em SP, MG e PR (São Paulo, Belo Horizonte, Curitiba e Santo André publicam os locais com
   coordenada); **pedágios sem preço**.
 - **O repositório pode estar até uma semana atrás** da release mais nova; o `limites_trechos.csv` e o banco SQLite só
   existem na release.
@@ -493,6 +493,7 @@ O **código** (pastas `gerador/` e `scripts/`) é **MIT** ([`gerador/LICENSE`](g
 | SEMTRAN (Porto Velho) | Radares fixos, com a validade da aferição (planilha publicada pela SEMTRAN) | Dado aberto municipal |
 | Prefeitura de Mogi das Cruzes (Secretaria de Mobilidade Urbana) | Radares fixos, lombadas eletrônicas e detectores de avanço de sinal, com limite e situação (lista do portal de dados abertos) | Dado aberto municipal (o portal não declara licença) |
 | Prefeitura de Juiz de Fora (Secretaria de Mobilidade Urbana) | Radares fixos e mistos, com limite, do servidor de mapas da cidade; só os que o Inmetro confirma no mesmo endereço e sentido | Dado público do órgão (o servidor não declara licença) |
+| Prefeitura de Santo André (Semob, Observatório da Mobilidade) | Radares fixos, lombadas eletrônicas e detectores de avanço de sinal, com limite, e os locais de parada sobre a faixa e restrição de caminhões (lista em PDF); o radar de velocidade sem aferição do Inmetro em dia fica de fora | Dado público do órgão (a página não declara licença) |
 
 ## Projetos irmãos
 

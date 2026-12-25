@@ -183,6 +183,7 @@ acidentes e multas, o mês do levantamento, as datas.
 | Detran-MA | o código do equipamento (`MA301R`) |
 | MOGI-SP | o `id_radar` da lista da Prefeitura de Mogi das Cruzes (`84`) |
 | JUIZ-DE-FORA | o `ponto` do cadastro da Prefeitura de Juiz de Fora (`08`; `08b` é o do outro sentido) |
+| SANTO-ANDRE e SANTO-ANDRE:CAM | o código do local no órgão de trânsito, da lista da Semob (`8067057`) |
 
 Nulo nas outras fontes. Para a maioria, o leitor não tem um código de equipamento confiável: DNIT, ANTT, DER-SP, DER-GO,
 DER-MG, DER-PE, Rio, BH, Detran-DF, Fortaleza, Recife, João Pessoa, Curitiba, EPTC, Transalvador, SEMTRAN-PVH, AGETO-TO,

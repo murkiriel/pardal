@@ -53,6 +53,7 @@ nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, pas
 | **SEMTRAN Porto Velho** (página "radares fixos", desde 2026-11-08) | 39 radares: coordenada, validade da aferição | PDF |
 | **DER-GO / GOINFRA — lista de equipamentos ativos** (`goias.gov.br/goinfra/relatorio-de-equipamentos-de-monitoramento-da-goinfra`, desde 2026-11-22; antes, dois FeatureServers ArcGIS) | 1.102 linhas (uma por faixa) de radares fixos e lombadas eletrônicas das rodovias estaduais: coordenada, limite, sentido Crescente/Decrescente, rodovia, km e SRE; viram 864 radares | PDF; publicação oficial sem licença nem termo de reuso declarado |
 | **Juiz de Fora — cadastro da Prefeitura** (`sisurb.pjf.mg.gov.br/server/rest/services/mob_radares/MapServer/0`, desde 2026-12-25) | 75 pontos (69 de velocidade): coordenada, endereço, sentido nominal, tipo, limite. É a rede de 2022: entram os 32 que o Inmetro confirma | ArcGIS REST, sem token; sem licença declarada |
+| **Santo André — lista da Semob** (`portais.santoandre.sp.gov.br/observatoriomob`, "Fiscalização Eletrônica de Trânsito", desde 2026-12-25) | 79 linhas (uma por equipamento e sentido): coordenada, limite, série e o que fiscaliza; viram 67 pontos de velocidade ou avanço de sinal | PDF; dado público do órgão, sem licença declarada |
 
 ## B — Rodovia + km (precisam de referência linear)
 
@@ -706,6 +707,39 @@ que traz o endereço guarda as ruas dele no radar, e a montagem as procura entre
 ponto, o ponto sai, com uma linha no registro; o medidor do Inmetro preso a ele volta a ser procurado pelo endereço. Rua que o OSM
 não tem com aquele nome não prova nada, e o ponto fica. Com o OSM de novembro, os pontos certos ficam a até 37 m (Santo André),
 126 m (São Luís) e 14 m (Juiz de Fora) de uma rua citada, e os errados de Santo André, de 237 m a 2,9 km.
+
+### Santo André — a lista da Semob (2026-12-25)
+
+A página "Fiscalização Eletrônica de Trânsito" do Observatório da Mobilidade liga um PDF com texto (`sources/santo_andre.py`, código
+`SANTO-ANDRE`). O caminho do arquivo leva o mês da edição (`2026/09`), por isso o endereço é procurado na página. As seções dizem o que
+cada equipamento faz: velocidade (radar fixo e lombada eletrônica) e avanço de sinal com velocidade entram como `FIXED`; avanço de sinal
+sem velocidade, como `RED_LIGHT`; a parada sobre a faixa e a restrição de caminhões vão para o `cameras_fiscalizacao.csv`
+(`SANTO-ANDRE:CAM`). Os pontos de coleta de imagens (muralha) e as câmeras de videomonitoramento, no fim do PDF, não entram. O servidor não
+declara licença.
+
+**Aferição:** a lista traz a série de cada equipamento de velocidade, e o Inmetro registra a mesma (`inmetro_serials.py`): os 42 pontos de
+velocidade acham, todos, um medidor na mesma rua. Em 10 deles a última aprovação é de setembro de 2023 a janeiro de 2024: ficam **de fora**,
+como em Juiz de Fora, e não com `active=0`, que apagaria o radar do OSM a até 30 m (5 dos 10 têm um a até 16 m, publicado hoje como ativo).
+Na Rua Jorge Beretta, 212, a lista diz 40 km/h e o medidor, 50: sai sem limite.
+
+**Coordenada:** falta o `-` ou o ponto decimal em várias (`-23692717`, `46.507112`), refeito porque a cidade toda é sul e oeste. Quatro
+linhas estão noutro bairro e saem pela rua citada (`street_check.py`): Av. dos Estados com Telavive e com Ayrton Senna (2,7 km e 850 m),
+Santos Dumont x Firestone C/B (2,9 km) e Oratório x Dardanelos (237 m).
+
+Leitura da edição de setembro de 2026 com o Inmetro de 08/11/2026, e distância ao radar mais perto de `brasil/radares.csv` publicado em
+2026-12-20:
+
+| Tipo | Pontos | A até 50 m | De 50 a 200 m | Novos (> 200 m) | Limites que discordam |
+|---|---|---|---|---|---|
+| Velocidade (`FIXED`) | 31 | 20 | 2 | 9 | 0 |
+| Avanço de sinal (`RED_LIGHT`) | 24 | 2 | 0 | 22 | — |
+
+Vão junto 44 locais no `cameras_fiscalizacao.csv` (41 de parada sobre a faixa e 3 de restrição de caminhões). Conferidos no mapa, 5 pontos
+(Estrada do Pedroso, Cesário Bastos, Av. dos Estados 5001, Maravilhas x Beirute e Toledo de Camargo 5464) ficam sobre a rua citada, a até
+37 m, e o limite da via no OSM, onde há, é o mesmo.
+
+**Alcance:** abre dos EUA (5 de 5 nós do check-host.net em 2026-12-25), onde roda o GitHub Actions; de quase todos os outros países, o
+tempo esgota. Fica fora do túnel; se o Actions passar a falhar, entra em `TUNNEL_HOSTS`.
 
 ### Pontos de atenção do OSM (2026-11-08)
 
