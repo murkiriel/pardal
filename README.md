@@ -366,7 +366,8 @@ seção Formato.
 **Como sei se um radar ainda funciona?** A coluna `active` usa a situação informada pela
 ANTT e pelos DERs, nas rodovias federais a validade da aferição no Inmetro e, na cidade de São
 Paulo, os locais que a CET desativou. De Juiz de Fora, cujo cadastro é antigo, só entra o radar com a
-aferição do Inmetro em dia; de Santo André, fica de fora o que só tem aferição vencida.
+aferição do Inmetro em dia; de Santo André, fica de fora o que só tem aferição vencida. De Joinville, cujos estudos técnicos dizem onde o aparelho é
+instalado e não se ele ainda opera, só entra o que o Inmetro confirma no mesmo endereço.
 
 **O que é um radar com fonte `INMETRO`?** O Inmetro registra todo medidor de velocidade aferido
 do país, com a velocidade e a validade da aferição, mas sem coordenada: só o endereço. Quando o
@@ -494,6 +495,7 @@ O **código** (pastas `gerador/` e `scripts/`) é **MIT** ([`gerador/LICENSE`](g
 | Prefeitura de Mogi das Cruzes (Secretaria de Mobilidade Urbana) | Radares fixos, lombadas eletrônicas e detectores de avanço de sinal, com limite e situação (lista do portal de dados abertos) | Dado aberto municipal (o portal não declara licença) |
 | Prefeitura de Juiz de Fora (Secretaria de Mobilidade Urbana) | Radares fixos e mistos, com limite, do servidor de mapas da cidade; só os que o Inmetro confirma no mesmo endereço e sentido | Dado público do órgão (o servidor não declara licença) |
 | Prefeitura de Santo André (Semob, Observatório da Mobilidade) | Radares fixos, lombadas eletrônicas e detectores de avanço de sinal, com limite, e os locais de parada sobre a faixa e restrição de caminhões (lista em PDF); o radar de velocidade sem aferição do Inmetro em dia fica de fora | Dado público do órgão (a página não declara licença) |
+| Prefeitura de Joinville (Detrans) | Radares, lombadas eletrônicas e radares semafóricos, com limite, dos estudos técnicos (um PDF por local); só os que o Inmetro confirma no mesmo endereço | Dado público do órgão (a página não declara licença) |
 
 ## Projetos irmãos
 

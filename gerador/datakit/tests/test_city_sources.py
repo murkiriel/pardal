@@ -4,6 +4,7 @@ em Juiz de Fora, dos registros do Inmetro de 08/11/2026).
     python -m unittest discover -s datakit/tests -t .
 """
 import contextlib
+import io
 import tempfile
 import unittest
 from datetime import date
@@ -12,7 +13,7 @@ from unittest import mock
 from datakit import failures, inmetro_addresses
 from datakit.common import CameraKind
 from datakit.context import BuildContext
-from datakit.sources import inmetro, juiz_de_fora, santo_andre
+from datakit.sources import inmetro, joinville, juiz_de_fora, santo_andre
 
 
 def _listed(ponto, tipo, limite, logradouro, numero, sentido, y, x):
@@ -21,9 +22,9 @@ def _listed(ponto, tipo, limite, logradouro, numero, sentido, y, x):
                            "endereco_numero": numero, "endereco_sentido": sentido}, "geometry": {"x": x, "y": y}}
 
 
-def _meter(local, validade, resultado, *faixas, municipio="JUIZ DE FORA"):
+def _meter(local, validade, resultado, *faixas, municipio="JUIZ DE FORA", uf="MG"):
     """Um registro do medidores.json; faixas = (sentido, velocidade)."""
-    return {"SiglaUf": "MG", "Municipio": municipio, "LocalVerificacao": local, "TipoMedidor": "Fixo", "DataValidade": validade,
+    return {"SiglaUf": uf, "Municipio": municipio, "LocalVerificacao": local, "TipoMedidor": "Fixo", "DataValidade": validade,
             "UltimoResultado": resultado, "Faixas": [{"Sentido": s, "VelocidadeNominal": v} for s, v in faixas]}
 
 
@@ -180,6 +181,160 @@ class JuizDeFora(unittest.TestCase):
             with mock.patch.object(juiz_de_fora, "query_all", return_value=layer):
                 with self.assertRaises(RuntimeError):
                     juiz_de_fora.load(meters)
+
+
+def _study(local, where, flow):
+    """O começo de um estudo técnico de Joinville, como o PDF vira texto (com as marcas e as quebras de linha)."""
+    return (f"2.1 \n●  Local (fixo):  {local} \n ●  Latitude / Longitude:  {where} \n ●  Sentido do fluxo fiscalizado: "
+            f" {flow} \n ●  Faixas de trânsito fiscalizadas:  02 (duas) \n3 – VELOCIDADE \n(km/h) :  60km/h – 19/01/2021 \n")
+
+
+class Joinville(unittest.TestCase):
+    B = "https://www.joinville.sc.gov.br/wp-content/uploads/2026/08/Estudo-Tecnico-"
+    REDUCER = ("Local (fixo): Rua Albano Schmidt nº 5.164 (E.M. Pe. Valente Simione)\n2.2 Sentido do fluxo fiscalizado: Sul / Norte\n"
+               "2.3 Classificação viária (art. 60 do CTB): Via Urbana Arterial\n3.2 Redução dos Limites de Velocidade: 60km/h para 40km/h\nMUNICÍPIO/UF; OBSERVAÇÕES:\nRua Albano Schmidt, n° 5164 "
+               "– E.M. Padre Valente \nSimione - Joinville - SC - Sentido: Sul / Norte -26.272993° -48.811507°\n")
+    STUDIES = {
+        "Av.-Marques-de-Olinda-n_-2.795": _study("Av. Marquês de Olinda, n° 2795",
+                                                 "N/S -26.289040° -48.864387°  e  S/N  -26.288998° -48.864270°",
+                                                 "Norte/Sul e Sul/Norte"),
+        "Rua-Sao-Paulo-no-4.434": _study("Rua São Paulo, nº 4434", "N/S -26.346843° -48.842247°", "Norte/Sul"),
+        "Rua-Helmuth-Fallgatter-no-3.605": _study("Rua Helmuth Fallgatter, nº 3.605", "-26.286687° -48.810687°", "Leste/Oeste"),
+        "Rua-Monsenhor-Gercino-com-Rua-Fatima-L-O": _study("Rua Monsenhor Gercino x Rua Fátima- Leste / Oeste",
+                                                           "-26.340541° -48.816834°", "Leste/ Oeste"),
+        "Rua-XV-de-Novembro-no-7.558": _study("Rua Quinze de Novembro, nº 7558", "-26.286818° -48.908545°", "Leste/Oeste"),
+        "Rua-Marques-de-Olinda-com-Rua-XV-N-S": _study("Rua Marquês de Olinda – Evaristo da Veiga x Rua XV de Novembro",
+                                                       "-26.296292° -48.864744°", "Norte/Sul"),
+        "Rua-Florianopolis-prox.-ao-no-1.754": _study("Rua Florianópolis, próx. nº 1754", "-26.331332, -48.828381",
+                                                      "Noroeste/Sudeste"),
+        "Rua-Florianopolis-prox.-ao-no-2.171": _study("Rua Florianópolis, próx. nº 2171", "-26.333000, -48.829000",
+                                                      "Noroeste/Sudeste"),
+    }
+    RECORDS = [
+        _meter(local, validade, resultado, *[(way, "60")], municipio="JOINVILLE", uf="SC") for local, validade, resultado, way in (
+            ("AV. MARQUÊS DE OLINDA, N°2795", "16/08/2027", "Aprovado", "NORTE/SUL"),
+            ("AV. MARQUÊS DE OLINDA, N°2795", "", "Reparado", "SUL/NORTE"),
+            ("RUA SÃO PAULO, N°4434", "15/01/2025", "Aprovado", "NORTE / SUL"),
+            ("RUA SÃO PAULO, N°4434", "02/03/2027", "Aprovado", "SUL/NORTE"),
+            ("RUA PREF. HELMUTH FALLGATTER, N°3605", "05/01/2027", "Aprovado", "NORTE/SUL"),
+            ("RUA MONSENHOR GERCINO X RUA FÁTIMA", "14/06/2027", "Aprovado", "LESTE / OESTE"),
+            ("RUA XV DE NOVEMBRO, N°7558", "04/05/2027", "Aprovado", "LESTE/OESTE"),
+            ("RUA MARQUÊS DE OLINDA ¿ EVARISTO DA VEIGA X RUA XV DE NOVEMBRO", "01/07/2027", "Aprovado", "NORTE/SUL"),
+            ("RUA FLORIANÓPOLIS, PRÓX. 1754", "07/01/2027", "Aprovado", "NOROESTE/SUDESTE"),
+            ("RUA FLORIANÓPOLIS, PRÓX. 2171", "07/01/2025", "Aprovado", "NOROESTE/SUDESTE"))]
+
+    def study(self, name, text=None):
+        return joinville.parse_study(f"{self.B}Controlador-de-Velocidade-60km-h-{name}.pdf",
+                                     joinville.clean(text or self.STUDIES[name]))
+
+    def confirmed(self):
+        meters = inmetro.parse(self.RECORDS, "SC", date(2026, 11, 8))
+        return joinville.confirm([self.study(n) for n in self.STUDIES], meters)
+
+    def test_links_only_the_studies(self):
+        """Os resumos bienais, na mesma página, não têm coordenada."""
+        page = (f'<a href="{self.B}Redutor-de-Velocidade-40-kmh-Rua-X.pdf">x</a> <a href="{self.B}A.pdf">a</a> '
+                f'<a href="{self.B}A.pdf">de novo</a> <a href="https://x.br/Atualizacao-Bienal-2025.pdf">b</a>')
+        self.assertEqual(joinville.links(page), [self.B + "Redutor-de-Velocidade-40-kmh-Rua-X.pdf", self.B + "A.pdf"])
+
+    def test_a_point_for_each_direction_or_one_for_both(self):
+        s = self.study("Av.-Marques-de-Olinda-n_-2.795")
+        self.assertEqual(s.local, "Av. Marquês de Olinda, n° 2795")
+        self.assertEqual(s.points, ((-26.28904, -48.864387, "NORTE/SUL"), (-26.288998, -48.86427, "SUL/NORTE")))
+        self.assertEqual((s.limit_kmh, s.flows), (60, ("NORTE/SUL", "SUL/NORTE")))
+        self.assertEqual(self.study("Rua-Sao-Paulo-no-4.434").points, ((-26.346843, -48.842247, None),))
+
+    def test_a_speed_reducer_takes_the_lower_speed_and_the_table_coordinate(self):
+        s = joinville.parse_study(self.B + "Redutor-de-Velocidade-40-kmh-Rua-Albano-Schmidt-no-5.164.pdf",
+                                  joinville.clean(self.REDUCER))
+        self.assertEqual(s, joinville.Study("Rua Albano Schmidt nº 5.164 (E.M. Pe. Valente Simione)",
+                                            ((-26.272993, -48.811507, None),), 40, ("SUL/NORTE",)))
+
+    def test_without_coordinate_or_address_there_is_no_study(self):
+        self.assertIsNone(self.study("x", _study("Rua São Paulo, nº 2622", "", "Sul/Norte")))
+        self.assertIsNone(self.study("x", "Atualização bienal -26.286687° -48.810687°"))
+
+    def test_only_with_a_valid_meter_at_the_same_address_and_direction(self):
+        """Ficam de fora: o sentido em conserto (Olinda S/N), o de aferição vencida quando só o oposto vale (São Paulo) e o
+        local todo vencido (Florianópolis 2171). Ficam: o que o Inmetro chama por outro sentido (Fallgatter), o cruzamento com
+        o sentido escrito junto, "Quinze de Novembro", o traço que o Inmetro perdeu e o "próx." sem "nº"."""
+        cams, spots = self.confirmed()
+        self.assertEqual(sorted((c.lat, c.lng) for c in cams), sorted([
+            (-26.28904, -48.864387), (-26.286687, -48.810687), (-26.340541, -48.816834), (-26.286818, -48.908545),
+            (-26.296292, -48.864744), (-26.331332, -48.828381)]))
+        first = cams[0]
+        self.assertEqual((first.kind, first.limit_kmh, first.source, first.active, first.direction_deg, first.source_ref),
+                         (CameraKind.FIXED, 60, "JOINVILLE", True, None, None))
+        self.assertEqual(first.streets, ("MARQUES DE OLINDA",))
+        self.assertEqual(spots[("SC", "JOINVILLE", "AV. MARQUÊS DE OLINDA, N°2795")], [(-26.28904, -48.864387)])
+        self.assertNotIn(("SC", "JOINVILLE", "RUA SÃO PAULO, N°4434"), spots)
+
+    def test_a_limit_the_meter_does_not_confirm_is_left_out(self):
+        meters = inmetro.parse([_meter("RUA XV DE NOVEMBRO, N°7558", "04/05/2027", "Aprovado", ("LESTE/OESTE", "40"),
+                                       municipio="JOINVILLE", uf="SC")], "SC", date(2026, 11, 8))
+        cams, _ = joinville.confirm([self.study("Rua-XV-de-Novembro-no-7.558")], meters)
+        self.assertEqual([c.limit_kmh for c in cams], [None])
+        meters += inmetro.parse([_meter("RUA XV DE NOVEMBRO, Nº 7558", "04/05/2027", "Aprovado", ("LESTE/OESTE", "60"),
+                                        municipio="JOINVILLE", uf="SC")], "SC", date(2026, 11, 8))
+        cams, _ = joinville.confirm([self.study("Rua-XV-de-Novembro-no-7.558")], meters)
+        self.assertEqual([c.limit_kmh for c in cams], [None])     # uma faixa diz 40 e outra 60
+
+    def test_the_text_of_each_study_is_downloaded_only_once(self):
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            return f"estudo {url}".encode()
+
+        def read(urls, today, fetch=fetch, **kw):
+            return joinville.texts(urls, raw, today, fetch=fetch, sleep=lambda _: None, **kw)
+
+        def broken(url):
+            raise OSError("fora do ar")
+
+        urls = [f"{self.B}{i}.pdf" for i in range(12)]
+        with tempfile.TemporaryDirectory() as raw, mock.patch.object(joinville, "pdf_text", lambda b: b.decode()), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(len(read(urls, date(2026, 12, 1))), 12)
+            self.assertEqual(read(urls, date(2026, 12, 2))[urls[0]], f"estudo {urls[0]}")
+            self.assertEqual(len(asked), 12)
+            # um novo que falha é tolerado; os guardados há um mês voltam a ser pedidos, poucos por vez
+            del asked[:]
+            self.assertEqual(len(read(urls + [self.B + "novo.pdf"], date(2027, 1, 1), fetch=broken)), 12)
+            read(urls, date(2027, 1, 1))
+            self.assertEqual(len(asked), joinville.REFRESH_PER_RUN)
+
+    def test_too_many_unread_studies_fail_the_source_and_keep_what_was_read(self):
+        def fetch(url):
+            if url.endswith(("0.pdf", "1.pdf")):
+                return b"lido"
+            raise OSError("fora do ar")
+
+        urls = [f"{self.B}{i}.pdf" for i in range(20)]
+        with tempfile.TemporaryDirectory() as raw, mock.patch.object(joinville, "pdf_text", lambda b: b.decode()), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, "18 de 20"):
+                joinville.texts(urls, raw, date(2026, 12, 1), fetch=fetch, sleep=lambda _: None)
+            self.assertEqual(len(joinville.texts(urls[:2], raw, date(2026, 12, 2), fetch=None)), 2)
+
+    def test_stops_asking_a_server_that_is_down_or_after_the_time_budget(self):
+        asked = []
+
+        def broken(url):
+            asked.append(url)
+            raise OSError("fora do ar")
+
+        urls = [f"{self.B}{i}.pdf" for i in range(20)]
+        with tempfile.TemporaryDirectory() as raw, mock.patch.object(joinville, "pdf_text", lambda b: b.decode()), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(RuntimeError):
+                joinville.texts(urls, raw, fetch=broken, sleep=lambda _: None)
+            self.assertEqual(len(asked), joinville.MAX_FAILURES_IN_A_ROW)
+            ticks = iter(range(0, 100000, 200))
+            with self.assertRaises(RuntimeError):
+                joinville.texts(urls, raw, fetch=lambda u: asked.append(u) or b"t", clock=lambda: next(ticks),
+                                sleep=lambda _: None)
+            self.assertLessEqual(len(asked), joinville.MAX_FAILURES_IN_A_ROW + 3)
 
 
 class SantoAndre(unittest.TestCase):

@@ -54,6 +54,7 @@ nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, pas
 | **DER-GO / GOINFRA — lista de equipamentos ativos** (`goias.gov.br/goinfra/relatorio-de-equipamentos-de-monitoramento-da-goinfra`, desde 2026-11-22; antes, dois FeatureServers ArcGIS) | 1.102 linhas (uma por faixa) de radares fixos e lombadas eletrônicas das rodovias estaduais: coordenada, limite, sentido Crescente/Decrescente, rodovia, km e SRE; viram 864 radares | PDF; publicação oficial sem licença nem termo de reuso declarado |
 | **Juiz de Fora — cadastro da Prefeitura** (`sisurb.pjf.mg.gov.br/server/rest/services/mob_radares/MapServer/0`, desde 2026-12-25) | 75 pontos (69 de velocidade): coordenada, endereço, sentido nominal, tipo, limite. É a rede de 2022: entram os 32 que o Inmetro confirma | ArcGIS REST, sem token; sem licença declarada |
 | **Santo André — lista da Semob** (`portais.santoandre.sp.gov.br/observatoriomob`, "Fiscalização Eletrônica de Trânsito", desde 2026-12-25) | 79 linhas (uma por equipamento e sentido): coordenada, limite, série e o que fiscaliza; viram 67 pontos de velocidade ou avanço de sinal | PDF; dado público do órgão, sem licença declarada |
+| **Joinville — estudos técnicos da Prefeitura** (`joinville.sc.gov.br/publicacoes/estudos-tecnicos-equipamentos-de-fiscalizacao-eletronica-radares-e-lombadas`, desde 2026-12-25) | 114 PDFs, um por local e sentido: endereço, coordenada, sentido e velocidade; 3 sem coordenada legível | **Sim, só o que o Inmetro confirma** (105 radares em 2026-12-25; detalhe abaixo) |
 
 ## B — Rodovia + km (precisam de referência linear)
 
@@ -258,8 +259,8 @@ Achadas e **não** integradas (sem coordenada; criar radar a partir de rodovia +
 de medir, seção "Resultado da implementação", e endereço sem número cai no meio da rua): DAER-RS (fixos e
 lombadas, rodovia + km), DER-ES (392, rodovia + km), DER-RJ (radar portátil, rodovia + km), SMTT Aracaju
 (44, endereço; API JSON), IMMU Manaus (endereço e sentido), Araguaína-TO (endereço), Cariacica-ES (13
-pontos num mapa do Google My Maps ligado pela prefeitura; candidata, não medida), Joinville-SC (PDF bienal,
-parte dos itens com GPS; candidata, não medida). Campo Grande, Macapá, Boa Vista, Cuiabá, Teresina e
+pontos num mapa do Google My Maps ligado pela prefeitura; candidata, não medida). Joinville-SC saiu desta lista
+em 2026-12-25 (estudos técnicos com coordenada, seção abaixo). Campo Grande, Macapá, Boa Vista, Cuiabá, Teresina e
 Belém só têm notícia ou portaria, sem lista.
 
 ### Mogi das Cruzes — lista da Prefeitura (2026-11-17)
@@ -740,6 +741,39 @@ Vão junto 44 locais no `cameras_fiscalizacao.csv` (41 de parada sobre a faixa e
 
 **Alcance:** abre dos EUA (5 de 5 nós do check-host.net em 2026-12-25), onde roda o GitHub Actions; de quase todos os outros países, o
 tempo esgota. Fica fora do túnel; se o Actions passar a falhar, entra em `TUNNEL_HOSTS`.
+
+### Joinville — os estudos técnicos da Prefeitura, confirmados pelo Inmetro (2026-12-25)
+
+A página "Estudos Técnicos - Equipamentos de Fiscalização Eletrônica" liga 114 PDFs, o levantamento técnico de cada local (Resolução
+Contran 798/2020), e 2 resumos bienais sem coordenada, que não entram (`sources/joinville.py`, código `JOINVILLE`). Radar, lombada
+eletrônica (40 km/h) e radar semafórico medem velocidade: todos `FIXED`. O servidor não declara licença.
+
+**Só o que o Inmetro confirma:** o estudo diz onde o aparelho é instalado, não se ele ainda opera. Entra o ponto que tem um medidor com a
+aferição em dia no mesmo endereço (`inmetro_places.py`, a mesma regra de Juiz de Fora), e no sentido certo: o estudo com uma coordenada
+por sentido exige o de cada uma; o de um sentido só exige esse quando o Inmetro o usa naquele endereço, mesmo vencido (se ali o Inmetro dá
+outro nome ao sentido, vale o endereço). Faixa em dia com velocidade diferente da do estudo: sai sem limite (1 caso, Albano Schmidt 1078,
+com uma faixa de 40 e outra de 60).
+
+**Download:** o servidor é lento (mediana 0,3 s, alguns arquivos 10 a 20 s), e os 114 somam uns 50 MB. A primeira geração baixa todos, em
+série (2 a 3 minutos); o texto fica em `data/raw/joinville/estudos.json`, guardado no cache do Actions, e as seguintes pedem só a página,
+os estudos novos e até 10 dos guardados há mais de 30 dias. Há um teto de 10 minutos, e um servidor fora do ar não é insistido (5 falhas
+seguidas); faltando mais de 5 estudos, a fonte usa a última cópia inteira e o que baixou fica para a próxima.
+
+Leitura de 2026-12-25 com o Inmetro de 08/11/2026: 119 pontos nos estudos, 105 radares. Ficam de fora 10 pontos sem medidor em dia no mesmo
+endereço e sentido e 4 repetidos (os dois sentidos com a mesma coordenada). Entre os 10, o sentido norte/sul da São Paulo 4434 (aferição
+vencida em 2025) um "140 m antes da" rua e um "próximo a" uma mecânica, que não dão número nem cruzamento para casar. Distância ao radar mais perto
+de `brasil/radares.csv` publicado em 2026-12-20:
+
+| Tipo | Radares | A até 50 m | De 50 a 200 m | Novos (> 200 m) | Limites que discordam |
+|---|---|---|---|---|---|
+| Velocidade (`FIXED`) | 105 | 70 | 19 | 16 | 0 |
+
+Quase todos os de até 200 m são o radar `INMETRO` de hoje, posto pelo endereço, que passa à coordenada do estudo. Conferidos no mapa, 5
+pontos (Almirante Jaceguay 3261, Marquês de Olinda 2795, Marquês de Olinda x XV de Novembro, Albano Schmidt 5164 e Santos Dumont 6880)
+ficam a até 10 m da rua citada, e o limite do radar publicado ou da via no OSM, onde há, é compatível. Os 105 ficam a até 42 m de uma rua
+citada.
+
+**Alcance:** abre dos EUA e de quase todos os nós do check-host.net (2026-12-25): fica fora do túnel.
 
 ### Pontos de atenção do OSM (2026-11-08)
 

@@ -29,9 +29,10 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, List, Optional, Tuple
 
+from datakit import inmetro_places
 from datakit.common import Camera, CameraKind, in_bbox
-from datakit.common.address import parse_crossing, parse_number, same_street
 from datakit.context import BuildContext, SourceData
+from datakit.inmetro_places import Place
 from datakit.sources._arcgis import query_all
 from datakit.sources.inmetro import Meter, MeterSpots
 
@@ -41,22 +42,9 @@ LAYER = "https://sisurb.pjf.mg.gov.br/server/rest/services/mob_radares/MapServer
 CITY = "JUIZ DE FORA"                  # como o Inmetro escreve o município
 AREA = (-22.05, -43.75, -21.45, -43.10)   # o município, com folga
 
-# Número de porta de um e do outro podem diferir um pouco (4001 no cadastro, 4000 no Inmetro). Radares diferentes da mesma
-# avenida, no mesmo sentido, estão bem mais longe (4395 e 4466).
-NUMBER_SLACK = 10
-
-_WAY = re.compile(r"\b(BAIRRO|CENTRO)\s*[-/]\s*(BAIRRO|CENTRO)\b", re.I)
 _CROSSING = re.compile(r"\s*INTERSE[CÇ][AÃ]O COM\s+", re.I)
 _PARENS = re.compile(r"\([^)]*\)")
 _BANKS = ("MD", "ME")   # a margem da Av. Brasil não distingue ruas: o cadastro e o Inmetro a trocam
-
-
-@dataclass(frozen=True)
-class Place:
-    """Onde o radar fica: a rua (chave de common/address.py) e o número de porta, ou a rua que ela cruza."""
-    street: str
-    number: Optional[int] = None
-    crossing: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -68,19 +56,6 @@ class Listed:
     place: Place
     way: str                    # "BAIRRO/CENTRO" | "CENTRO/BAIRRO"
     limit_kmh: Optional[int]
-
-
-def _way(text: str) -> Optional[str]:
-    m = _WAY.search(text)
-    return f"{m.group(1)}/{m.group(2)}".upper() if m else None
-
-
-def _place(text: str) -> Optional[Place]:
-    numbered = parse_number(text)
-    if numbered:
-        return Place(numbered[0], number=numbered[1])
-    crossing = parse_crossing(text)
-    return Place(crossing[0], crossing=crossing[1]) if crossing else None
 
 
 def parse(features: Iterable[dict], bbox=None) -> List[Listed]:
@@ -95,8 +70,8 @@ def parse(features: Iterable[dict], bbox=None) -> List[Listed]:
         street = _PARENS.sub(" ", str(a.get("endereco_logradouro") or "")).strip()
         spot = str(a.get("endereco_numero") or "")
         crossing = _CROSSING.match(spot)
-        place = _place(f"{street} X {spot[crossing.end():]}" if crossing else f"{street}, {spot}")
-        way = _way(str(a.get("endereco_sentido") or ""))
+        place = inmetro_places.place(f"{street} X {spot[crossing.end():]}" if crossing else f"{street}, {spot}")
+        way = inmetro_places.way(str(a.get("endereco_sentido") or ""))
         ref = str(a.get("ponto") or "").strip()
         if not ref or place is None or way is None or not in_bbox(AREA, lat, lng) or not in_bbox(bbox, lat, lng):
             continue
@@ -106,37 +81,15 @@ def parse(features: Iterable[dict], bbox=None) -> List[Listed]:
     return out
 
 
-def _same_place(a: Place, b: Place) -> bool:
-    if a.number is not None and b.number is not None:
-        return abs(a.number - b.number) <= NUMBER_SLACK and same_street(a.street, b.street, _BANKS)
-    if a.crossing and b.crossing:
-        return any(same_street(a.street, x, _BANKS) and same_street(a.crossing, y, _BANKS)
-                   for x, y in ((b.street, b.crossing), (b.crossing, b.street)))
-    return False
-
-
-def _lanes(m: Meter) -> List[Tuple[Place, str, Optional[int]]]:
-    """(lugar, sentido, velocidade) de cada faixa do medidor. O lugar é o do medidor, salvo quando a faixa traz o dela
-    ("AV. BARÃO DO RIO BRANCO, 1192 - BAIRRO/CENTRO")."""
-    whole = _place(m.local)
-    out = []
-    for text, speed in m.lanes:
-        way = _way(text)
-        place = _place(_WAY.sub(" ", text).strip(" -")) or whole
-        if way and place:
-            out.append((place, way, speed))
-    return out
-
-
 def confirm(listed: Iterable[Listed], meters: Iterable[Meter]) -> Tuple[List[Camera], MeterSpots]:
     """(radares, onde ficam os medidores que os confirmam). Entram os do cadastro com um medidor de aferição em dia no mesmo
     endereço e no mesmo sentido, com o limite que ele confirma: o do cadastro, se for a velocidade de alguma faixa dali;
     senão o do medidor, se for um só. Velocidades diferentes e nenhuma igual à do cadastro: sem limite."""
-    lanes = [(m, *lane) for m in meters if m.fixed and m.valid and m.city == CITY for lane in _lanes(m)]
+    lanes = inmetro_places.lanes(list(meters), CITY)
     out: List[Camera] = []
     spots: MeterSpots = {}
     for c in listed:
-        seen = [(m, speed) for m, place, way, speed in lanes if way == c.way and _same_place(c.place, place)]
+        seen = [(m, speed) for m, place, way, speed in lanes if way == c.way and inmetro_places.same_place(c.place, place, _BANKS)]
         if not seen:
             continue
         speeds = {v for _, v in seen if v is not None}
