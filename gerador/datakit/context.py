@@ -330,12 +330,16 @@ class BuildContext:
             print(f"[build] Inmetro: {len(meters)} medidores; SNV {paths[2] if paths else '—'}")
             antt_l = self._cached("ANTT placas", lambda: antt_placas.load(raw, routes), [],
                                   limits=("ANTT",)) if routes else []
+            n_antt = len(antt_l)
+            antt_l = [x for x in antt_l if x.limit_kmh >= antt_placas.MIN_KMH]
             rio_l = self._cached("Rio trechos", rio.load_limits, [], limits=("RIO",))
             cet_l = self._cached("CET-SP limites", cet_sp.load_limits, [], limits=("CET-SP",))
-            print(f"[build] limites oficiais: ANTT {len(antt_l)}, Rio {len(rio_l)}, CET-SP {len(cet_l)} pontos")
+            print(f"[build] limites oficiais: ANTT {len(antt_l)} (fora {n_antt - len(antt_l)} de placa abaixo de "
+                  f"{antt_placas.MIN_KMH}), Rio {len(rio_l)}, CET-SP {len(cet_l)} pontos")
             # os mesmos limites como trechos (limites_trechos.csv), com a geometria de cada fonte
             antt_t = self._cached_extra("ANTT placas (trechos)", lambda: antt_placas.load_lines(raw, routes),
                                         []) if routes else []
+            antt_t = [p for p in antt_t if p.key.limit_kmh >= antt_placas.MIN_KMH]
             rio_t = self._cached_extra("Rio trechos (linhas)", rio.load_limit_lines, [])
             cet_t = self._cached_extra("CET-SP limites (linhas)", cet_sp.load_limit_lines, [])
             print(f"[build] limites oficiais como trechos: ANTT {len(antt_t)}, Rio {len(rio_t)}, CET-SP {len(cet_t)}")

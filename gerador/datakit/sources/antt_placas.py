@@ -36,6 +36,10 @@ CKAN = "https://dados.antt.gov.br/api/3/action/package_show?id=sinalizacao"
 CAP_KM = 10.0
 STEP_KM = 0.2
 SNAP_M = 150.0
+# Placa de 40 ou menos não é o limite da pista: nos 54 radares da ANTT em que ela mandava (sul e sudeste), acertou 4, e o OSM, 40.
+# São 26% das placas "Principal", e cada uma valia até a próxima, por até 10 km. A leitura guarda todas; quem tira é o
+# context.national, também da cópia antiga (FONTES.md, "Placas da ANTT").
+MIN_KMH = 50
 
 
 @dataclass(frozen=True)

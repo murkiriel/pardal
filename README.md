@@ -160,7 +160,8 @@ preenchido.
 **Limites (CSV):** `lat,lng,limit_kmh,source,estimated,limit_low_kmh,direction_deg`. Cada ponto
 marca o limite naquele lugar da via; o valor vale até o próximo ponto. Onde há dado oficial
 (placas das concessões federais, velocidade regulamentada das ruas do Rio de Janeiro e de São
-Paulo), ele substitui o do OpenStreetMap naquele trecho.
+Paulo), ele substitui o do OpenStreetMap naquele trecho. As placas de 40 km/h ou menos das concessões ficam de
+fora: conferidas nos radares, quase nunca são o limite da pista (`gerador/FONTES.md`, "Placas da ANTT").
 
 | Coluna | Significado |
 |---|---|

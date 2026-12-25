@@ -571,7 +571,7 @@ a cópia de 2026-11-08, entre os 1.222 radares confirmados por medidor:
 Desde 2026-12-24 a data usada é a do download da cópia (`inmetro.load`), e nenhum radar muda de situação só porque o site está fora. O que se
 perde com a fonte parada: o radar novo ou desligado depois dela.
 
-### Placas da ANTT: o arquivo mudou, e a pista marginal (2026-12-24)
+### Placas da ANTT: o arquivo mudou, a placa de 40 e a pista marginal (2026-12-24)
 
 **O arquivo.** O KMZ das placas de velocidade sumiu do conjunto `sinalizacao` entre as gerações de 8 e 9 de dezembro. A leitura parava com
 `StopIteration`, sem dizer por quê, e a fonte ficou na cópia. O que o conjunto tem hoje não foi visto: em 2026-12-24 o portal
@@ -579,6 +579,24 @@ recusou conexão o dia inteiro. Em outras edições a ANTT publicou as mesmas pl
 serviu para medir) e em JSON, os dois com os nomes de campo do dicionário de dados dela. O leitor aceita os três, nesta ordem: KMZ,
 CSV e JSON, escolhidos pelo nome, porque o conjunto traz também as placas de proibido ultrapassar. Se nenhum servir, o erro diz o que
 o conjunto tem; arquivo sem nenhuma placa é falha, não rodovia sem limite.
+
+**A placa de 40 km/h ou menos não é o limite da pista, e saiu.** São 26% das placas que a ANTT marca como da pista principal
+(2.911 de 11.179), e cada uma valia até a próxima do mesmo sentido, por até 10 km. Nas edições publicadas até 2026-12-20, cerca de 4.060
+dos 18.900 km de limite da ANTT (por sentido) eram de 40 ou menos. Duas fontes independentes dizem que o limite ali é outro, o radar da própria ANTT e o OSM:
+
+| Placa que manda no lugar | 40 ou menos | 50 a 70 | 80 ou mais |
+|---|---|---|---|
+| Igual ao limite do radar da ANTT (dado publicado em 2026-12-20, o país) | 19 de 99 | 144 de 202 | 115 de 170 |
+| Igual ao do radar da ANTT (CSV de 2022, sul e sudeste) | 4 de 54 | 119 de 159 | 53 de 98 |
+| Nos mesmos radares, o `maxspeed` do OSM é igual ao do radar | 40 de 54 | 101 de 159 | 67 de 98 |
+| Igual ao OSM, por km, a até 1 km da placa | 9% | 28% | 82% |
+| Igual ao OSM, por km, a mais de 2 km da placa | 1% | 6% | 80% |
+
+Dos 99 radares, 20 são de 110 km/h numa pista que saía com 40. Devem ser placas de alça, de acesso e de praça de pedágio, mas o conjunto
+não diz. Sem elas fica o limite do OSM, que existe em 93% desses km, e o que sai nos 752 radares da pista principal do sul e
+do sudeste passa a ser igual ao do radar em 463 (eram 428), menor em 51 (eram 99) e maior em 211 (eram 199). O corte vem depois
+da cópia guardada (`antt_placas.MIN_KMH`, em `context.national`): vale também para a cópia antiga, e a trava de encolhimento segue
+comparando leituras inteiras.
 
 **A pista marginal.** O campo `tipo_de_pista` diz se a placa é da pista principal ou da marginal, e o gerador não o lia. A rota do
 SNV é uma só para as duas, e a placa da marginal mandava na principal até a próxima placa. Na BR-101 em Balneário Piçarras (SC), a
@@ -591,6 +609,8 @@ isso **a placa da marginal só confirma**: com o mesmo limite da última da prin
 a próxima placa (`antt_placas._intervals`), e fica o do OSM, que existe em 98% desses km. Ele dá razão à regra: onde a da marginal baixava
 o limite, é igual ao da principal em 293 de 380 km e ao da marginal em nenhum. Esta parte só vale na próxima leitura boa, porque a cópia
 antiga não diz de que pista é cada placa. O log conta as da marginal: se um arquivo vier sem o campo, sai zero.
+
+**O que ficou como estava:** o alcance das placas de 50 ou mais, que também parece longo demais (`PENDENCIAS.md`).
 
 ### DER-PR — a malha das rodovias estaduais (2026-12-24)
 

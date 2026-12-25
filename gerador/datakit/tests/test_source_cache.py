@@ -310,6 +310,40 @@ class EditionTest(_Isolated):
         self.assertNotIn(True, [f.startswith("Rio trechos") for f in self.new_failures()])
         self.assertEqual(source_cache.dates()["Rio trechos"], "2026-10-06")
 
+    def test_a_sign_of_40_or_less_is_not_the_limit_of_the_road(self):
+        """Nem na leitura nova, nem na cópia guardada antes da regra, nem na edição publicada. A cópia guarda todas: é com ela que a
+        trava de encolhimento compara a leitura seguinte."""
+        from datakit import limit_lines
+        from datakit.common.model import Limit
+        from datakit.sources import antt_placas
+        points = [Limit(-22.9, -43.2 - i / 100, kmh, "ANTT") for i, kmh in enumerate((20, 40, 50, 110))]
+        pieces = [limit_lines.from_points([(p.lat, p.lng), (p.lat, p.lng - 0.005)],
+                                          limit_lines.Key(p.limit_kmh, "ANTT", False, None, False, "", None)) for p in points]
+
+        def national(load, load_lines, raw=self.raw):
+            with mock.patch.object(antt_placas, "load", load), mock.patch.object(antt_placas, "load_lines", load_lines), \
+                    mock.patch("datakit.sources.rio.load_limits", lambda: []), \
+                    mock.patch("datakit.sources.cet_sp.load_limits", lambda: []), \
+                    mock.patch("datakit.sources.rio.load_limit_lines", lambda: []), \
+                    mock.patch("datakit.sources.cet_sp.load_limit_lines", lambda: []), \
+                    mock.patch("datakit.context.BuildContext.snv_routes", lambda self: object()), \
+                    mock.patch("datakit.sources.snv.ensure", lambda raw: ("rota.zip", "base.zip", "202610A")), \
+                    mock.patch("datakit.common.lrs.load_concessions", lambda path: {}), \
+                    mock.patch("datakit.sources.inmetro.load", lambda raw: []):
+                got = BuildContext(raw, edition_dir=self.root).national()
+            return ([x.limit_kmh for x in got["official_limits"]["ANTT"]], [p.key.limit_kmh for p in got["official_lines"]["ANTT"]])
+
+        def down(*args):
+            raise ConnectionError("portal fora do ar")
+        self.assertEqual(national(lambda raw, routes: points, lambda raw, routes: pieces), ([50, 110], [50, 110]))
+        self.assertEqual(len(source_cache._read(source_cache.path_for(self.raw, "ANTT placas"))[0]), 4)
+        self.assertEqual(national(down, down), ([50, 110], [50, 110]))
+        self.assertIn("usada a cópia de", self.new_warnings()[-1])
+        with open(os.path.join(self.root, "brasil", "limites.csv"), "a", encoding="utf-8") as f:
+            f.write("-22.9,-43.2,40,ANTT,0,,\n-22.9,-43.3,80,ANTT,0,,\n")
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(national(down, down, empty), ([80], []))
+
     def test_official_source_down_without_copy_comes_back_from_the_edition(self):
         mod = _Mod()
         mod.down = True
