@@ -21,7 +21,7 @@ import sys
 from datakit.build_catalog import build as build_catalog
 from datakit.build_pack import build as build_pack
 from datakit import (accident_spots, corrections, failures, inmetro_addresses, inmetro_status, limit_lines, potholes, radar_zones,
-                     source_cache)
+                     source_cache, street_check)
 from datakit.common import merge_cameras, merge_limits
 from datakit.common.model import merge_tolls
 from datakit.common.model import (absorb_osm, collapse_osm, deactivate_near, merge_cross_agency,
@@ -132,8 +132,10 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     split = split or _Split()
     region = geofabrik_region(uf)
     official = ctx.official()
-    probes = [c for loaded in official.values() for c in loaded.cameras if c.heading_hint]
-    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes)
+    listed = [c for loaded in official.values() for c in loaded.cameras]
+    probes = [c for c in listed if c.heading_hint]
+    cited = street_check.cited(listed) + street_check.cited(ctx.enforcement_cameras())
+    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes, cited)
     nat = ctx.national()
 
     osm_c = split.points(uf, "osm-radares", osm_cams)
@@ -142,10 +144,12 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     bumps = split.points(uf, "osm-lombadas", ctx.osm_bumps(region))
     hazards = split.points(uf, "osm-atencao", ctx.osm_hazards(region))
     enforcement = split.points(uf, "cameras-fiscalizacao", ctx.enforcement_cameras())
+    enforcement = street_check.drop(uf, enforcement, ctx.misplaced)
     tolls = merge_tolls(split.points(uf, "antt-pedagios", ctx.antt_tolls()), split.points(uf, "osm-pedagios", ctx.osm_tolls(region)))
     off_c = _resolve_hints([c for name, loaded in official.items()
                             for c in split.points(uf, ("oficial", name), loaded.cameras)], probe_dirs)
     off_c = _drop_far_from_home(uf, off_c, split.assigner)
+    off_c = street_check.drop(uf, off_c, ctx.misplaced)
 
     # mesmo radar em dois órgãos, no oficial e no OSM, ou duas vezes no OSM: um só (common/model.py)
     audit: list = []

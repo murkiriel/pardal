@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from datakit import corrections, failures, limit_lines, source_cache
 from datakit.common.model import Camera, Limit
 from datakit.corrections import Correction
-from datakit.sources.inmetro import Meter
+from datakit.sources.inmetro import Meter, MeterSpots
+from datakit.street_check import Cited, StreetCheck
 
 _NOT_LOADED = object()
 
@@ -36,6 +37,8 @@ class SourceData:
     cameras: List[Camera] = field(default_factory=list)
     limits: List[Limit] = field(default_factory=list)
     deactivated: List[Tuple[float, float]] = field(default_factory=list)   # (lat, lng)
+    # medidores do Inmetro que a lista do órgão já pôs no mapa: não são procurados pelo endereço (inmetro_points)
+    meter_spots: MeterSpots = field(default_factory=dict)
 
 
 def _try(label: str, fn, default):
@@ -78,11 +81,12 @@ class BuildContext:
         self._potholes: Optional[tuple] = None
         self._osm: Optional[tuple] = None
         self._osm_lines: list = []
+        # pontos das fontes longe da rua que elas citam, nas regiões já lidas (street_check.py): {ponto: metros}
+        self.misplaced: Dict[Cited, float] = {}
         self._enforcement: Optional[list] = None
         self._inmetro_points: Dict[str, List[Camera]] = {}
         self._meters: Optional[List[Meter]] = None
-        # medidores do Inmetro que a lista de um órgão já pôs no mapa (sources/juiz_de_fora.py): {medidor: [(lat, lng)]}
-        self.meter_spots: Dict[Meter, List[Tuple[float, float]]] = {}
+        self.meter_spots: MeterSpots = {}   # os de todas as fontes (SourceData.meter_spots)
         self._corrections: Optional[List[Correction]] = None
 
     def _cached(self, label: str, fn, default, owns=(), cameras=(), limits=()):
@@ -156,11 +160,14 @@ class BuildContext:
                     loaded = SourceData()
                     print(f"[build] {name}: pulado ({e})")
                 self._official[name] = loaded
+                # a cópia guardada antes de o campo existir não o tem
+                self.meter_spots.update(getattr(loaded, "meter_spots", {}))
         return self._official
 
-    def osm(self, region: str, probes=None):
+    def osm(self, region: str, probes=None, cited: Iterable[Cited] = ()):
         """(extrato, radares, limites, estruturas, sentidos das sondas) do OSM da região. Só a
-        região atual fica em memória: as UFs saem agrupadas por região."""
+        região atual fica em memória: as UFs saem agrupadas por região. `cited`: os pontos com as ruas que a
+        fonte cita, conferidos na mesma leitura (o resultado fica em `misplaced`)."""
         if self._osm_region != region:
             from datakit.sources import osm_pbf
             self._osm = None   # libera a região anterior antes de carregar a próxima
@@ -169,8 +176,10 @@ class BuildContext:
             probe_dirs: dict = {}
             self._osm_lines = []
             pieces: list = []
+            check = StreetCheck(cited)
             cams, lims, structs = osm_pbf.load(ex.path, bbox=None, probes=probes, probe_out=probe_dirs,
-                                               lines_out=pieces)
+                                               lines_out=pieces, streets=check)
+            self.misplaced.update(check.misplaced())
             print(f"[build] OSM/{region}: {len(cams)} radares, {len(lims)} limites, "
                   f"{len(structs)} pontes/túneis, {len(probe_dirs)} sentidos nominais resolvidos")
             self._osm_lines = limit_lines.join(pieces)
@@ -325,9 +334,14 @@ class BuildContext:
         if file_uf not in self._inmetro_points:
             from datakit import inmetro_addresses
             meters = [m for m in self.national()["meter_list"] if m.uf == file_uf]
+            # o ponto que a conferência pela rua descartou não vira radar do Inmetro: o medidor volta a ser
+            # procurado pelo endereço, como sem a lista do órgão
+            wrong = {(lat, lng) for lat, lng, _ in self.misplaced}
+            spots = {p: [at for at in found if at not in wrong] for p, found in self.meter_spots.items()}
+            placed = {m.place for m in meters if m.fixed and m.valid and spots.get(m.place)}
             located = [Camera(lat, lng, source=inmetro_addresses.SOURCE)
-                       for m in meters for lat, lng in self.meter_spots.get(m, ())]
-            meters = [m for m in meters if m not in self.meter_spots]
+                       for place in sorted(placed) for lat, lng in spots[place]]
+            meters = [m for m in meters if m.place not in placed]
             self._inmetro_points[file_uf] = located + _try(
                 f"Inmetro {file_uf} (endereços)", lambda: inmetro_addresses.geocode(meters, file_uf, self.raw_dir), [])
         return self._inmetro_points[file_uf]

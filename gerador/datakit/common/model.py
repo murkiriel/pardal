@@ -44,6 +44,9 @@ class Camera:
     # também em rodovia estadual, que o SNV não tem. Não vai para o CSV.
     road_km: Optional[Tuple[Tuple[str, int], float]] = field(default=None, compare=False)
     source_ref: Optional[Tuple[str, str]] = field(default=None, compare=False)   # (fonte, id): ver o topo do módulo
+    # As ruas que a fonte cita como o lugar do radar (chaves de common/address.py; a primeira é a do radar). A montagem
+    # confere a coordenada com elas (street_check.py). Não vai para o CSV.
+    streets: Tuple[str, ...] = field(default=(), compare=False)
     # O limite do veículo pesado no mesmo radar, na fonte que dá os dois (DER-SP; `limit_kmh` é o do leve). Só para
     # comparar com o medidor do Inmetro, que às vezes traz o do pesado (inmetro_status.py). Não vai para o CSV.
     heavy_kmh: Optional[int] = field(default=None, compare=False)
@@ -210,6 +213,7 @@ class EnforcementCamera:
     source: str  # CET-SP:CAM | BHTRANS:CAM | CURITIBA:CAM (código próprio, nunca o do radar da mesma fonte)
     active: bool = True
     source_ref: Optional[Tuple[str, str]] = field(default=None, compare=False)
+    streets: Tuple[str, ...] = field(default=(), compare=False)   # como em Camera
 
     HEADER = ("lat", "lng", "kind", "source", "active")
 

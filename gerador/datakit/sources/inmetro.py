@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from datakit.common.lrs import parse_km, parse_road
 from datakit.common.ufs import UF_BBOX
@@ -32,6 +34,26 @@ class Meter:
     limit_kmh: Optional[int]       # menor velocidade nominal entre as faixas
     # (sentido como veio, velocidade nominal) de cada faixa; às vezes o sentido traz junto o endereço da faixa
     lanes: Tuple[Tuple[str, Optional[int]], ...] = ()
+    serials: Tuple[str, ...] = ()  # as séries do fabricante, pela serial_key
+
+    @property
+    def city(self) -> str:
+        """O município sem acento, em maiúsculas."""
+        return unicodedata.normalize("NFKD", self.municipality.upper()).encode("ascii", "ignore").decode().strip()
+
+    @property
+    def place(self) -> "MeterPlace":
+        """O local como o Inmetro escreve: continua o mesmo quando a aferição é renovada."""
+        return (self.uf, self.municipality, self.local)
+
+
+MeterPlace = Tuple[str, str, str]                            # (UF, município, local)
+MeterSpots = Dict[MeterPlace, List[Tuple[float, float]]]     # onde a lista de um órgão põe os medidores do local
+
+
+def serial_key(serial: str) -> str:
+    """Só as letras e os números da série, sem os zeros à esquerda: "000369", "369" e " 369" são a mesma."""
+    return re.sub(r"[^A-Z0-9]", "", serial.upper()).lstrip("0")
 
 
 def parse(records: list, uf: str, today: date) -> List[Meter]:
@@ -48,12 +70,14 @@ def parse(records: list, uf: str, today: date) -> List[Meter]:
             v = str(f.get("VelocidadeNominal") or "").strip()
             lanes.append((str(f.get("Sentido") or "").strip(), int(v) if v.isdigit() and 20 <= int(v) <= 130 else None))
         speeds = [speed for _, speed in lanes if speed is not None]
+        serials = dict.fromkeys(serial_key(str(f.get("NumeroSerie") or "")) for f in r.get("Faixas") or [])
         road = parse_road(local)
         km = parse_km(local) if road else None
         out.append(Meter(
             uf=str(r.get("SiglaUf") or uf).upper(), municipality=str(r.get("Municipio") or ""),
             local=local, fixed=r.get("TipoMedidor") == "Fixo", valid=valid,
             road=road, km=km, limit_kmh=min(speeds) if speeds else None, lanes=tuple(lanes),
+            serials=tuple(s for s in serials if s),
         ))
     return out
 

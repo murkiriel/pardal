@@ -5,12 +5,16 @@ O Inmetro registra o local de cada medidor como texto livre ("AV. CABO BRANCO, N
 sai o que dá para procurar num cadastro de endereços (sources/cnefe.py): a chave da rua (sem
 acento, abreviaturas expandidas, sem o tipo do logradouro) e o número, ou as duas ruas de um
 cruzamento. As duas formas somam 66% dos locais só com endereço (medição em FONTES.md).
+
+As listas das prefeituras escrevem do mesmo jeito, com o sentido no fim ("AV. DOS ESTADOS X RUA SÃO JOSÉ - SENTIDO SANTO
+ANDRÉ/SCS"): `cited_streets` tira as ruas do lugar e `same_street` compara dois jeitos de escrever a mesma.
 """
 from __future__ import annotations
 
+import difflib
 import re
 import unicodedata
-from typing import List, Optional, Tuple
+from typing import Collection, List, Optional, Tuple
 
 # Tipo do logradouro: não entra na chave (o Inmetro escreve "AV.", o cadastro "AVENIDA" num campo à parte).
 STREET_TYPES = {"AVENIDA", "RUA", "ALAMEDA", "PRACA", "RODOVIA", "ESTRADA", "TRAVESSA", "VIA", "LARGO",
@@ -24,7 +28,7 @@ ABBREVIATIONS = {
     "ENG": "ENGENHEIRO", "PE": "PADRE", "D": "DOM", "STA": "SANTA", "STO": "SANTO", "S": "SAO",
     "BRIG": "BRIGADEIRO", "DES": "DESEMBARGADOR", "MIN": "MINISTRO", "VER": "VEREADOR", "PREF": "PREFEITO",
     "CONS": "CONSELHEIRO", "VISC": "VISCONDE", "TEN": "TENENTE", "SGT": "SARGENTO", "MAJ": "MAJOR",
-    "CDE": "CONDE", "NS": "NOSSA SENHORA", "SRA": "SENHORA", "N": "NOSSA",
+    "CDE": "CONDE", "NS": "NOSSA SENHORA", "SRA": "SENHORA", "N": "NOSSA", "ALBUQ": "ALBUQUERQUE",
 }
 
 # Número de porta: depois de vírgula, "N", "Nº", "NUMERO". Não é número de porta a vírgula de um
@@ -37,6 +41,9 @@ _NUMBER = re.compile(
 _CROSSING = re.compile(r"\s+X\s+|\s+ESQUINA COM(?: A)?\s+|\s+COM\s+", re.I)
 _PARENS = re.compile(r"\([^)]*\)")
 _AFTER_STREET = re.compile(r"\b(EM FRENTE|PROX\w*|ENTRE|OPOSTO|ALTURA|ALT)\b.*$", re.I)
+_DIRECTION = re.compile(r"[\s,.:-]*\bSENT(?:IDO)?\b.*$", re.I)
+_DOOR = re.compile(r"[\s.]+N[º°o.]*\s*\d.*$", re.I)
+_LINKS = frozenset(("DE", "DO", "DA", "DOS", "DAS", "E"))   # as ligações do nome não distinguem ruas
 
 
 def tokens(text: str) -> List[str]:
@@ -73,3 +80,29 @@ def parse_crossing(local: str) -> Optional[Tuple[str, str]]:
         return None
     a, b = (street_key(re.split(r"\s-\s|,", p)[0]) for p in parts)
     return (a, b) if a and b and a != b else None
+
+
+def cited_streets(local: str) -> Tuple[str, ...]:
+    """Chaves das ruas que o texto dá como o lugar: as duas de um cruzamento, ou uma só. O que vem depois da rua é
+    referência, não lugar: "AV. DOS ESTADOS, 90 METROS APÓS RUA TELAVIVE" fica na dos Estados."""
+    text = _DIRECTION.sub("", _PARENS.sub(" ", local))
+    keys = (street_key(_DOOR.sub("", _street_part(part))) for part in _CROSSING.split(text))
+    return tuple(dict.fromkeys(k for k in keys if k))
+
+
+def same_word(a: str, b: str) -> bool:
+    """A mesma palavra, com folga para a grafia. O tamanho descarta quase todos os pares sem comparar letra por letra."""
+    if a == b:
+        return True
+    return 2 * min(len(a), len(b)) >= 0.85 * (len(a) + len(b)) and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85
+
+
+def same_street(a: str, b: str, skip: Collection[str] = ()) -> bool:
+    """Duas chaves da mesma rua escrita de dois jeitos: as palavras do nome mais curto aparecem no outro, na ordem, e o
+    último nome é o mesmo ("RIO BRANCO" e "BARAO DO RIO BRANCO"), com folga para a grafia ("KUBITSCHECK" e "KUBITSCHEK") e
+    para a inicial ("GIOVANNI B PIRELLI" e "GIOVANNI BATTISTA PIRELLI"). `skip`: palavras que não contam."""
+    short, long = sorted(([w for w in k.split() if w not in _LINKS and w not in skip] for k in (a, b)), key=len)
+    if not short or not same_word(short[-1], long[-1]):
+        return False
+    rest = iter(long)
+    return all(any(same_word(x, y) or (1 in (len(x), len(y)) and x[0] == y[0]) for y in rest) for x in short)

@@ -3,14 +3,14 @@ em Juiz de Fora, dos registros do Inmetro de 08/11/2026).
 
     python -m unittest discover -s datakit/tests -t .
 """
+import contextlib
 import tempfile
 import unittest
 from datetime import date
 from unittest import mock
 
-from datakit import inmetro_addresses
+from datakit import failures, inmetro_addresses
 from datakit.common import CameraKind
-from datakit.common.address import street_key
 from datakit.context import BuildContext
 from datakit.sources import inmetro, juiz_de_fora
 
@@ -25,6 +25,18 @@ def _meter(local, validade, resultado, *faixas, municipio="JUIZ DE FORA"):
     """Um registro do medidores.json; faixas = (sentido, velocidade)."""
     return {"SiglaUf": "MG", "Municipio": municipio, "LocalVerificacao": local, "TipoMedidor": "Fixo", "DataValidade": validade,
             "UltimoResultado": resultado, "Faixas": [{"Sentido": s, "VelocidadeNominal": v} for s, v in faixas]}
+
+
+@contextlib.contextmanager
+def quiet_failures():
+    """As falhas e os avisos deste trecho não passam para os outros testes."""
+    recorded, warned, stale = list(failures._FAILURES), list(failures._WARNINGS), dict(failures._STALE)
+    try:
+        yield
+    finally:
+        failures._FAILURES[:], failures._WARNINGS[:] = recorded, warned
+        failures._STALE.clear()
+        failures._STALE.update(stale)
 
 
 class JuizDeFora(unittest.TestCase):
@@ -95,6 +107,7 @@ class JuizDeFora(unittest.TestCase):
         c = got["02"]
         self.assertEqual((c.lat, c.lng, c.kind, c.limit_kmh, c.source, c.active, c.direction_deg, c.source_ref),
                          (-21.75619, -43.343597, CameraKind.FIXED, 60, "JUIZ-DE-FORA", True, None, ("JUIZ-DE-FORA", "02")))
+        self.assertEqual((c.streets, got["39b"].streets), (("BRASIL",), ("DOS ANDRADAS", "ENGENHEIRO JOSE CARLOS MORAES SARMENTO")))
 
     def test_a_repaired_camera_comes_back_with_its_new_calibration(self):
         again = _meter("AV. BRASIL MD, Nº 669", "20/11/2027", "Aprovado", ("BAIRRO/CENTRO", "60"))
@@ -116,39 +129,50 @@ class JuizDeFora(unittest.TestCase):
                                            *[("BAIRRO/CENTRO", v) for v in speeds])], "MG", date(2026, 11, 8))
             self.assertEqual([c.limit_kmh for c in juiz_de_fora.confirm(listed, meters)[0]], [want], (limit, speeds))
 
-    def test_street_names_written_in_two_ways(self):
-        same = juiz_de_fora._same_street
-        for a, b in (("BARAO DO RIO BRANCO", "RIO BRANCO"), ("PRESIDENTE JUSCELINO KUBITSCHEK", "JUSCELINO KUBITSCHECK"),
-                     ("BRASIL", "BRASIL MD"), ("ENGENHEIRO GENTIL FORN", "GENTIL FORN"), ("GARCIA RODRIGUES PAES", street_key("AV. GARCIA R. PAES")),
-                     ("ENGENHEIRO JOSE CARLOS MORAES SARMENTO", "ENGENHEIRO JOSE CARLOS DE MORAES SARMENTO")):
-            self.assertTrue(same(a, b) and same(b, a), (a, b))
-        for a, b in (("BARAO DO RIO BRANCO", "BRASIL"), ("PRESIDENTE ITAMAR FRANCO", "PRESIDENTE JUSCELINO KUBITSCHEK"), ("BRASIL", "MD"),
-                     ("BARAO DO RIO BRANCO", "BARAO DO RIO NEGRO")):
-            self.assertFalse(same(a, b) or same(b, a), (a, b))
-
     def test_the_meter_stays_where_the_city_says(self):
         """O medidor confirmado não é procurado pelo endereço (o cadastro do IBGE erra a Rua Coronel Vidal por 1,5 km): fica
-        no ponto da prefeitura, só confirma aquele radar e não cria outro. O Inmetro é lido uma vez só."""
-        got = {}
+        no ponto da prefeitura, só confirma aquele radar e não cria outro. Vale também no dia em que o servidor da cidade
+        falha e a fonte vem da cópia guardada. O Inmetro é lido uma vez só."""
+        asked = []
 
         def geocode(meters, uf, raw_dir):
-            got["asked"] = [m.local for m in meters]
+            asked[:] = [m.local for m in meters]
             return []
-        with mock.patch.object(juiz_de_fora, "query_all", return_value=self.LAYER), \
-                mock.patch.object(inmetro, "load", return_value=self.meters()) as read, \
-                mock.patch.object(inmetro_addresses, "geocode", geocode):
-            ctx = BuildContext(tempfile.mkdtemp())
-            cams = juiz_de_fora.fetch(ctx).cameras
-            ctx._national = {"meter_list": ctx.meters()}
+        raw = tempfile.mkdtemp()
+        for layer in ({"return_value": self.LAYER}, {"side_effect": OSError("fora do ar")}):
+            with mock.patch.object(juiz_de_fora, "query_all", **layer), \
+                    mock.patch.object(inmetro, "load", return_value=self.meters()) as read, \
+                    mock.patch.object(inmetro_addresses, "geocode", geocode), quiet_failures():
+                ctx = BuildContext(raw, sources={"JUIZ-DE-FORA": juiz_de_fora})
+                cams = ctx.official()["JUIZ-DE-FORA"].cameras
+                ctx._national = {"meter_list": ctx.meters()}
+                points = ctx.inmetro_points("MG")
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(len(cams), 10)
+            self.assertEqual(sorted((p.lat, p.lng) for p in points), sorted((c.lat, c.lng) for c in cams))
+            self.assertNotIn("RUA PARACATU, Nº 1250", asked)
+            self.assertIn("AV. BARÃO DO RIO BRANCO, N° 4466", asked)     # não está no cadastro: segue pelo endereço
+            joined, stats = inmetro_addresses.apply(cams, points)
+            self.assertEqual((stats["confirmed"], stats["new"], stats["limits_filled"]), (10, 0, 0))
+            self.assertEqual({c.source for c in joined}, {"JUIZ-DE-FORA+INMETRO"})
+
+    def test_a_spot_the_street_check_refused_is_not_a_radar(self):
+        """Coordenada errada na lista: o medidor preso a ela não vira radar do Inmetro ali, e volta ao endereço."""
+        cams, spots = juiz_de_fora.confirm(juiz_de_fora.parse(self.LAYER), self.meters())
+        asked = []
+
+        def geocode(meters, uf, raw_dir):
+            asked[:] = [m.local for m in meters]
+            return []
+        bad = next(c for c in cams if (c.lat, c.lng) == (-21.75619, -43.343597))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(inmetro_addresses, "geocode", geocode):
+            ctx = BuildContext(tmp)
+            ctx._national, ctx.meter_spots = {"meter_list": self.meters()}, spots     # sem ler o SNV nem a ANTT
+            ctx.misplaced = {(bad.lat, bad.lng, bad.streets): 900.0}
             points = ctx.inmetro_points("MG")
-        self.assertEqual(read.call_count, 1)
-        self.assertEqual(len(cams), 10)
-        self.assertEqual(sorted((p.lat, p.lng) for p in points), sorted((c.lat, c.lng) for c in cams))
-        self.assertNotIn("RUA PARACATU, Nº 1250", got["asked"])
-        self.assertIn("AV. BARÃO DO RIO BRANCO, N° 4466", got["asked"])     # não está no cadastro: segue pelo endereço
-        joined, stats = inmetro_addresses.apply(cams, points)
-        self.assertEqual((stats["confirmed"], stats["new"], stats["limits_filled"]), (10, 0, 0))
-        self.assertEqual({c.source for c in joined}, {"JUIZ-DE-FORA+INMETRO"})
+        self.assertNotIn((bad.lat, bad.lng), [(p.lat, p.lng) for p in points])
+        self.assertEqual(len(points), len(cams) - 1)
+        self.assertTrue([local for local in asked if "BRASIL" in local.upper() and "669" in local], asked)
 
     def test_nothing_read_or_nothing_confirmed_is_an_error(self):
         """Sem o Inmetro a fonte não inventa: falha, e o build usa a cópia guardada."""

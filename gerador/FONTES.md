@@ -693,10 +693,19 @@ Distância ao radar mais perto de `brasil/radares.csv` publicado em 2026-12-20:
 **A posição** confere: os 32 estão a até 14 m da rua de mesmo nome no OSM. O endereço deles no cadastro do IBGE fica a 30 m na mediana e
 a até 100 m em 22 dos 28 que ele acha, mas erra feio em dois: põe a Rua Coronel Vidal, 580, a 1,5 km e a Av. Deusdedith Salgado, 4895, a
 680 m (onde o OSM tem um radar a 39 m do ponto da Prefeitura). Por isso o medidor que confirma um radar do cadastro fica no ponto do
-cadastro (`BuildContext.meter_spots`) e não é geocodificado: sem isso sairia um radar a mais, no lugar errado.
+cadastro (`SourceData.meter_spots`, que vai junto na cópia guardada) e não é geocodificado: sem isso sairia um radar a mais, no lugar errado.
 
 O Inmetro responde 404 desde 24/12: enquanto isso, a lista de confirmados fica a da cópia guardada. Se o cadastro ou o Inmetro não
 puderem ser lidos, vale a última leitura boa, como nas outras fontes.
+
+### Coordenada errada na lista de uma prefeitura: a rua que a fonte cita (2026-12-25)
+
+Lista digitada à mão tem algarismo trocado: o ponto cai noutro bairro sem sair da cidade, e a caixa do município não percebe. A fonte
+que traz o endereço guarda as ruas dele no radar, e a montagem as procura entre as vias do OSM, na mesma leitura do extrato
+(`datakit/street_check.py`). Se a rua do radar existe na cidade (a até 10 km) e nem ela nem a que ela cruza passa a até 200 m do
+ponto, o ponto sai, com uma linha no registro; o medidor do Inmetro preso a ele volta a ser procurado pelo endereço. Rua que o OSM
+não tem com aquele nome não prova nada, e o ponto fica. Com o OSM de novembro, os pontos certos ficam a até 37 m (Santo André),
+126 m (São Luís) e 14 m (Juiz de Fora) de uma rua citada, e os errados de Santo André, de 237 m a 2,9 km.
 
 ### Pontos de atenção do OSM (2026-11-08)
 

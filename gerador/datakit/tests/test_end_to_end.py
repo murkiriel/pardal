@@ -28,6 +28,7 @@ INLAND = (-22.90, -43.25)                    # dentro do "RJ"
 BRIDGE = (-22.87, -43.15)                    # ~3 km a leste do "RJ": na ponte
 SEA = (-22.87, -43.00)                       # ~18 km: mar aberto
 GONE = (-22.85, -43.27)                      # a fonte diz que há radar; quem passou lá não viu nenhum
+WRONG = (-22.91, -43.24)                     # a fonte cita a via continental, que passa a ~4 km dali
 
 
 def _east(lat, lng, m):
@@ -49,20 +50,21 @@ def _write_pbf(path):
         w.add_node(Node(id=11, location=(-43.20, -22.95)))
         w.add_node(Node(id=20, location=(-43.20, -22.87)))
         w.add_node(Node(id=21, location=(-43.14, -22.87)))
-        w.add_way(Way(id=100, nodes=[10, 11], tags={"highway": "trunk", "maxspeed": "80"}))
+        w.add_way(Way(id=100, nodes=[10, 11], tags={"highway": "trunk", "maxspeed": "80", "name": "Avenida Teste"}))
         w.add_way(Way(id=101, nodes=[20, 21], tags={"highway": "trunk", "maxspeed": "80", "bridge": "yes"}))
 
 
 class _Antt:
     """Fonte oficial simulada: o radar a 29 m a leste do do OSM (mesmo equipamento, com
-    sentido) e o radar da ponte."""
+    sentido), o radar da ponte, o que quem passou não viu e o de coordenada errada."""
 
     @staticmethod
     def fetch(ctx):
         from datakit.context import SourceData
         return SourceData([Camera(INLAND[0], _east(*INLAND, 29.0), CameraKind.FIXED, None, "ANTT", True, direction_deg=90),
                            Camera(BRIDGE[0], BRIDGE[1], CameraKind.FIXED, 80, "ANTT", True, direction_deg=270),
-                           Camera(GONE[0], GONE[1], CameraKind.FIXED, 60, "ANTT", True)])
+                           Camera(GONE[0], GONE[1], CameraKind.FIXED, 60, "ANTT", True),
+                           Camera(WRONG[0], WRONG[1], CameraKind.FIXED, 60, "ANTT", True, streets=("TESTE",))])
 
 
 def _by_hand():
@@ -162,7 +164,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((joined["source"], joined["limit_kmh"], joined["direction_deg"]), ("ANTT+OSM", "60", "90"))
         bridge = by_pos[(round(BRIDGE[0], 5), round(BRIDGE[1], 5))]
         self.assertEqual((bridge["source"], bridge["direction_deg"]), ("ANTT", "270"))
-        self.assertEqual(len(cams), 2)                                  # o do mar aberto ficou de fora, e o corrigido à mão
+        # de fora: o do mar aberto, o corrigido à mão e o que não está na rua que a fonte cita
+        self.assertEqual(len(cams), 2)
         self.assertEqual(bridge["limit_kmh"], "80")                     # a correção vencida não mexe no dado novo
         by_hand = [w for w in new_warnings if w.startswith("Correções")]
         self.assertEqual(len(by_hand), 1)

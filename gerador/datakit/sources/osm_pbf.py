@@ -38,6 +38,7 @@ from datakit.limit_lines import Piece, from_points, make_key
 from datakit.common.direction import orient_to_hint
 from datakit.common.spatial import lat_span_deg, lng_span_deg
 from datakit.sources._http import HTTP_TIMEOUT, UA, get_text, with_retries
+from datakit.street_check import StreetCheck
 from datakit.common import (
     Bump, Camera, CameraKind, Hazard, Limit, Struct, Toll,
     parse_maxspeed, in_bbox, haversine_m, rdp, sample_polyline,
@@ -366,12 +367,12 @@ def load_hazards(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]
 
 def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None,
          probes: Optional[List[Camera]] = None, probe_out: Optional[Dict] = None,
-         lines_out: Optional[List[Piece]] = None,
+         lines_out: Optional[List[Piece]] = None, streets: Optional[StreetCheck] = None,
          ) -> Tuple[List[Camera], List[Limit], List[Struct]]:
     """probes: radares de outras fontes com heading_hint; para cada um que casar com uma via,
     probe_out[(lat, lng, hint)] = rumo do trânsito (graus). lines_out: recebe uma `Piece` por via com limite
     (sinalizado ou estimado), na mesma passada dos pontos (line_specs); quem chama junta e corta os trechos
-    (datakit/limit_lines.py)."""
+    (datakit/limit_lines.py). streets: vê cada via, para achar os pontos longe da rua que a fonte cita."""
     probe_grid = _probe_grid(probes or [])
     probe_found: Dict[Tuple[float, float, str], List[Tuple[float, float, bool]]] = {}
     fb: Dict[int, Tuple[int, bool]] = {}   # nid do radar 'forward'/'backward' -> (índice, forward?)
@@ -421,6 +422,8 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
             pts = [(n.location.lat, n.location.lon) for n in o.nodes if n.location.valid()]
             if len(pts) < 2:
                 continue
+            if streets is not None:
+                streets.way(tags, pts)
             if probe_grid and hw in _INFER_CLASSES:
                 ow = tags.get("oneway", "")
                 if ow == "-1":
