@@ -30,6 +30,8 @@ class Meter:
     road: Optional[Tuple[str, int]]  # ("BR", 60) / ("GO", 469)
     km: Optional[float]
     limit_kmh: Optional[int]       # menor velocidade nominal entre as faixas
+    # (sentido como veio, velocidade nominal) de cada faixa; às vezes o sentido traz junto o endereço da faixa
+    lanes: Tuple[Tuple[str, Optional[int]], ...] = ()
 
 
 def parse(records: list, uf: str, today: date) -> List[Meter]:
@@ -41,17 +43,17 @@ def parse(records: list, uf: str, today: date) -> List[Meter]:
         except ValueError:
             valid_until = None
         valid = valid_until is not None and valid_until >= today and r.get("UltimoResultado") == "Aprovado"
-        speeds = []
+        lanes: List[Tuple[str, Optional[int]]] = []
         for f in r.get("Faixas") or []:
             v = str(f.get("VelocidadeNominal") or "").strip()
-            if v.isdigit() and 20 <= int(v) <= 130:
-                speeds.append(int(v))
+            lanes.append((str(f.get("Sentido") or "").strip(), int(v) if v.isdigit() and 20 <= int(v) <= 130 else None))
+        speeds = [speed for _, speed in lanes if speed is not None]
         road = parse_road(local)
         km = parse_km(local) if road else None
         out.append(Meter(
             uf=str(r.get("SiglaUf") or uf).upper(), municipality=str(r.get("Municipio") or ""),
             local=local, fixed=r.get("TipoMedidor") == "Fixo", valid=valid,
-            road=road, km=km, limit_kmh=min(speeds) if speeds else None,
+            road=road, km=km, limit_kmh=min(speeds) if speeds else None, lanes=tuple(lanes),
         ))
     return out
 

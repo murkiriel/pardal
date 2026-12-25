@@ -30,7 +30,8 @@ from datakit.common.ufs import SOURCE_HOME_UF, uf_name
 SCHEMA = 2
 
 _FEDERAL = {"DNIT", "ANTT"}
-_MUNICIPAL = {"PMF", "PCR", "PMJP", "CET-SP", "RIO", "BHTRANS", "CURITIBA", "EPTC", "TRANSALVADOR", "SEMTRAN-PVH", "MOGI-SP"}
+_MUNICIPAL = {"PMF", "PCR", "PMJP", "CET-SP", "RIO", "BHTRANS", "CURITIBA", "EPTC", "TRANSALVADOR", "SEMTRAN-PVH", "MOGI-SP",
+              "JUIZ-DE-FORA"}
 # Órgãos estaduais que não se chamam DER-*.
 _STATE = {"DETRAN-DF", "AGETO-TO", "DETRAN-MA", "SEINFRA-BA"}
 

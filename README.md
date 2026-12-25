@@ -365,7 +365,8 @@ seção Formato.
 
 **Como sei se um radar ainda funciona?** A coluna `active` usa a situação informada pela
 ANTT e pelos DERs, nas rodovias federais a validade da aferição no Inmetro e, na cidade de São
-Paulo, os locais que a CET desativou.
+Paulo, os locais que a CET desativou. De Juiz de Fora, cujo cadastro é antigo, só entra o radar com a
+aferição do Inmetro em dia.
 
 **O que é um radar com fonte `INMETRO`?** O Inmetro registra todo medidor de velocidade aferido
 do país, com a velocidade e a validade da aferição, mas sem coordenada: só o endereço. Quando o
@@ -491,6 +492,7 @@ O **código** (pastas `gerador/` e `scripts/`) é **MIT** ([`gerador/LICENSE`](g
 | Transalvador (Salvador) | Radares fixos, com limite (mapa de equipamentos da Transalvador) | Dado aberto municipal |
 | SEMTRAN (Porto Velho) | Radares fixos, com a validade da aferição (planilha publicada pela SEMTRAN) | Dado aberto municipal |
 | Prefeitura de Mogi das Cruzes (Secretaria de Mobilidade Urbana) | Radares fixos, lombadas eletrônicas e detectores de avanço de sinal, com limite e situação (lista do portal de dados abertos) | Dado aberto municipal (o portal não declara licença) |
+| Prefeitura de Juiz de Fora (Secretaria de Mobilidade Urbana) | Radares fixos e mistos, com limite, do servidor de mapas da cidade; só os que o Inmetro confirma no mesmo endereço e sentido | Dado público do órgão (o servidor não declara licença) |
 
 ## Projetos irmãos
 

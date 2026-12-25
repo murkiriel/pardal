@@ -52,6 +52,7 @@ nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, pas
 | **Transalvador** (mapa de pórticos do transonline, desde 2026-11-08) | 102 radares de Salvador: coordenada, limite, série | Página HTML (marcadores do Google Maps) |
 | **SEMTRAN Porto Velho** (página "radares fixos", desde 2026-11-08) | 39 radares: coordenada, validade da aferição | PDF |
 | **DER-GO / GOINFRA — lista de equipamentos ativos** (`goias.gov.br/goinfra/relatorio-de-equipamentos-de-monitoramento-da-goinfra`, desde 2026-11-22; antes, dois FeatureServers ArcGIS) | 1.102 linhas (uma por faixa) de radares fixos e lombadas eletrônicas das rodovias estaduais: coordenada, limite, sentido Crescente/Decrescente, rodovia, km e SRE; viram 864 radares | PDF; publicação oficial sem licença nem termo de reuso declarado |
+| **Juiz de Fora — cadastro da Prefeitura** (`sisurb.pjf.mg.gov.br/server/rest/services/mob_radares/MapServer/0`, desde 2026-12-25) | 75 pontos (69 de velocidade): coordenada, endereço, sentido nominal, tipo, limite. É a rede de 2022: entram os 32 que o Inmetro confirma | ArcGIS REST, sem token; sem licença declarada |
 
 ## B — Rodovia + km (precisam de referência linear)
 
@@ -651,6 +652,51 @@ Nas BR do estado a malha não serve: o km dela não é o das concessões (95 de 
 
 **Para o que ela serve:** o sentido de 24 radares da ANTT nessas rodovias, que saem sem ele porque o SNV não tem rodovia estadual.
 Está no `PENDENCIAS.md`.
+
+### Juiz de Fora — o cadastro da Prefeitura, confirmado pelo Inmetro (2026-12-25)
+
+A Secretaria de Mobilidade Urbana (SMU) publica os radares no servidor de mapas da cidade, camada `mob_radares` (ArcGIS REST, sem
+token; `sources/juiz_de_fora.py`, código `JUIZ-DE-FORA`). Abre do Brasil e de fora: 14 de 14 pontos do check-host.net em 2026-12-25,
+dois deles nos EUA. São 75 registros: 69 de velocidade (só velocidade, ou velocidade e avanço de sinal), 5 de faixa exclusiva e 1 de
+restrição de caminhões. O servidor não declara licença.
+
+**O cadastro é a rede de 2022.** Os pontos são os da lista que a Prefeitura divulgou em 29/04/2022, na instalação. Em 13/08/2026 ela
+contava 41 radares funcionando, 6 em mudança de lugar e 13 locais parados, e dois tipos de equipamento, os de velocidade e os mistos.
+Lido inteiro, o cadastro traria radar que já não existe e, em 4 pontos, o limite antigo (60 km/h na Rua Paracatu e na Ladeira
+Alexandre Leonel, onde o medidor aprovado em agosto de 2026 é de 50).
+
+**A regra:** entra o radar que tem no Inmetro um medidor fixo com a aferição em dia **no mesmo endereço e no mesmo sentido** (mesma
+rua, com folga para a grafia e para o nome encurtado, e número a até 10; ou o mesmo cruzamento). O limite é o do cadastro, se o
+medidor o confirma; senão o do medidor. Com o Inmetro de 2026-11-08, dos 69:
+
+| Situação no Inmetro | Pontos |
+|---|---|
+| Aferição em dia no endereço e no sentido: **entram** | 32 |
+| Em conserto, à espera de nova verificação ("Reparado") | 15 |
+| Aferição vencida em julho ou agosto de 2026 | 4 |
+| Sem aferição desde 2024 | 9 |
+| Nenhum medidor no endereço | 6 |
+| Medidor só no outro sentido (39 e 43) | 2 |
+| Endereço sem número nem cruzamento (29, "Atrás do Museu") | 1 |
+
+Os 37 de fora voltam sozinhos quando o Inmetro os aprovar. Ficam **de fora**, e não com `active=0`: inativo, o radar do cadastro
+apagaria o do OSM a até 30 m, e em três pontos ele existe. As 6 câmeras sem velocidade também ficam: o Inmetro não as afere, e a
+Prefeitura não as contava entre os equipamentos em operação.
+
+Distância ao radar mais perto de `brasil/radares.csv` publicado em 2026-12-20:
+
+| Conjunto | Pontos | A até 50 m | De 50 a 200 m | Novos (> 200 m) | Limites que discordam |
+|---|---|---|---|---|---|
+| Cadastro inteiro | 69 | 17 | 6 | 46 | 4 |
+| Confirmados | 32 | 13 | 3 | 16 | 0 |
+
+**A posição** confere: os 32 estão a até 14 m da rua de mesmo nome no OSM. O endereço deles no cadastro do IBGE fica a 30 m na mediana e
+a até 100 m em 22 dos 28 que ele acha, mas erra feio em dois: põe a Rua Coronel Vidal, 580, a 1,5 km e a Av. Deusdedith Salgado, 4895, a
+680 m (onde o OSM tem um radar a 39 m do ponto da Prefeitura). Por isso o medidor que confirma um radar do cadastro fica no ponto do
+cadastro (`BuildContext.meter_spots`) e não é geocodificado: sem isso sairia um radar a mais, no lugar errado.
+
+O Inmetro responde 404 desde 24/12: enquanto isso, a lista de confirmados fica a da cópia guardada. Se o cadastro ou o Inmetro não
+puderem ser lidos, vale a última leitura boa, como nas outras fontes.
 
 ### Pontos de atenção do OSM (2026-11-08)
 

@@ -365,6 +365,18 @@ class EditionTest(_Isolated):
         BuildContext(self.raw, sources={"FONTE-NOVA": mod}, edition_dir=self.root).official()
         self.assertEqual(len(self.new_failures()), 1)
 
+    def test_an_optional_source_never_read_only_warns(self):
+        """Uma prefeitura nova que não responde no primeiro dia não segura a publicação do país; depois de publicada, a
+        falha dela cai na edição, como a das outras."""
+        mod = _Mod()
+        mod.down = mod.OPTIONAL = True
+        got = BuildContext(self.raw, sources={"FONTE-NOVA": mod}, edition_dir=self.root).official()
+        self.assertEqual((len(got["FONTE-NOVA"].cameras), self.new_failures()), (0, []))
+        self.assertIn("aviso, não falha", self.new_warnings()[-1])
+        got = BuildContext(self.raw, sources={"RIO": mod}, edition_dir=self.root).official()
+        self.assertEqual((len(got["RIO"].cameras), self.new_failures()), (3, []))
+        self.assertIn("edição publicada", self.new_warnings()[-1])
+
     def test_stale_data_gets_attention_in_the_warning(self):
         from datetime import date
         self.assertEqual(source_cache._age_note("2026-10-06", date(2026, 11, 8)), "")

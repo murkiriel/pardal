@@ -11,8 +11,10 @@ locais que o órgão desativou). Toda fonte é lida por `source_cache.load`: atu
 quando falha, usa a última leitura boa guardada em data/raw/fontes/ ou, sem ela, o que a fonte tinha
 na edição publicada (datakit/edition.py; radares e limites oficiais) — vira aviso, não bloqueia a
 publicação. Sem nenhum dos dois, a falha é registrada com o nome da fonte e o build segue sem ela;
-fonte com várias bases (DER-SP, capitais) registra cada base que falhar. O código da fonte na
-coluna `source` dos CSVs é o nome dela no OFFICIAL, ou os de `SOURCE_CODES` do módulo (capitais).
+fonte com várias bases (DER-SP, capitais) registra cada base que falhar. O módulo com `OPTIONAL = True`
+(uma cidade só) não barra a publicação nem no primeiro dia, quando ainda não há cópia nem edição com ele:
+a falha vira aviso. O código da fonte na coluna `source` dos CSVs é o nome dela no OFFICIAL, ou os de
+`SOURCE_CODES` do módulo (capitais).
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Tuple
 from datakit import corrections, failures, limit_lines, source_cache
 from datakit.common.model import Camera, Limit
 from datakit.corrections import Correction
+from datakit.sources.inmetro import Meter
 
 _NOT_LOADED = object()
 
@@ -77,6 +80,9 @@ class BuildContext:
         self._osm_lines: list = []
         self._enforcement: Optional[list] = None
         self._inmetro_points: Dict[str, List[Camera]] = {}
+        self._meters: Optional[List[Meter]] = None
+        # medidores do Inmetro que a lista de um órgão já pôs no mapa (sources/juiz_de_fora.py): {medidor: [(lat, lng)]}
+        self.meter_spots: Dict[Meter, List[Tuple[float, float]]] = {}
         self._corrections: Optional[List[Correction]] = None
 
     def _cached(self, label: str, fn, default, owns=(), cameras=(), limits=()):
@@ -91,12 +97,12 @@ class BuildContext:
             edition = lambda: (ed.limits(limits), ed.source_date(label))  # noqa: E731
         return source_cache.load(label, self.raw_dir, fn, default, owns=owns, edition=edition)
 
-    def _cached_extra(self, label: str, fn, default, owns=()):
+    def _cached_extra(self, label: str, fn, default, owns=(), cameras=()):
         """Como _cached, para o que só complementa uma fonte e não está na edição publicada (os trechos oficiais do
-        limites_trechos.csv, as câmeras sem velocidade): sem cópia guardada, a falha vira aviso e fica `default` em vez
-        de barrar a publicação."""
+        limites_trechos.csv, as câmeras sem velocidade) e para a fonte opcional que a edição ainda não tem: sem cópia
+        guardada, a falha vira aviso e fica `default` em vez de barrar a publicação."""
         mark = failures.mark()
-        got = self._cached(label, fn, default, owns=owns)
+        got = self._cached(label, fn, default, owns=owns, cameras=cameras)
         lost = [m for m in failures.since(mark) if m.startswith((label, *owns))]
         if lost:
             failures.discard(lost)
@@ -127,6 +133,13 @@ class BuildContext:
             self._routes = snv.load_routes(self.raw_dir)
         return self._routes
 
+    def meters(self) -> List[Meter]:
+        """Os medidores do Inmetro do país, lidos uma vez por execução; falha vira [], registrada."""
+        if self._meters is None:
+            from datakit.sources import inmetro
+            self._meters = _try("Inmetro", lambda: inmetro.load(self.raw_dir), [])
+        return self._meters
+
     def official(self) -> Dict[str, SourceData]:
         """Carga nacional de cada fonte oficial (sem recorte)."""
         if self._official is None:
@@ -135,9 +148,9 @@ class BuildContext:
                 # as falhas por base que o módulo registra levam o nome dele (municipal → capitais)
                 owns = (getattr(mod, "__name__", "").rsplit(".", 1)[-1],)
                 codes = tuple(getattr(mod, "SOURCE_CODES", (name,)))
+                read = self._cached_extra if getattr(mod, "OPTIONAL", False) else self._cached
                 try:
-                    loaded = self._cached(name, lambda mod=mod: mod.fetch(self), SourceData(), owns=owns,
-                                          cameras=codes)
+                    loaded = read(name, lambda mod=mod: mod.fetch(self), SourceData(), owns=owns, cameras=codes)
                     print(f"[build] {name}: {len(loaded.cameras)} radares (nacional)")
                 except NotImplementedError as e:
                     loaded = SourceData()
@@ -306,12 +319,16 @@ class BuildContext:
     def inmetro_points(self, uf: str) -> List[Camera]:
         """Locais do Inmetro só com endereço, localizados pelo cadastro do IBGE (inmetro_addresses.py),
         do arquivo do Inmetro que cobre a UF: o da própria UF, ou o de Goiás para o DF (os medidores
-        de Brasília vêm nele). Um arquivo é geocodificado uma vez por execução."""
+        de Brasília vêm nele). Um arquivo é geocodificado uma vez por execução. O medidor que a lista de um órgão já pôs
+        no mapa (`meter_spots`) fica no ponto dela, sem limite: ele só confirma aquele radar, que já veio com o seu."""
         file_uf = "GO" if uf == "DF" else uf
         if file_uf not in self._inmetro_points:
             from datakit import inmetro_addresses
             meters = [m for m in self.national()["meter_list"] if m.uf == file_uf]
-            self._inmetro_points[file_uf] = _try(
+            located = [Camera(lat, lng, source=inmetro_addresses.SOURCE)
+                       for m in meters for lat, lng in self.meter_spots.get(m, ())]
+            meters = [m for m in meters if m not in self.meter_spots]
+            self._inmetro_points[file_uf] = located + _try(
                 f"Inmetro {file_uf} (endereços)", lambda: inmetro_addresses.geocode(meters, file_uf, self.raw_dir), [])
         return self._inmetro_points[file_uf]
 
@@ -321,12 +338,12 @@ class BuildContext:
         if self._national is None:
             from datakit import inmetro_status
             from datakit.common.lrs import load_concessions
-            from datakit.sources import antt_placas, cet_sp, inmetro, rio, snv
+            from datakit.sources import antt_placas, cet_sp, rio, snv
             raw = self.raw_dir
             paths = _try("SNV", lambda: snv.ensure(raw), None)
             routes = self.snv_routes() if paths else None
             conc = _try("SNV concessões", lambda: load_concessions(paths[1]), {}) if paths else {}
-            meters = _try("Inmetro", lambda: inmetro.load(raw), [])
+            meters = self.meters()
             print(f"[build] Inmetro: {len(meters)} medidores; SNV {paths[2] if paths else '—'}")
             antt_l = self._cached("ANTT placas", lambda: antt_placas.load(raw, routes), [],
                                   limits=("ANTT",)) if routes else []

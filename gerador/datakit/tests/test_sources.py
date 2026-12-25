@@ -92,6 +92,13 @@ class Inmetro(unittest.TestCase):
         m = inmetro.parse([self.REC], "GO", date(2026, 9, 29))[0]
         self.assertTrue(m.fixed and m.valid)
         self.assertEqual((m.road, m.km, m.limit_kmh), (("BR", 60), 181.0, 60))
+        self.assertEqual(m.lanes, (("", 80), ("", 60)))
+
+    def test_lanes_keep_the_direction_as_written(self):
+        rec = dict(self.REC, Faixas=[{"Sentido": " Bairro/Centro", "VelocidadeNominal": "50"},
+                                     {"Sentido": "Bairro/Centro", "VelocidadeNominal": "0"}])
+        m = inmetro.parse([rec], "GO", date(2026, 9, 29))[0]
+        self.assertEqual((m.lanes, m.limit_kmh), ((("Bairro/Centro", 50), ("Bairro/Centro", None)), 50))
 
     def test_expired_or_reproved_is_not_valid(self):
         old = dict(self.REC, DataValidade="01/01/2026")

@@ -333,7 +333,7 @@ class CetGithubBackup(unittest.TestCase):
 
 class Registry(unittest.TestCase):
     NEW = {"AGETO-TO": "TO", "DETRAN-MA": "MA", "DER-SE": "SE", "SEINFRA-BA": "BA",
-           "TRANSALVADOR": "BA", "SEMTRAN-PVH": "RO", "MOGI-SP": "SP"}
+           "TRANSALVADOR": "BA", "SEMTRAN-PVH": "RO", "MOGI-SP": "SP", "JUIZ-DE-FORA": "MG"}
 
     def test_new_sources_are_official_with_a_home_uf(self):
         from datakit.build import OFFICIAL
@@ -349,6 +349,7 @@ class Registry(unittest.TestCase):
                                    (["SEINFRA-BA", "TRANSALVADOR+OSM"], "BA", "state+municipal"),
                                    (["DER-SE"], "SE", "state"), (["SEMTRAN-PVH"], "RO", "municipal"),
                                    (["MOGI-SP", "DER-SP"], "SP", "state+municipal"), (["MOGI-SP"], "MG", "none"),
+                                   (["JUIZ-DE-FORA+INMETRO"], "MG", "municipal"),
                                    (["AGETO-TO"], "GO", "none")):
             with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as f:
                 f.write("lat,lng,source\n" + "".join(f"-10,-48,{s}\n" for s in sources))

@@ -83,7 +83,7 @@ abrir, fica o arquivo guardado, também com aviso.
 |---|---|
 | `datakit/build.py` | Orquestra: fontes → mescla → UF de cada ponto → pacote por UF → catálogo → Brasil → formatos |
 | `datakit/context.py` | O estado de uma execução (OSM da região, fontes oficiais, SNV, Inmetro, malha das UFs) e o contrato das fontes: cada fonte oficial expõe `fetch(ctx) -> SourceData` (radares, limites, locais desativados). As câmeras de fiscalização sem velocidade (CET, BHTrans, Curitiba) e os trechos oficiais de limite não passam pelo `SourceData`: têm leitura e cópia guardada próprias (`enforcement_cameras`, `national`) |
-| `datakit/sources/` | Uma fonte por arquivo (OSM, DNIT, ANTT, placas ANTT, Inmetro, SNV, DERs, AGETO-TO, Detran-MA, SEINFRA-BA, Rio, BH, Detran-DF, capitais, EPTC de Porto Alegre, Transalvador, SEMTRAN de Porto Velho, Prefeitura de Mogi das Cruzes, CNEFE do IBGE) |
+| `datakit/sources/` | Uma fonte por arquivo (OSM, DNIT, ANTT, placas ANTT, Inmetro, SNV, DERs, AGETO-TO, Detran-MA, SEINFRA-BA, Rio, BH, Detran-DF, capitais, EPTC de Porto Alegre, Transalvador, SEMTRAN de Porto Velho, Prefeituras de Mogi das Cruzes e de Juiz de Fora, CNEFE do IBGE) |
 | `datakit/common/model.py` | Formato das linhas e a mescla: radar do OSM a até 30 m de um oficial compatível vira um só (o oficial); radar do OSM num local desativado pela CET fica inativo; limite oficial tira o do OSM a < 50 m (placa de um sentido só tira o do OSM só quando há placa dos dois sentidos) |
 | `datakit/common/lrs.py` | Quilometragem das BRs pelas rotas do SNV (DNIT) e de linhas com km só nas pontas (malha da Goinfra) |
 | `datakit/common/direction.py` | Sentido dos radares e das placas: "crescente/decrescente" (ANTT, DNIT, DER-GO) vira rumo pela geometria com km; o sentido nominal de SP (Norte/Sul/Leste/Oeste) vira rumo pela via do OSM mais próxima |
@@ -116,6 +116,8 @@ raiz deste repositório; `--edition <pasta>` aponta outra e `--no-edition` desli
 cópia **e** sem linhas na edição (fonte nova no primeiro dia, ou bases que não vão para os CSVs de
 radares e limites, como os trechos da PRF) vira **falha**: é pulada, listada no fim do log e no
 campo `failures` do `data/dist/catalogo.json`, e o `publish.py` não monta sem `--accept-failures`.
+A exceção é o módulo com `OPTIONAL = True`, de uma cidade só: se ela não responder antes da primeira publicação, a geração do
+país sai sem ela, com aviso.
 
 O catálogo publicado tem, em `source_dates`, a data do dado de cada fonte: a do dia em que foi lida
 com sucesso, que continua a mesma enquanto ela cai na cópia ou na edição. Passados 60 dias sem
