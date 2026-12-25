@@ -126,8 +126,8 @@ def load_signs(raw_dir: str) -> List[Sign]:
 def _intervals(placed: List[Tuple[float, int, bool]], increasing: bool) -> List[Tuple[float, float, int]]:
     """Placas de um sentido, (km, limite, da marginal?) -> trechos (km_ini, km_fim, limite) onde cada uma vale: até a
     próxima, no máximo CAP_KM. A da marginal com o mesmo limite da última da principal não muda nada; com outro, corta o
-    trecho até a próxima placa, porque a rota não diz de qual das pistas é, e a ANTT às vezes troca as duas (na Dutra, a
-    placa de 40 km/h da alça vem como "Principal" e a de 110 como "Marginal"). Puro, testado."""
+    trecho até a próxima placa, porque a rota não diz de qual das pistas é, e a ANTT às vezes troca as duas (na Dutra,
+    230 das 453 placas "Principal" são de 40 km/h, e 33 das 83 "Marginal", de 90). Puro, testado."""
     way = 1 if increasing else -1
     s = sorted(placed, key=lambda p: (way * p[0], p[2], way * p[1]))    # na ordem em que o trânsito passa por elas
     out: List[Tuple[float, float, int]] = []

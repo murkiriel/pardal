@@ -594,9 +594,10 @@ dos 18.900 km de limite da ANTT (por sentido) eram de 40 ou menos. Duas fontes i
 
 Dos 99 radares, 20 são de 110 km/h numa pista que saía com 40. Devem ser placas de alça, de acesso e de praça de pedágio, mas o conjunto
 não diz. Sem elas fica o limite do OSM, que existe em 93% desses km, e o que sai nos 752 radares da pista principal do sul e
-do sudeste passa a ser igual ao do radar em 463 (eram 428), menor em 51 (eram 99) e maior em 211 (eram 199). O corte vem depois
-da cópia guardada (`antt_placas.MIN_KMH`, em `context.national`): vale também para a cópia antiga, e a trava de encolhimento segue
-comparando leituras inteiras.
+do sudeste passa a ser igual ao do radar em 463 (eram 428), menor em 51 (eram 99) e maior em 211 (eram 199). No pacote de Santa
+Catarina, montado com e sem o corte sobre as cópias de 2026-11-08, 281 dos 327 km (por sentido) que saíam com 40 ou menos passam a
+100 ou 110, do OSM, e 2 ficam sem limite. O corte vem depois da cópia guardada (`antt_placas.MIN_KMH`, em `context.national`): vale
+também para a cópia antiga, e a trava de encolhimento segue comparando leituras inteiras.
 
 **A pista marginal.** O campo `tipo_de_pista` diz se a placa é da pista principal ou da marginal, e o gerador não o lia. A rota do
 SNV é uma só para as duas, e a placa da marginal mandava na principal até a próxima placa. Na BR-101 em Balneário Piçarras (SC), a
