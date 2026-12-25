@@ -775,6 +775,14 @@ citada.
 
 **Alcance:** abre dos EUA e de quase todos os nós do check-host.net (2026-12-25): fica fora do túnel.
 
+### São Luís — a lista da SMTT, não integrada (2026-12-25)
+
+A SMTT publica em PDF a lista dos equipamentos com coordenada e série. Ficou **de fora**: o site recusou o pedido de um cliente genérico (403
+do Cloudflare), o `robots.txt` dele veda as pastas onde o arquivo está e, fora do Brasil, o check-host.net recebeu 403 em todos os nós. Não
+se troca a identificação do cliente para passar. A edição de 2026 lida antes da recusa tem 58 coordenadas; 18 delas ficam a mais de 200 m de
+qualquer radar publicado (medida crua, sem os filtros nem a conferência no mapa). Para integrar, falta a autorização ou um endereço de dados
+da própria SMTT.
+
 ### Pontos de atenção do OSM (2026-11-08)
 
 Ideia tirada dos apps de alerta Super Tripper (Pod e Dash), que além dos radares avisam de perigos na via e de pontos de
