@@ -516,6 +516,9 @@ km 80,93 e km 81,89 a lista e o medidor dizem 90, e o estudo de 2026 diz 100 (fi
 | Fora da lista, com o limite de hoje (Inmetro ou OSM) | 121 |
 | Sem limite, antes e depois | 160 |
 
+O pacote de São Paulo inteiro, montado com o código de antes e com o de agora sobre as mesmas cópias, confirma: 288 ativos ganham
+limite, 21 mudam, 6 perdem (os da tabela acima), e os 3.628 radares das outras fontes saem idênticos.
+
 Os 23 que mudam, do publicado para o da lista: SPA-099/139 km 0,3 (60 → 50), SP-070 km 27,35 (110 → 100), SP-097 km 1,1
 (60 → 50), SP-157 km 51,45 (80 → 60), SP-294 km 393,9 (110 → 100), km 434 (90 → 110), km 439,75 (80 → 100) e km 451,48 (80 → 40,
 dois), SP-310 km 194 (80 → 90) e km 240,4 (110 → 90), SP-326 km 307,6 (110 → 40) e km 357 (100 → 40, dois), SP-330 km 280,1
