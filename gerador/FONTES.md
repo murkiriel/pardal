@@ -501,7 +501,10 @@ oficiais, e o estudo técnico do DER, o PDF assinado que a página liga em cada 
 | SP-056 km 51,47 (CEC260192) | 40 | 60 | 40 | 60 |
 | SP-123 km 5,762 (CEV250297) | 80 | 100 | 80 no Norte, 100 no Sul | 100 |
 
-O estudo não serve de fonte: o PDF não tem texto que se extraia (as letras não têm tabela de caracteres), só a imagem.
+Os cinco primeiros têm um estudo só para o lugar, e o limite dele entra pelo `correcoes.csv` (2026-12-25, lido na imagem do PDF).
+O da SP-123 continua sem limite: o ponto vale para os dois sentidos, e o limite muda de um para o outro.
+
+O estudo não serve de fonte automática: o PDF não tem texto que se extraia (as letras não têm tabela de caracteres), só a imagem.
 
 **Conferência à mão, pelos estudos técnicos:** 24 radares sorteados entre os que ganham limite, 24 iguais; dos 23 que mudam de
 limite, os 21 que têm estudo, 21 iguais. Pelo número de série do medidor (Inmetro de 2026-11-08, 1.063 equipamentos): 1.038
