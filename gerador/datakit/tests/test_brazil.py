@@ -66,6 +66,14 @@ class Brazil(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(dist, "brasil", "limites_estimados.csv")))
 
 
+class CommandLine(unittest.TestCase):
+    def test_the_command_of_the_header_ends_well(self):
+        br = {"counts": {"cameras": 2}, "included_ufs": ["DF", "GO"]}
+        with mock.patch.object(build_brazil, "build", return_value=br), mock.patch("builtins.print") as out:
+            self.assertEqual(build_brazil.main(["--packs", "p", "--dist", "d"]), 0)
+        self.assertIn("de 2 UF(s)", out.call_args[0][0])
+
+
 class CatalogKeys(unittest.TestCase):
     """Etiquetas em inglês no catalogo.json (schema 2); as antigas, em português, não saem mais."""
 

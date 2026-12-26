@@ -276,7 +276,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dist", default="data/dist")
     args = ap.parse_args(argv)
     br = build(args.packs, args.dist)
-    print(f"[brasil] {br['counts']} de {len(br['ufs_incluidas'])} UF(s) -> {args.dist}")
+    print(f"[brasil] {br['counts']} de {len(br['included_ufs'])} UF(s) -> {args.dist}")
     return 0
 
 
