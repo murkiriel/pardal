@@ -265,6 +265,54 @@ class Resilience(unittest.TestCase):
         self.assertEqual(len(failures.warnings()) - a0, 1)            # GO usou a cópia
         self.assertTrue(failures.warnings()[-1].startswith("Inmetro GO"))
 
+    def test_a_bad_answer_from_inmetro_does_not_erase_the_saved_copy(self):
+        import json
+        import tempfile
+        from unittest import mock
+        from datakit import failures
+        from datakit.sources import inmetro
+        meter = {"Municipio": "GOIANIA", "LocalVerificacao": "BR-060, KM 10"}   # sem SiglaUf: a UF é a do arquivo
+        good = json.dumps([meter] * 10).encode()
+        answers = {"página de bloqueio": b"<html>Acesso negado</html>", "lista vazia": b"[]", "erro em JSON": b'{"erro": "x"}',
+                   "outra lista": b'[{"a": 1}, {"a": 2}, {"a": 3}, {"a": 4}, {"a": 5}]',
+                   "arquivo pela metade": good[:len(good) // 2], "poucos medidores": json.dumps([meter] * 4).encode()}
+        for name, answer in answers.items():
+            with self.subTest(name):
+                raw = tempfile.mkdtemp()
+                copy = os.path.join(raw, "inmetro", "GO.json")
+                os.makedirs(os.path.dirname(copy))
+                with open(copy, "wb") as f:
+                    f.write(good)
+                with mock.patch.object(failures, "_FAILURES", []), mock.patch.object(failures, "_WARNINGS", []), \
+                        mock.patch.object(failures, "_STALE", {}), mock.patch.object(inmetro, "get_bytes", return_value=answer):
+                    meters = inmetro.load(raw)
+                    warned, failed = failures.warnings(), failures.recorded()
+                with open(copy, "rb") as f:
+                    self.assertEqual(f.read(), good)
+                self.assertEqual(len([m for m in meters if m.uf == "GO"]), 10)
+                self.assertTrue([w for w in warned if w.startswith("Inmetro GO")])
+                self.assertFalse([w for w in failed if w.startswith("Inmetro GO")])
+        self.assertEqual([], [n for n in os.listdir(os.path.dirname(copy)) if n.endswith(".part")])
+
+    def test_a_bad_answer_from_inmetro_with_no_copy_is_a_failure(self):
+        import tempfile
+        from unittest import mock
+        from datakit import failures
+        from datakit.sources import inmetro
+        for stored in (None, b"<html>Acesso negado</html>"):
+            with self.subTest(stored=stored):
+                raw = tempfile.mkdtemp()
+                os.makedirs(os.path.join(raw, "inmetro"))
+                if stored:
+                    with open(os.path.join(raw, "inmetro", "GO.json"), "wb") as f:
+                        f.write(stored)
+                with mock.patch.object(failures, "_FAILURES", []), mock.patch.object(failures, "_WARNINGS", []), \
+                        mock.patch.object(failures, "_STALE", {}), \
+                        mock.patch.object(inmetro, "get_bytes", return_value=b"<html></html>"):
+                    self.assertEqual(inmetro.load(raw), [])
+                    self.assertTrue([w for w in failures.recorded() if w.startswith("Inmetro GO")])
+                self.assertEqual(os.path.exists(os.path.join(raw, "inmetro", "GO.json")), bool(stored))
+
     def test_warnings_never_reach_the_published_catalog(self):
         self.assertNotIn("warnings", pub.rewrite_catalog({"ufs": {}, "warnings": ["Inmetro DF: cópia"]}))
 

@@ -82,8 +82,41 @@ def parse(records: list, uf: str, today: date) -> List[Meter]:
     return out
 
 
+def _records(data: bytes) -> list:
+    """Os registros do arquivo, ou ValueError se ele não é uma lista JSON de registros."""
+    records = json.loads(data.decode("utf-8-sig"))
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        raise ValueError("a resposta não é uma lista de medidores")
+    return records
+
+
+def _stored(path: str) -> Optional[list]:
+    """Os registros da cópia guardada, ou None sem cópia que se leia."""
+    try:
+        with open(path, "rb") as f:
+            return _records(f.read())
+    except (OSError, ValueError):
+        return None
+
+
+def _download(uf: str, path: str, stored: Optional[list]) -> list:
+    """Baixa o arquivo da UF e só então troca a cópia guardada: um 200 com página de bloqueio, lista vazia ou arquivo pela
+    metade não a apaga. Vale a resposta com medidor e com pelo menos metade dos registros da cópia."""
+    data = get_bytes(URL.format(uf=uf))
+    records = _records(data)
+    least = max(1, len(stored or []) // 2)
+    meters = sum(1 for r in records if r.get("LocalVerificacao"))
+    if meters < least:
+        raise RuntimeError(f"a resposta tem {meters} medidores, menos que o mínimo de {least}")
+    with open(path + ".part", "wb") as f:
+        f.write(data)
+    os.replace(path + ".part", path)
+    return records
+
+
 def load(raw_dir: str, today: Optional[date] = None) -> List[Meter]:
-    """Todas as UFs. A que falha no download usa a cópia guardada (aviso) ou, sem cópia, fica de fora (falha).
+    """Todas as UFs. A que falha no download, ou responde o que não presta (_download), usa a cópia guardada (aviso) ou,
+    sem cópia que se leia, fica de fora (falha).
 
     A cópia é julgada na data dela, e não na de hoje: a aferição vale um ano e é renovada o tempo todo, mas a cópia
     parada não vê a renovação. Com a data de hoje os medidores dela venceriam aos poucos, e o inmetro_status daria por
@@ -97,23 +130,18 @@ def load(raw_dir: str, today: Optional[date] = None) -> List[Meter]:
             continue  # não há arquivo do DF (404 sempre): os medidores de Brasília estão no de GO
         path = os.path.join(folder, f"{uf}.json")
         as_of = today
+        stored = _stored(path)
         try:
-            data = get_bytes(URL.format(uf=uf))
-            with open(path, "wb") as f:
-                f.write(data)
+            records = _download(uf, path, stored)
         except Exception as e:  # noqa: BLE001
             from datakit import failures
-            if not os.path.exists(path):
+            if stored is None:
                 failures.record(f"Inmetro {uf}", e)
                 continue
             as_of = min(today, date.fromtimestamp(os.path.getmtime(path)))
             when = as_of.isoformat()
             failures.warn(f"Inmetro {uf}", f"download falhou ({describe(e)}); usada a cópia de {when}",
                           copy_date=when, reason=f"download falhou ({describe(e)})")
-        try:
-            with open(path, encoding="utf-8-sig") as f:
-                records = json.load(f)
-        except ValueError:
-            continue  # cópia corrompida/não-JSON: melhor sem esta UF do que parar o build
+            records = stored
         meters.extend(parse(records, uf, as_of))
     return meters

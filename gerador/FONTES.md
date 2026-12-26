@@ -580,6 +580,10 @@ a cópia de 2026-11-08, entre os 1.222 radares confirmados por medidor:
 Desde 2026-12-24 a data usada é a do download da cópia (`inmetro.load`), e nenhum radar muda de situação só porque o site está fora. O que se
 perde com a fonte parada: o radar novo ou desligado depois dela.
 
+**A cópia só é trocada por resposta que preste.** O arquivo baixado é lido antes de ir para `data/raw/inmetro/`: tem de ser uma lista
+de registros, com medidor, e com pelo menos metade dos registros da cópia guardada. Página de bloqueio com código 200, lista vazia ou
+arquivo pela metade valem como download que falhou (usa a cópia, com aviso; sem cópia que se leia, é falha e barra a publicação).
+
 ### Placas da ANTT: o arquivo mudou, a placa de 40 e a pista marginal (2026-12-24)
 
 **O arquivo.** O KMZ das placas de velocidade sumiu do conjunto `sinalizacao` entre as gerações de 8 e 9 de dezembro. A leitura parava com
