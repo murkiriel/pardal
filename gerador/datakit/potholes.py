@@ -1,9 +1,9 @@
 """Trechos com buracos (sources/dnit_icm): os km com panela ruim ou péssima juntados em trechos e postos na rodovia.
 
 Km seguidos (o fim de um é o começo do outro) na mesma BR, UF e sentido viram um trecho, com o pior nível. O trecho é
-cortado na linha da BR pelo SNV (MeasuredLine.slice), como os trechos de radar portátil (radar_zones.py), e desenhado no
-sentido do tráfego: o decrescente vai do km maior para o menor. O trecho de BR sem linha no SNV fica de fora e é
-contado. A linha é simplificada (radar_zones.simplify).
+cortado na linha da BR pelo SNV (radar_zones.pieces), como os trechos de radar portátil, e desenhado no sentido do
+tráfego: o decrescente vai do km maior para o menor. O que atravessa duas linhas do SNV vira um pedaço por linha, cada um
+com o seu km. O trecho de BR sem linha no SNV fica de fora e é contado. A linha é simplificada (radar_zones.simplify).
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from itertools import groupby
 from typing import List, Sequence, Tuple
 
 from datakit.common import PotholeZone, RoughKm
-from datakit.radar_zones import SIMPLIFY_M, simplify
+from datakit.radar_zones import SIMPLIFY_M, pieces, simplify
 
 _WORST = {"BAD": 1, "VERY_BAD": 2}
 
@@ -45,17 +45,14 @@ def place(uf: str, month: str, rows: Sequence[RoughKm], routes) -> Tuple[List[Po
     unplaced = 0
     for r in merge([x for x in rows if x.uf == uf]):
         lines = routes.lines.get((r.br, uf), []) if routes is not None else []
-        pts: List[Tuple[float, float]] = []
-        for line in sorted(lines, key=lambda ln: ln.m_min):
-            piece = line.slice(r.km_from, r.km_to)
-            if len(piece) >= 2:
-                pts = piece
-                break
-        if not pts:
+        found = pieces(lines, r.km_from, r.km_to)
+        if not found:
             unplaced += 1
             continue
-        if r.decreasing:
-            pts = pts[::-1]
-        zones.append(PotholeZone(f"BR-{r.br:03d}", r.km_from, r.km_to, "DECREASING" if r.decreasing else "INCREASING",
-                                 r.level, month, tuple(simplify(pts, SIMPLIFY_M))))
+        for lo, hi, pts in found:
+            km_from, km_to = (round(lo, 3), round(hi, 3)) if len(found) > 1 else (r.km_from, r.km_to)
+            if r.decreasing:
+                pts = pts[::-1]
+            zones.append(PotholeZone(f"BR-{r.br:03d}", km_from, km_to, "DECREASING" if r.decreasing else "INCREASING",
+                                     r.level, month, tuple(simplify(pts, SIMPLIFY_M))))
     return zones, unplaced

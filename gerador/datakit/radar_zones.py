@@ -57,6 +57,20 @@ def stretch_fines(s: RadarStretch, fines: Mapping[Tuple[str, int, int], int]) ->
     return sum(fines.get((s.uf, s.br, k), 0) for k in range(math.floor(s.km_from), math.ceil(s.km_to)))
 
 
+def pieces(lines, km_from: float, km_to: float) -> List[Tuple[float, float, List[Point]]]:
+    """(do km, até o km, geometria) de cada linha do SNV que o trecho atravessa, na ordem do km: a rota de uma BR tem
+    quebras, e pode pular dezenas de quilômetros de uma linha para a outra (as duas não se emendam num desenho só)."""
+    out: List[Tuple[float, float, List[Point]]] = []
+    for line in sorted(lines, key=lambda ln: ln.m_min):
+        lo, hi = max(km_from, line.m_min), min(km_to, line.m_max)
+        if hi <= lo or any(a <= lo and hi <= b for a, b, _ in out):
+            continue
+        pts = line.slice(lo, hi)
+        if len(pts) >= 2:
+            out.append((lo, hi, pts))
+    return out
+
+
 def place(uf: str, valid_from: str, stretches: Sequence[RadarStretch], routes,
           fines: Optional[Mapping[Tuple[str, int, int], int]] = None) -> Tuple[List[RadarZone], int]:
     """(pedaços com geometria, trechos da UF sem linha no SNV) dos trechos de `uf`; `routes` é SnvRoutes ou None;
@@ -67,19 +81,12 @@ def place(uf: str, valid_from: str, stretches: Sequence[RadarStretch], routes,
         if s.uf != uf:
             continue
         lines = routes.lines.get((s.br, uf), []) if routes is not None else []
-        pieces: List[Tuple[float, float, List[Point]]] = []
-        for line in sorted(lines, key=lambda ln: ln.m_min):
-            lo, hi = max(s.km_from, line.m_min), min(s.km_to, line.m_max)
-            if hi <= lo or any(a <= lo and hi <= b for a, b, _ in pieces):
-                continue
-            pts = line.slice(lo, hi)
-            if len(pts) >= 2:
-                pieces.append((lo, hi, pts))
-        if not pieces:
+        found = pieces(lines, s.km_from, s.km_to)
+        if not found:
             unplaced += 1
             continue
         count = None if fines is None else stretch_fines(s, fines)
-        for lo, hi, pts in pieces:
+        for lo, hi, pts in found:
             zones.append(RadarZone(f"BR-{s.br:03d}", round(lo, 3), round(hi, 3), valid_from,
                                    tuple(simplify(pts, SIMPLIFY_M)), count))
     return zones, unplaced

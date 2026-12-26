@@ -69,6 +69,20 @@ class Place(unittest.TestCase):
         self.assertAlmostEqual(-49.3, zones[1].points[0][1], places=6)   # decreasing: starts at km 20
         self.assertEqual(([], 1), potholes.place("GO", "2026-08", rows[:1], None))
 
+    def test_a_stretch_over_two_snv_lines_is_one_piece_per_line(self):
+        # BR-393 no RJ: a primeira linha do SNV acaba no km 105,3 e a segunda recomeça lá, a 41 km dali
+        from datakit import potholes
+        from datakit.common import RoughKm
+        routes = SnvRoutes({(393, "RJ"): [_line(105.3, 298.2, -42.67, -44.12, -21.87), _line(0.0, 105.3, -41.66, -42.34, -21.66)]})
+        rows = [RoughKm("RJ", 393, 105.0, 116.0, False, "VERY_BAD"), RoughKm("RJ", 393, 105.0, 113.0, True, "BAD")]
+        zones, unplaced = potholes.place("RJ", "2026-11", rows, routes)
+        self.assertEqual(0, unplaced)
+        self.assertEqual([(105.0, 105.3, "INCREASING"), (105.3, 116.0, "INCREASING"),
+                          (105.0, 105.3, "DECREASING"), (105.3, 113.0, "DECREASING")],
+                         [(z.km_from, z.km_to, z.direction) for z in zones])
+        for z in zones:
+            self.assertAlmostEqual(z.points[0][0], z.points[-1][0])   # nenhum desenho atravessa a quebra
+
     def test_the_row_for_the_pack(self):
         from datakit.common import PotholeZone
         z = PotholeZone("BR-060", 10.0, 12.0, "DECREASING", "VERY_BAD", "2026-08", ((-16.0, -49.3), (-16.0, -49.4)))

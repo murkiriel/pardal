@@ -4,7 +4,8 @@ O km (inteiro, o da PRF) com [MIN_PER_KM] ou mais acidentes com moto nos 12 mese
 BR viram um trecho, com a soma dos acidentes e dos motociclistas mortos. O corte foi medido em 2026-10-09 (setembro de
 2025 a agosto de 2026): 1.674 km no país, que juntam 54% dos acidentes com moto e 476 dos 2.208 motociclistas mortos
 (Goiás: 68 km); com 10 seriam 660 km e só 34% dos acidentes. O trecho é cortado na linha da BR pelo SNV
-(MeasuredLine.slice), como os de radar portátil (radar_zones.py); a BR sem linha no SNV da UF fica de fora e é contada.
+(radar_zones.pieces), como os de radar portátil; o que atravessa duas linhas vira um pedaço por linha, cada um com o seu
+km e as contagens do trecho inteiro. A BR sem linha no SNV da UF fica de fora e é contada.
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from itertools import groupby
 from typing import Iterable, List, Sequence, Tuple
 
 from datakit.common import AccidentZone
-from datakit.radar_zones import SIMPLIFY_M, simplify
+from datakit.radar_zones import SIMPLIFY_M, pieces, simplify
 
 MIN_PER_KM = 5
 
@@ -64,15 +65,12 @@ def place(uf: str, period: Tuple[str, str], rows: Sequence[AccidentKm], routes) 
         if r.uf != uf:
             continue
         lines = routes.lines.get((r.br, uf), []) if routes is not None else []
-        pts: List[Tuple[float, float]] = []
-        for line in sorted(lines, key=lambda ln: ln.m_min):
-            piece = line.slice(float(r.km_from), float(r.km_to))
-            if len(piece) >= 2:
-                pts = piece
-                break
-        if not pts:
+        found = pieces(lines, float(r.km_from), float(r.km_to))
+        if not found:
             unplaced += 1
             continue
-        zones.append(AccidentZone(f"BR-{r.br:03d}", float(r.km_from), float(r.km_to), r.accidents, r.rider_deaths, months,
-                                  tuple(simplify(pts, SIMPLIFY_M))))
+        for lo, hi, pts in found:
+            km_from, km_to = (round(lo, 3), round(hi, 3)) if len(found) > 1 else (float(r.km_from), float(r.km_to))
+            zones.append(AccidentZone(f"BR-{r.br:03d}", km_from, km_to, r.accidents, r.rider_deaths, months,
+                                      tuple(simplify(pts, SIMPLIFY_M))))
     return zones, unplaced

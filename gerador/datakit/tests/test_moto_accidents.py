@@ -131,6 +131,15 @@ class Place(unittest.TestCase):
         self.assertAlmostEqual(-49.3, zones[0].points[0][1], places=6)
         self.assertAlmostEqual(-49.2, zones[0].points[-1][1], places=6)
 
+    def test_a_stretch_over_two_snv_lines_is_one_piece_per_line(self):
+        from datakit import accident_spots
+        routes = SnvRoutes({(153, "GO"): [_line(505.3, 510.0, -49.2, -49.0), _line(500.0, 505.3, -49.9, -49.6)]})
+        rows = [accident_spots.AccidentKm("GO", 153, 504, 508, 12, 2)]
+        zones, unplaced = accident_spots.place("GO", ("2025-09", "2026-08"), rows, routes)
+        self.assertEqual(0, unplaced)
+        self.assertEqual([(504.0, 505.3, 12, 2), (505.3, 508.0, 12, 2)],
+                         [(z.km_from, z.km_to, z.accidents, z.rider_deaths) for z in zones])
+
     def test_the_row_for_the_pack(self):
         from datakit.common import AccidentZone
         z = AccidentZone("BR-153", 504.0, 506.0, 12, 1, "2025-09/2026-08", ((-16.0, -49.3), (-16.0, -49.2)))
