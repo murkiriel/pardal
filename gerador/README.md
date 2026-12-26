@@ -209,8 +209,9 @@ colaboradores do OpenStreetMap e as fontes do pacote) (`scripts/release.py`; rod
 versão mais recente. Releases com mais de 90 dias são apagadas, menos as semanais (as que foram
 para o repositório) e a mais nova (`scripts/routine.py prune`).
 
-Aviso de falha: uma geração agendada que falha abre a issue "Geração falhando" no repositório (ou
-comenta nela, se já estiver aberta), com a data e o link da execução; a primeira que passar comenta
+Aviso de falha: uma geração agendada que falha ou é cancelada (é como termina o job que passa do
+`timeout-minutes`) abre a issue "Geração falhando" no repositório (ou comenta nela, se já estiver aberta), com a data e
+o link da execução; a primeira que passar comenta
 e fecha a issue (job `notify`, `scripts/routine.py notify`). Disparos à mão não mexem nela.
 
 Alerta de fonte parada: quando uma fonte cai numa cópia antiga, o build grava no `catalogo.json` do
@@ -221,8 +222,8 @@ comentário mesmo com a geração verde, e só fecha quando não há falha nem f
 release já traziam os avisos, mas só nos dias com release.
 
 **Publicação parada** (workflow `.github/workflows/vigia.yml`, `scripts/routine.py watch`, desde 24/12/2026). Os dois avisos acima
-são um job da própria geração e só falam quando ela roda. Se o workflow estiver desligado, com erro no arquivo, sem disparar ou for
-cancelado no meio, nada falha e ninguém é avisado, enquanto a release velha continua no ar. O vigia é outro workflow, todo dia às
+são um job da própria geração e só falam quando ela roda. Se o workflow estiver desligado, com erro no arquivo ou sem
+disparar, nada falha e ninguém é avisado, enquanto a release velha continua no ar. O vigia é outro workflow, todo dia às
 20:41 em Brasília, e olha só o resultado: com 3 dias (`STOPPED_DAYS`) sem release nova, abre a issue "Publicação parada". Ela diz
 se o workflow da geração está ligado, como terminou a última execução agendada, o que conferir, em ordem, e o dia em que o GitHub
 desliga os agendamentos (60 dias sem commit no repositório, o que para também o vigia; o commit semanal recomeça a conta). Lembra

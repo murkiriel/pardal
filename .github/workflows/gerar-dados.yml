@@ -318,7 +318,8 @@ jobs:
   notify:
     # Aviso de falha: geração agendada que falhou, ou que passou com fonte parada (cópia de 3 dias ou mais),
     # abre a issue "Geração falhando" (ou comenta nela); a primeira que passar sem fonte parada comenta e
-    # fecha (scripts/routine.py notify). Disparo à mão não mexe na issue.
+    # fecha (scripts/routine.py notify). Disparo à mão não mexe na issue. Numa agendada, job cancelado conta
+    # como falha: é como termina o que passa do timeout-minutes.
     needs: [interval, generate]
     if: always() && github.event_name == 'schedule' && github.repository == 'murkiriel/pardal'
     runs-on: ubuntu-latest
@@ -341,12 +342,12 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           echo "interval=$INTERVAL generate=$GENERATE stale=${STALE:-[]}"
-          if [ "$INTERVAL" = "failure" ] || [ "$GENERATE" = "failure" ]; then
+          if [[ "$INTERVAL $GENERATE" =~ failure|cancelled ]]; then
             python3 gerador/scripts/routine.py notify --repo "$GITHUB_REPOSITORY" --failed --run-url "$RUN_URL" \
               --stale "${STALE:-[]}"
           elif [ "$GENERATE" = "success" ]; then
             python3 gerador/scripts/routine.py notify --repo "$GITHUB_REPOSITORY" --run-url "$RUN_URL" \
               --stale "${STALE:-[]}"
           else
-            echo "nada a fazer (não gerou: já havia geração hoje, ou foi cancelada)"
+            echo "nada a fazer (não gerou: já havia geração hoje)"
           fi

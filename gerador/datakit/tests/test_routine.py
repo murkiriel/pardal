@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 from datetime import datetime, timezone
 
@@ -235,6 +236,56 @@ class NotifyStale(unittest.TestCase):
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL, "--stale", "isto não é json"])
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL])
         self.assertEqual([kw["stale"] for _, kw in calls], [self.PARADA, [], []])
+
+
+class NotifyStep(unittest.TestCase):
+    """O passo do job notify do gerar-dados.yml, rodado de verdade no bash, com um python3 que só anota a chamada."""
+    WORKFLOW = os.path.join(os.path.dirname(_PATH), "..", "..", ".github", "workflows", "gerar-dados.yml")
+
+    def _script(self):
+        with open(self.WORKFLOW, encoding="utf-8") as f:
+            step = f.read().split("- name: Abre, comenta ou fecha a issue\n", 1)[1]
+        lines = step.split("        run: |\n", 1)[1].split("\n")
+        body = []
+        for line in lines:
+            if line.strip() and not line.startswith(" " * 10):
+                break
+            body.append(line[10:])
+        return "\n".join(body)
+
+    def _call(self, interval, generate):
+        """Os argumentos passados ao routine.py, ou "" se o passo não o chamou."""
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "chamada")
+            fake = os.path.join(folder, "python3")
+            with open(fake, "w", encoding="utf-8") as f:
+                f.write(f'#!/bin/sh\necho "$@" >> "{log}"\n')
+            os.chmod(fake, 0o755)
+            env = {"PATH": folder + os.pathsep + os.environ["PATH"], "INTERVAL": interval, "GENERATE": generate,
+                   "STALE": "", "GITHUB_REPOSITORY": "x/y", "RUN_URL": "u"}
+            subprocess.run(["bash", "-e", "-c", self._script()], env=env, check=True, capture_output=True)
+            if not os.path.exists(log):
+                return ""
+            with open(log, encoding="utf-8") as f:
+                return f.read()
+
+    def test_failed_or_out_of_time_opens_the_issue(self):
+        # o job que passa do timeout-minutes termina como cancelled
+        for interval, generate in (("success", "failure"), ("failure", "skipped"), ("success", "cancelled"),
+                                   ("cancelled", "skipped")):
+            with self.subTest(interval=interval, generate=generate):
+                self.assertIn("--failed", self._call(interval, generate))
+
+    def test_passed_closes_and_not_due_does_nothing(self):
+        call = self._call("success", "success")
+        self.assertIn("notify", call)
+        self.assertNotIn("--failed", call)
+        self.assertEqual(self._call("success", "skipped"), "")
+
+    def test_the_job_only_runs_on_the_schedule(self):
+        with open(self.WORKFLOW, encoding="utf-8") as f:
+            job = f.read().split("\n  notify:\n", 1)[1]
+        self.assertIn("if: always() && github.event_name == 'schedule' && ", job)
 
 
 class Watch(unittest.TestCase):

@@ -26,7 +26,7 @@ release: a fonte parada precisa de um aviso que apareça todo dia.
 
 `watch`: issue fixa WATCH_TITLE, no workflow vigia.yml, separado. O `notify` roda dentro da geração e só fala quando ela roda:
 com o workflow desligado (o GitHub faz isso sozinho no repositório público que fica IDLE_DAYS dias sem commit), com erro no
-arquivo dele, sem disparar ou cancelado no meio, nada falha e ninguém é avisado. O vigia olha só o resultado, a data da última
+arquivo dele ou sem disparar, nada falha e ninguém é avisado. O vigia olha só o resultado, a data da última
 release de dados: com STOPPED_DAYS dias sem release nova abre a issue, com o que conferir, em ordem; lembra uma vez por semana
 e fecha quando sai release nova.
 
@@ -239,8 +239,8 @@ def watch(repo: str, run_url: str, now: datetime, gh: Gh = real_gh) -> str:
     text += "\n\nO que dá para ver daqui (horários de Brasília):\n" + "\n".join(f"- {s}" for s in _diagnosis(repo, gh))
     text += ("\n\nO que conferir, em ordem:\n"
              "1. Se o workflow está desligado, ligue: Actions → Gerar dados → \"Enable workflow\".\n"
-             f"2. Veja a última execução. A que falhou também está na issue \"{ISSUE_TITLE}\", e o registro diz a causa. A que foi "
-             "cancelada, parou no meio ou nem começou não avisa em outro lugar.\n"
+             f"2. Veja a última execução. A que falhou, foi cancelada ou passou do tempo também está na issue \"{ISSUE_TITLE}\", e "
+             "o registro diz a causa. A que nem começou não avisa em outro lugar.\n"
              "3. Rode à mão: Actions → Gerar dados → \"Run workflow\", com \"publish\" marcado. Sai a release e o commit dos dados."
              "\n\n") + _switch_off(repo, now, gh)
     if issue is not None:
