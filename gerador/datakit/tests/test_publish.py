@@ -50,6 +50,43 @@ class Drops(unittest.TestCase):
         new = _cat(SP={"cameras": 2000, "limits": 459962, "structs": 20092})
         self.assertEqual(pub.drops(self.OLD, new), ["GO: sumiu do catálogo", "SP: radares 4772 -> 2000 (-58%)"])
 
+    # contagens de dezembro de 2026
+    KINDS = {"limit_lines": 160189, "bumps": 35631, "hazards": 3052, "tolls": 285, "portable_radar": 91,
+             "enforcement_cameras": 1310, "potholes": 730, "moto_accidents": 46}
+
+    @staticmethod
+    def _state(counts, files=None):
+        entry = {"counts": counts, **{key: {"count": counts.get(key)} for key in (counts if files is None else files)}}
+        return {"ufs": {"SP": entry}}
+
+    def test_every_kind_of_data_is_compared(self):
+        old = self._state(self.KINDS)
+        for key, n in self.KINDS.items():
+            with self.subTest(key):
+                new = self._state({**self.KINDS, key: n // 10})
+                self.assertEqual(len(pub.drops(old, new)), 1, pub.drops(old, new))
+
+    def test_a_file_that_leaves_the_catalog_counts_as_zero(self):
+        old = self._state(self.KINDS)
+        for key in self.KINDS:
+            with self.subTest(key):
+                # a contagem continua no manifesto, o arquivo não
+                new = self._state(self.KINDS, files=[k for k in self.KINDS if k != key])
+                self.assertEqual(len(pub.drops(old, new)), 1, pub.drops(old, new))
+        self.assertEqual(len(pub.drops(old, self._state({}))), len(self.KINDS))
+
+    def test_the_changes_already_published_still_pass(self):
+        # BA, novembro de 2026: levantamento novo do DNIT; AP: poucos trechos; um pedágio a menos
+        for key, before, after in (("potholes", 341, 213), ("potholes", 19, 4), ("tolls", 62, 61),
+                                   ("moto_accidents", 4, 2), ("hazards", 11, 10)):
+            with self.subTest(key=key, before=before):
+                self.assertEqual(pub.drops(self._state({key: before}), self._state({key: after})), [])
+
+    def test_small_files_have_a_smaller_floor(self):
+        self.assertEqual(pub.drops(self._state({"bumps": 208}), self._state({"bumps": 180})),
+                         ["SP: lombadas 208 -> 180 (-13%)"])
+        self.assertEqual(pub.drops(self._state({"tolls": 7}), self._state({})), ["SP: pedágios 7 -> 0 (-100%)"])
+
     def test_first_publication_has_nothing_to_compare(self):
         self.assertEqual(pub.drops({}, self.OLD), [])
 

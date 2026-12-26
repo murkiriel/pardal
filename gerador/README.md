@@ -140,8 +140,18 @@ O `publish.py` não monta os arquivos se:
 - algum arquivo a publicar passa de 95 MB (o GitHub recusa acima de 100 MB; o build já registra
   isso como falha), inclusive o banco SQLite compactado de cada estado, que vai só na release,
 - alguma fonte falhou no build (`--accept-failures` para montar assim mesmo), ou
-- algum estado perdeu mais de 5% (e pelo menos 50 itens) de radares, limites ou estruturas em
-  relação ao `catalogo.json` já publicado, ou ficou sem o banco SQLite que tinha (`--accept-drop`).
+- alguma contagem de algum estado caiu demais em relação ao `catalogo.json` já publicado, ou o estado ficou sem o
+  banco SQLite que tinha (`--accept-drop`). Só barra a queda que passa da porcentagem **e** do mínimo de itens; arquivo
+  que sai do catálogo conta como zero:
+
+| Contagem | Queda máxima | Mínimo de itens perdidos |
+|---|---|---|
+| radares, limites, limites estimados, estruturas, limites por trecho | 5% | 50 |
+| lombadas, pontos de atenção, câmeras de fiscalização | 10% | 20 |
+| pedágios | 10% | 5 |
+| trechos de radar portátil | 20% | 20 |
+| trechos com buracos (levantamento mensal do DNIT) | 60% | 50 |
+| trechos com acidentes de moto (ano da PRF) | 50% | 20 |
 
 O banco SQLite de cada estado não precisa de trava própria de contagem: o build confere que ele tem, por tipo, o mesmo
 número de registros dos CSVs da geração (e o `integrity_check`); se não tiver, o estado sai sem o banco e a falha
@@ -166,7 +176,7 @@ completo; o que ela publica depende do modo (`scripts/routine.py mode`):
 
 À mão (Actions → Gerar dados → Run workflow), com "publish" marcado o modo é sempre commit, em
 qualquer dia; "accept_failures" e "accept_drop" passam as opções de mesmo nome ao `publish.py`. As
-travas valem em todos os modos: fonte que falhou sem cópia guardada, estado que perdeu mais de 5% ou
+travas valem em todos os modos: fonte que falhou sem cópia guardada, estado que perdeu dados demais (a tabela acima) ou
 arquivo acima de 95 MB mesmo compactado fazem o job falhar sem publicar nada. Dia sem dado novo (os
 mesmos sha256) não vira commit nem release. O log do build, a auditoria das junções e o catálogo ficam
 nos artefatos da execução por 30 dias.

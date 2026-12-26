@@ -48,7 +48,7 @@ name: Gerar dados
 # inteiro, só os radares do Brasil, o catálogo e os sha256 (scripts/release.py).
 #
 # O publish.py não monta nada se alguma fonte falhou sem cópia nem edição publicada, se algum estado
-# perdeu mais de 5% dos dados em relação ao publicado ou se algum arquivo passa de 95 MB mesmo
+# perdeu dados demais em relação ao publicado (publish.py, _COUNT_FIELDS) ou se algum arquivo passa de 95 MB mesmo
 # compactado: nesses
 # casos o job falha e o GitHub avisa por e-mail; nada é publicado. À mão, "accept_failures" e
 # "accept_drop" publicam assim mesmo (ex.: uma fonte que nunca foi lida e está fora do ar).
@@ -75,7 +75,7 @@ on:
         type: boolean
         default: false
       accept_drop:
-        description: "Publicar mesmo se algum estado perdeu mais de 5% dos dados."
+        description: "Publicar mesmo se algum estado perdeu dados demais em relação ao publicado."
         type: boolean
         default: false
 

@@ -511,7 +511,7 @@ class PackAndCatalog(unittest.TestCase):
         self.assertNotIn("limit_lines", cat["ufs"]["AC"])
         self.assertEqual(json.loads(json.dumps(cat))["schema"], 2, "o catálogo só ganha uma chave")
 
-    def test_the_file_goes_only_to_the_release_and_counts_have_no_drop_guard_yet(self):
+    def test_the_file_goes_only_to_the_release_and_its_count_is_guarded(self):
         import importlib.util
         from datakit import build_brazil
         path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "publish.py")
@@ -523,7 +523,7 @@ class PackAndCatalog(unittest.TestCase):
         self.assertIsNone(build_brazil.PUBLISHED_NAME.match("limites_trechos.csv"))
         self.assertIsNone(publish._PUBLISHED_NAME.match("limites_trechos.csv"))
         self.assertTrue(publish._RELEASE_ONLY_NAME.match("limites_trechos.csv"))
-        self.assertNotIn("limit_lines", [k for k, _ in publish._COUNT_FIELDS])
+        self.assertIn("limit_lines", [k for k, *_ in publish._COUNT_FIELDS])
 
 
 if __name__ == "__main__":

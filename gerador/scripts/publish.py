@@ -53,18 +53,31 @@ OLD_CATALOG = "catalog.json"
 # Uma fonte que falha no build é pulada e o build termina bem; sem estas checagens, um portal fora
 # do ar publicaria um estado com menos dados sem ninguém notar. Duas travas: a lista `falhas`
 # que o build grava no catálogo (datakit/failures.py) e a comparação com o catalogo.json já
-# publicado — queda de mais de MAX_DROP e de pelo menos MIN_DROP itens (radares, limites,
-# estimados ou estruturas). A CET-SP fora do ar tirou 9% dos limites de SP; o OSM de um mês
-# para o outro varia bem menos que isso.
+# publicado (drops() e _COUNT_FIELDS).
 # O build grava esta marca em data/dist ao começar e apaga ao terminar (datakit/build.py,
 # IN_PROGRESS_MARKER): se ela está lá, o build ainda roda ou caiu no meio.
 IN_PROGRESS_MARKER = "BUILD_EM_ANDAMENTO"
 # O GitHub recusa arquivo acima de 100 MB (o build já registra como falha; aqui é a última trava).
 MAX_FILE_BYTES = 95_000_000
-MAX_DROP = 0.05
-MIN_DROP = 50
-_COUNT_FIELDS = (("cameras", "radares"), ("limits", "limites"), ("limits_estimated", "limites estimados"),
-                 ("structs", "estruturas"))
+# (chave em counts, que é também a do arquivo do estado no catálogo; nome; queda máxima; mínimo de itens perdidos).
+# Só barra a queda que passa das duas. A CET-SP fora do ar tirou 9% dos limites de SP; o OSM de um mês para o outro
+# varia bem menos que isso. Arquivo pequeno tem mínimo menor, ou nunca seria barrado. Medido nas 16 edições publicadas
+# até 2026-12-20: nas chaves de lombadas em diante, nenhuma troca passada passa destes limites. Os buracos (levantamento
+# mensal do DNIT) já caíram 38% e 128 itens num estado, e os trechos de acidentes com moto mudam com o ano da PRF.
+_COUNT_FIELDS = (
+    ("cameras", "radares", 0.05, 50),
+    ("limits", "limites", 0.05, 50),
+    ("limits_estimated", "limites estimados", 0.05, 50),
+    ("structs", "estruturas", 0.05, 50),
+    ("limit_lines", "limites por trecho", 0.05, 50),
+    ("bumps", "lombadas", 0.10, 20),
+    ("hazards", "pontos de atenção", 0.10, 20),
+    ("tolls", "pedágios", 0.10, 5),
+    ("portable_radar", "trechos de radar portátil", 0.20, 20),
+    ("enforcement_cameras", "câmeras de fiscalização", 0.10, 20),
+    ("potholes", "trechos com buracos", 0.60, 50),
+    ("moto_accidents", "trechos com acidentes de moto", 0.50, 20),
+)
 
 
 def published_files(dist: str) -> List[str]:
@@ -93,9 +106,9 @@ def _sha(path: str) -> str:
     return h.hexdigest()
 
 
-def drops(published: dict, new: dict, max_drop: float = MAX_DROP) -> List[str]:
-    """Cada estado (e o Brasil) do catálogo publicado que sumiu do novo ou caiu mais que
-    max_queda em alguma contagem. Vazio = pode publicar."""
+def drops(published: dict, new: dict) -> List[str]:
+    """Cada estado (e o Brasil) do catálogo publicado que sumiu do novo ou caiu demais em alguma contagem
+    (_COUNT_FIELDS). Arquivo que sai do catálogo conta como zero. Vazio = pode publicar."""
     out = []
     new_ufs = new.get("ufs") or {}
     for uf, old in sorted((published.get("ufs") or {}).items()):
@@ -103,10 +116,12 @@ def drops(published: dict, new: dict, max_drop: float = MAX_DROP) -> List[str]:
         if current is None:
             out.append(f"{uf}: sumiu do catálogo")
             continue
-        for key, label in _COUNT_FIELDS:
+        for key, label, max_drop, min_lost in _COUNT_FIELDS:
             a = (old.get("counts") or {}).get(key) or 0
             b = (current.get("counts") or {}).get(key) or 0
-            if a and b < a * (1 - max_drop) and a - b >= MIN_DROP:
+            if old.get(key) and not current.get(key):
+                b = 0
+            if a and b < a * (1 - max_drop) and a - b >= min_lost:
                 out.append(f"{uf}: {label} {a} -> {b} ({(b - a) / a:+.0%})")
         # o banco SQLite (release_asset) tem as mesmas contagens dos CSVs (conferidas no build); sumir é queda
         if old.get("sqlite") and not current.get("sqlite"):
@@ -181,7 +196,7 @@ def main(argv=None) -> int:
     ap.add_argument("--commit", action="store_true", help="faz commit no repositório")
     ap.add_argument("--push", action="store_true", help="publica (exige --commit)")
     ap.add_argument("--accept-drop", action="store_true",
-                    help=f"monta mesmo se alguma contagem cair mais de {MAX_DROP * 100:.0f}%% em relação ao publicado")
+                    help="monta mesmo se alguma contagem cair demais em relação ao publicado (_COUNT_FIELDS)")
     ap.add_argument("--accept-failures", action="store_true",
                     help="monta mesmo se alguma fonte falhou no build (campo failures do catálogo)")
     args = ap.parse_args(argv)
