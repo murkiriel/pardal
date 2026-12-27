@@ -144,7 +144,6 @@
 <wpt lat="-27.603348" lon="-50.725100"><name>Radar de trecho 60 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-27.600230" lon="-48.576350"><name>Radar 100 km/h</name><desc>Fonte: DNIT+OSM · sentido 53° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.598955" lon="-48.696062"><name>Radar 100 km/h</name><desc>Fonte: ANTT</desc><type>FIXED</type></wpt>
-<wpt lat="-27.597955" lon="-48.620502"><name>Radar 100 km/h</name><desc>Fonte: ANTT+OSM · sentido 39° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.597264" lon="-48.600778"><name>Radar 100 km/h</name><desc>Fonte: DNIT+OSM · sentido 168° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.597037" lon="-48.600822"><name>Radar 100 km/h</name><desc>Fonte: DNIT+OSM · sentido 348° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.589731" lon="-48.695053"><name>Radar 100 km/h</name><desc>Fonte: ANTT</desc><type>FIXED</type></wpt>
@@ -225,9 +224,10 @@
 <wpt lat="-27.341897" lon="-48.628597"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-27.340886" lon="-48.627872"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 34° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.328518" lon="-48.626730"><name>Radar 100 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-27.302994" lon="-50.079786"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
+<wpt lat="-27.303314" lon="-50.079038"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-27.302813" lon="-50.079913"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-27.301879" lon="-50.081697"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
+<wpt lat="-27.295049" lon="-50.077097"><name>Radar de trecho 60 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-27.273681" lon="-51.442508"><name>Radar</name><desc>Fonte: DNIT · sentido 141° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.267333" lon="-50.441500"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 351° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.266250" lon="-50.441917"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 169° (sul)</desc><type>FIXED</type></wpt>
@@ -238,7 +238,9 @@
 <wpt lat="-27.259761" lon="-50.447725"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 324° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.259667" lon="-50.448000"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 144° (sudeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-27.258626" lon="-49.926692"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-27.257440" lon="-49.932580"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-27.257161" lon="-49.933703"><name>Radar 50 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
+<wpt lat="-27.254531" lon="-50.040590"><name>Radar de trecho 50 km/h</name><desc>Fonte: DNIT+OSM · sentido 44° (nordeste)</desc><type>SECTION</type></wpt>
 <wpt lat="-27.243715" lon="-51.447838"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-27.243281" lon="-51.447911"><name>Radar 50 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-27.219720" lon="-51.461747"><name>Radar de trecho 60 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
@@ -990,119 +992,140 @@
 <wpt lat="-26.392859" lon="-50.153998"><name>Radar de trecho 60 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-26.390350" lon="-48.839967"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 349° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-26.389754" lon="-48.840029"><name>Radar 80 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.381544" lon="-48.845048"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.383719" lon="-48.821909"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.381245" lon="-48.844607"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.380200" lon="-48.851600"><name>Radar 80 km/h</name><desc>Fonte: ANTT · sentido 184° (sul)</desc><type>FIXED</type></wpt>
-<wpt lat="-26.379594" lon="-48.825123"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.380019" lon="-48.824487"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.379957" lon="-48.824397"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.378820" lon="-48.721442"><name>Radar 50 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-26.378598" lon="-49.315586"><name>Radar 60 km/h</name><desc>Fonte: DNIT+OSM · sentido 345° (norte)</desc><type>FIXED</type></wpt>
-<wpt lat="-26.376239" lon="-48.840742"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.370146" lon="-48.832181"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.360784" lon="-48.831726"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.375882" lon="-48.840218"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.370406" lon="-48.832243"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.360163" lon="-48.842886"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.354152" lon="-48.831560"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.351136" lon="-48.831308"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.346018" lon="-48.788787"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.345204" lon="-48.792514"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.342631" lon="-48.794891"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.342266" lon="-48.795727"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.340218" lon="-48.823754"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.340210" lon="-48.816425"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.360161" lon="-48.831786"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.355320" lon="-48.838859"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.354144" lon="-48.831429"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.351321" lon="-48.831428"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.345955" lon="-48.788842"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.345264" lon="-48.792620"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.342580" lon="-48.794976"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.340541" lon="-48.816834"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.340232" lon="-48.823663"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.338282" lon="-48.805268"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.337084" lon="-48.900560"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.336009" lon="-48.847593"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.335693" lon="-48.816947"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.334063" lon="-48.834969"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.335971" lon="-48.847499"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.335754" lon="-48.816808"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.335135" lon="-48.816859"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.333644" lon="-48.834844"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.333429" lon="-48.652734"><name>Radar 80 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-26.333306" lon="-48.835892"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.333239" lon="-48.816606"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.331411" lon="-48.841954"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.331409" lon="-48.832425"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.331332" lon="-48.828381"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.330925" lon="-48.832808"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.328911" lon="-48.865204"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.327670" lon="-48.845601"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.325940" lon="-48.836201"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.324236" lon="-48.837167"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.327641" lon="-48.845727"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.325891" lon="-48.836040"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.324082" lon="-48.837539"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.324055" lon="-48.822134"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-26.323788" lon="-48.842412"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.322939" lon="-48.808905"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.322731" lon="-48.831176"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.322826" lon="-48.831211"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.322762" lon="-48.808989"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.322325" lon="-48.822779"><name>Radar de trecho 40 km/h</name><desc>Fonte: OSM</desc><type>SECTION</type></wpt>
 <wpt lat="-26.320553" lon="-48.854186"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.319790" lon="-48.831311"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.318273" lon="-48.824494"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.319716" lon="-48.831265"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.319459" lon="-48.819759"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.317648" lon="-48.857730"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.317216" lon="-48.872804"><name>Radar 100 km/h</name><desc>Fonte: ANTT · sentido 326° (noroeste)</desc><type>FIXED</type></wpt>
-<wpt lat="-26.316853" lon="-48.858830"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.316347" lon="-48.844887"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.316198" lon="-48.842408"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.316083" lon="-48.840812"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.316528" lon="-48.842639"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.316209" lon="-48.845211"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.316009" lon="-53.549007"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.315915" lon="-48.837354"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.315968" lon="-48.837521"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.315878" lon="-48.840654"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.315402" lon="-48.873726"><name>Radar 10 km/h</name><desc>Fonte: ANTT+OSM · sentido 178° (sul)</desc><type>FIXED</type></wpt>
-<wpt lat="-26.314679" lon="-48.861179"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.314464" lon="-48.837802"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.310779" lon="-48.833325"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.310774" lon="-48.851595"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.310498" lon="-48.863179"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.309382" lon="-48.842850"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.307299" lon="-48.845500"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.307133" lon="-48.855115"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.305385" lon="-48.829002"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.304776" lon="-48.824839"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.314687" lon="-48.861424"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.314435" lon="-48.837806"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.312973" lon="-48.853986"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.310837" lon="-48.832881"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.310822" lon="-48.851399"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.310145" lon="-48.863153"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.310077" lon="-48.863263"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.309235" lon="-48.842992"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.307423" lon="-48.845967"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.307075" lon="-48.855018"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.305145" lon="-48.828593"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.304662" lon="-48.824997"><name>Radar</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.304180" lon="-48.640670"><name>Radar 80 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
-<wpt lat="-26.303094" lon="-48.840253"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.302846" lon="-48.853641"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.302563" lon="-48.850783"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.300303" lon="-48.823752"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.302984" lon="-48.840145"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.302855" lon="-48.853521"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.302816" lon="-48.853588"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.302520" lon="-48.850889"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.301653" lon="-48.848010"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.300416" lon="-48.823529"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.300069" lon="-48.842208"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.299678" lon="-48.842482"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.298914" lon="-48.820214"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.295198" lon="-48.845414"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.294846" lon="-48.850357"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.294611" lon="-48.848096"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.294238" lon="-48.858431"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.292384" lon="-48.902061"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.289212" lon="-48.864261"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.287978" lon="-48.780643"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.287488" lon="-48.902254"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.286664" lon="-48.849750"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.286577" lon="-48.908496"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.286516" lon="-48.810822"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.285797" lon="-48.869437"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.284407" lon="-48.854692"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.284399" lon="-48.855155"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.284121" lon="-48.849795"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.296292" lon="-48.864744"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.295582" lon="-48.842756"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.295163" lon="-48.847960"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.295021" lon="-48.845521"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.294735" lon="-48.849969"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.294494" lon="-48.816048"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.294493" lon="-48.817364"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.294385" lon="-48.850252"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.294152" lon="-48.858687"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.293115" lon="-48.858079"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.292296" lon="-48.900354"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.291838" lon="-48.915929"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.289040" lon="-48.864387"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.288998" lon="-48.864270"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.287852" lon="-48.781096"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.287435" lon="-48.902075"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.286818" lon="-48.908545"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.286687" lon="-48.810687"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.286647" lon="-48.849789"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.285584" lon="-48.869807"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.284438" lon="-48.849060"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.284399" lon="-48.854823"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.283709" lon="-48.804206"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.282068" lon="-48.835155"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.281248" lon="-48.864396"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.279212" lon="-48.846114"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.276564" lon="-48.832218"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.275432" lon="-48.811288"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.275125" lon="-48.833182"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.274803" lon="-48.853935"><name>Radar 40 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.274710" lon="-48.853684"><name>Radar 40 km/h</name><desc>Fonte: INMETRO+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.274583" lon="-48.850258"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.274560" lon="-48.885557"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.282064" lon="-48.835067"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.281209" lon="-48.863858"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.279164" lon="-48.847369"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.279097" lon="-48.846329"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.276796" lon="-48.832426"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.275464" lon="-48.811437"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.274956" lon="-48.833328"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.274876" lon="-48.850120"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.274697" lon="-48.853679"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO+OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-26.274017" lon="-48.886185"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.273689" lon="-48.848750"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.273456" lon="-48.642882"><name>Radar 50 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
-<wpt lat="-26.272968" lon="-48.811640"><name>Radar 40 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.272993" lon="-48.811507"><name>Radar 40 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.270477" lon="-48.817685"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.269084" lon="-48.845339"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.268643" lon="-48.855969"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.266241" lon="-48.812843"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.266180" lon="-48.851012"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.264217" lon="-48.819465"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.263997" lon="-48.868060"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.263472" lon="-48.866203"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.269017" lon="-48.845324"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.268751" lon="-48.855751"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.268681" lon="-48.856236"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.266405" lon="-48.812862"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.266170" lon="-48.813219"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.266088" lon="-48.850885"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.264151" lon="-48.819412"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.263893" lon="-48.868046"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.263373" lon="-48.866173"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.259215" lon="-49.600718"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-26.255233" lon="-50.544394"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-26.249161" lon="-53.342320"><name>Radar 60 km/h</name><desc>Fonte: DNIT+OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.242058" lon="-48.833643"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.241684" lon="-48.819291"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.241931" lon="-48.833760"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.241777" lon="-48.819363"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.241770" lon="-48.819467"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.241458" lon="-49.510135"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-26.241302" lon="-49.510153"><name>Radar 40 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
+<wpt lat="-26.239051" lon="-48.828692"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.237013" lon="-49.488022"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-26.236882" lon="-49.487681"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
-<wpt lat="-26.234413" lon="-48.815059"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.234228" lon="-48.622878"><name>Radar 60 km/h</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
-<wpt lat="-26.233408" lon="-48.811781"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.228399" lon="-48.900097"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
-<wpt lat="-26.224831" lon="-48.820188"><name>Radar 60 km/h</name><desc>Fonte: INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.233895" lon="-48.814457"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.233166" lon="-48.811961"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.228616" lon="-48.899906"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
+<wpt lat="-26.225131" lon="-48.819905"><name>Radar 60 km/h</name><desc>Fonte: JOINVILLE+INMETRO</desc><type>FIXED</type></wpt>
 <wpt lat="-26.206175" lon="-50.441427"><name>Radar 60 km/h</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-26.180694" lon="-49.872250"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 40° (nordeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-26.179194" lon="-49.870278"><name>Radar 60 km/h</name><desc>Fonte: ANTT · sentido 246° (sudoeste)</desc><type>FIXED</type></wpt>

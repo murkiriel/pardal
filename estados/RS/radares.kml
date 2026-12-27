@@ -543,7 +543,6 @@
 <Placemark><name>Radar</name><description>Fonte: OSM</description><Point><coordinates>-51.547877,-28.887425,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DNIT</description><Point><coordinates>-51.133580,-28.843260,0</coordinates></Point></Placemark>
 <Placemark><name>Radar</name><description>Fonte: DNIT</description><Point><coordinates>-51.590470,-28.819880,0</coordinates></Point></Placemark>
-<Placemark><name>Radar 60 km/h</name><description>Fonte: ANTT+OSM · sentido 315° (noroeste)</description><Point><coordinates>-52.507508,-28.803798,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT+OSM · sentido 10° (norte)</description><Point><coordinates>-51.095682,-28.797739,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT · sentido 160° (sul)</description><Point><coordinates>-51.095679,-28.794281,0</coordinates></Point></Placemark>
 <Placemark><name>Radar 50 km/h</name><description>Fonte: DNIT+OSM · sentido 136° (sudeste)</description><Point><coordinates>-51.095751,-28.788188,0</coordinates></Point></Placemark>

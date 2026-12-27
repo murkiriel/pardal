@@ -603,7 +603,6 @@
 <wpt lat="-28.887425" lon="-51.547877"><name>Radar</name><desc>Fonte: OSM</desc><type>FIXED</type></wpt>
 <wpt lat="-28.843260" lon="-51.133580"><name>Radar</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
 <wpt lat="-28.819880" lon="-51.590470"><name>Radar</name><desc>Fonte: DNIT</desc><type>FIXED</type></wpt>
-<wpt lat="-28.803798" lon="-52.507508"><name>Radar 60 km/h</name><desc>Fonte: ANTT+OSM · sentido 315° (noroeste)</desc><type>FIXED</type></wpt>
 <wpt lat="-28.797739" lon="-51.095682"><name>Radar 50 km/h</name><desc>Fonte: DNIT+OSM · sentido 10° (norte)</desc><type>FIXED</type></wpt>
 <wpt lat="-28.794281" lon="-51.095679"><name>Radar 50 km/h</name><desc>Fonte: DNIT · sentido 160° (sul)</desc><type>FIXED</type></wpt>
 <wpt lat="-28.788188" lon="-51.095751"><name>Radar 50 km/h</name><desc>Fonte: DNIT+OSM · sentido 136° (sudeste)</desc><type>FIXED</type></wpt>
