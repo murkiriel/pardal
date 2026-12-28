@@ -13,11 +13,12 @@ preenchido se faltava). Só vira radar novo onde não há nenhum por perto.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from datakit import failures
-from datakit.common.address import after_street, crossing_types, parse_crossing, parse_number, street_type
+from datakit.common.address import crossing_types, parse_crossing, parse_door
 from datakit.common.model import Camera, CameraKind, join_sources, source_parts
 from datakit.common.spatial import Grid
 from datakit.inmetro_status import eligible
@@ -33,6 +34,10 @@ JOIN_M = 100.0
 SAME_PLACE_M = 30.0
 # Os medidores de Brasília vêm no arquivo de Goiás; o cadastro de endereços deles fica na pasta do DF.
 _CNEFE_UF = {("GO", "BRASILIA"): "DF"}
+# Na cidade do Rio valem só os endereços que já eram lidos até 28/12/2026 (o número depois de "Nº" ou de vírgula, e "PROX" sem
+# acento): pôr mais radares dela pelo cadastro do IBGE espera uma decisão (FONTES.md, "O leitor de endereços"). Para ligar,
+# apague esta linha e o uso.
+_AS_BEFORE = {("RJ", "RIODEJANEIRO"): re.compile(r"^(?!.*PRÓX).*(?:,|\bN[º°])\s*\d", re.I)}
 
 
 def places(meters: Iterable[Meter]) -> Dict[str, Dict[str, Optional[int]]]:
@@ -52,11 +57,10 @@ def places(meters: Iterable[Meter]) -> Dict[str, Dict[str, Optional[int]]]:
 
 def _resolve(local: str, streets: Dict[str, List[cnefe.Point]]) -> Optional[Tuple[float, float]]:
     """O ponto do local: pelo número de porta; sem ele (ou sem a rua no cadastro), pelo cruzamento."""
-    numbered = parse_number(local)
-    if numbered:
-        street = cnefe.match_street(numbered[0], streets)
-        point = (cnefe.locate_number(streets[street], numbered[1], street_type(local), after_street(local))
-                 if street else None)
+    door = parse_door(local)
+    if door:
+        street = cnefe.match_street(door.street, streets)
+        point = cnefe.locate_number(streets[street], door.number, door.kind, door.about) if street else None
         if point:
             return point
     crossing = parse_crossing(local)
@@ -71,9 +75,9 @@ def _wanted(locals_: Iterable[str]) -> List[str]:
     """Chaves das ruas que os locais citam (as que vale a pena ler do cadastro)."""
     keys: List[str] = []
     for local in locals_:
-        numbered = parse_number(local)
-        if numbered:
-            keys.append(numbered[0])
+        door = parse_door(local)
+        if door:
+            keys.append(door.street)
         keys.extend(parse_crossing(local) or ())
     return keys
 
@@ -88,6 +92,9 @@ def geocode(meters: Iterable[Meter], uf: str, raw_dir: str) -> List[Camera]:
     n_places = n_addressable = 0
     for city, locals_ in sorted(by_city.items()):
         n_places += len(locals_)
+        as_before = _AS_BEFORE.get((uf, cnefe._name_key(city)))
+        if as_before:
+            locals_ = {local: limit for local, limit in locals_.items() if as_before.search(local)}
         wanted = _wanted(locals_)
         if not wanted:
             continue
@@ -104,14 +111,14 @@ def geocode(meters: Iterable[Meter], uf: str, raw_dir: str) -> List[Camera]:
             failures.record(f"CNEFE {city}/{uf}", e)
             continue
         for local, limit in sorted(locals_.items()):
-            numbered = parse_number(local)
-            if not (numbered or parse_crossing(local)):
+            door = parse_door(local)
+            if not (door or parse_crossing(local)):
                 continue
             n_addressable += 1
             point = _resolve(local, streets)
             if point:
                 out.append(Camera(point[0], point[1], CameraKind.FIXED, limit, SOURCE, True,
-                                  streets=(numbered[0],) if numbered else ()))
+                                  streets=(door.street,) if door else ()))
     print(f"[build] Inmetro {uf}, endereços: {n_places} locais, {n_addressable} com rua + número ou "
           f"cruzamento, {len(out)} localizados pelo CNEFE")
     return out

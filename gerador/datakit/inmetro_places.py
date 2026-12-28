@@ -25,9 +25,6 @@ _WAY = re.compile(rf"\b({_WORDS}|NE|NO|SE|SO|N|S|L|O)\s*[-/]\s*({_WORDS}|NE|NO|S
 # "próx. a Rua Sombrio": a segunda rua é a referência que distingue o lugar, como num cruzamento
 _NEAR_STREET = re.compile(r"^(?P<street>[^,]+?)\s*,?\s*\bPROX(?:IMO|\.)?\s+(?:A|DA|AO)?\s*(?P<other>(?:RUA|R\.|AV\.?|AVENIDA)\s.+)$", re.I)
 
-
-# "próx. 1754": o número sem o "nº"
-_NEAR_NUMBER = re.compile(r"^(?P<street>[^,]+?)\s*,?\s*\bPROX(?:IMO|\.)?\s+(?:AO?\s+)?(?P<number>\d{1,2}\.?\d{3}|\d{1,3})$", re.I)
 _FIFTEEN = re.compile(r"\bQUINZE DE NOVEMBRO\b", re.I)
 
 
@@ -68,11 +65,6 @@ def place(text: str) -> Optional[Place]:
     numbered = parse_number(text)
     if numbered:
         return Place(numbered[0], number=numbered[1])
-    bare = _NEAR_NUMBER.match(text)
-    if bare:
-        numbered = parse_number(f"{bare['street']}, {bare['number']}")
-        if numbered:
-            return Place(numbered[0], number=numbered[1])
     near = _NEAR_STREET.match(text)
     crossing = parse_crossing(f"{near['street']} X {near['other']}" if near else text)
     return Place(crossing[0], crossing=crossing[1]) if crossing else None

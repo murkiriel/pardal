@@ -166,20 +166,18 @@ def _geocode(q: str) -> Optional[Tuple[float, float]]:
 
 def _cnefe_geocoder(addrs: List[str], raw_dir: str) -> Callable[[str], Optional[Tuple[float, float]]]:
     """Geocodificador de reserva: "rua + número" pelo CNEFE do município do Rio (sources/cnefe.py)."""
-    from datakit.common.address import after_street, parse_number, street_type
+    from datakit.common.address import parse_door
     from datakit.sources import cnefe
     href = cnefe.file_for(CITY, cnefe.municipality_files("RJ", raw_dir))
     if href is None:
         raise RuntimeError(f"CNEFE sem arquivo para {CITY}")
-    wanted = [n[0] for n in (parse_number(a) for a in addrs) if n]
+    wanted = [door.street for door in map(parse_door, addrs) if door]
     streets = cnefe.read_streets(cnefe.ensure("RJ", href, raw_dir), wanted)
 
     def geocode(addr: str) -> Optional[Tuple[float, float]]:
-        numbered = parse_number(addr)
-        street = cnefe.match_street(numbered[0], streets) if numbered else None
-        if not (numbered and street):
-            return None
-        return cnefe.locate_number(streets[street], numbered[1], street_type(addr), after_street(addr))
+        door = parse_door(addr)
+        street = cnefe.match_street(door.street, streets) if door else None
+        return cnefe.locate_number(streets[street], door.number, door.kind, door.about) if door and street else None
     return geocode
 
 

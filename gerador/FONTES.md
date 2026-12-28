@@ -1393,6 +1393,23 @@ OSM, 9 chegam mais perto e 7 se afastam), e daí o limite. O cruzamento fica ond
 entre as duas ruas, e pô-lo numa delas não o aproxima de radar nenhum (mediana de 33 m antes e depois).
 Custa cerca de 40 segundos a mais na leitura dos cinco extratos.
 
+**O leitor de endereços (2026-12-28).** As expressões que leem o texto não contavam com o acento nem com as outras formas de
+escrever a mesma coisa. Número: "NÚMERO 1315" (só "NUMERO"), "próximo ao nº 2838", "N.º 301", "NR. 1334", "PRÓX. 1944",
+"PX 6557", "DEFRONTE 9515" e "AV. BENTO GONÇALVES 9515". Cruzamento: "CRUZ. R. SANTOS", "CRUZAMENTO C/", "INTERSEÇÃO",
+"ESQ. RUA X", "C/ RUA X", "/ RUA X", e o sentido pelas iniciais no meio ("AV. IPIRANGA L/O X RUA SILVA SÓ"). Dos 8.333
+locais com aferição em dia em 08/11, 4.955 eram lidos e 3.060, localizados; agora, 5.735 e 3.870. Os 810 a mais caem como os
+que já saíam: dos 529 pelo número, 295 a até 100 m de um radar de outra fonte, 36 entre 100 e 300 m e 198 mais longe; dos 281
+cruzamentos, 191, 26 e 64 (dos 831 de antes, 361, 45 e 425). Nos radares do país são cerca de 320 confirmados e 230 novos a
+mais. Ficam de fora, por errarem mais, a distância até uma rua ("a 46 metros da ALAMEDA X": 66, 15 e 15 de 96) e o "próx. da
+rua tal" (27, 7 e 31 de 65). O número depois de uma barra é o da rua escrita depois dela: "RUA ISRAEL, LATERAL DO MERCADO
+SUPERPASSOS / AVENIDA SÃO PEDRO, 1332", em Chapecó, saía no 1332 da Rua Israel, a 2,8 km da esquina das duas.
+
+**A cidade do Rio fica como estava**, com os endereços que já eram lidos: pôr mais radares dela pelo cadastro do IBGE espera
+uma decisão. Para ela: dos 73 locais que o leitor novo localizaria na cidade, 71 ficam a até 50 m e 72 a até 100 m de um radar
+da lista da prefeitura lida em 08/11 (a que ainda tinha os que o geocodificador dela deixou de achar em 01/12) ou do OSM, e o
+outro, a 245 m. Eles poriam um radar em 26 lugares onde a edição de 27/12 não tem nenhum a até 100 m. Para ligar, basta
+apagar `_AS_BEFORE` em `inmetro_addresses.py`.
+
 Custo: o cadastro de 295 municípios soma 1,1 GB e é baixado uma vez (o Censo não muda); com os
 arquivos em `data/raw/cnefe/`, a geocodificação do país leva cerca de 2 minutos.
 

@@ -11,7 +11,7 @@ from unittest import mock
 from datakit import failures, inmetro_addresses
 from datakit.common import Camera, CameraKind, haversine_m
 from datakit.common.address import (
-    after_street, crossing_types, parse_crossing, parse_number, street_key, street_type,
+    after_street, crossing_types, parse_crossing, parse_door, parse_number, street_key, street_type,
 )
 from datakit.sources import _http, cnefe
 from datakit.sources.inmetro import Meter
@@ -62,10 +62,42 @@ class Addresses(unittest.TestCase):
                       "AV. ENG. SANTANA JÚNIOR, 2 METROS APÓS A AV. ANTONIO SALES", "MGC356 km 5,30"):
             self.assertIsNone(parse_number(local), local)
 
+    def test_the_other_ways_the_number_is_written(self):
+        # locais reais do Inmetro que saíam sem ponto: o acento, o "N.º", o "NR" e o número sem "nº" nenhum
+        for local, want in {
+            "AVENIDA BRAZ LEME, NÚMERO 1315": ("BRAZ LEME", 1315),
+            "R. DOUTOR ASSIS RIBEIRO, OPOSTO AO NÚMERO 10170": ("DOUTOR ASSIS RIBEIRO", 10170),
+            "Av. Getulio Vargas próximo ao nº 2838": ("GETULIO VARGAS", 2838),
+            "AV. RAJA GABAGLIA, N.° 2.271": ("RAJA GABAGLIA", 2271),
+            "RUA SÃO TIAGO, OPOSTO AO N.º301": ("SAO TIAGO", 301),
+            "AV. BLUMENAU PROX. AO NR.1334": ("BLUMENAU", 1334),
+            "R. CARLOS EGGERT, PRÓX. 1944 / R. DONA MATILDE": ("CARLOS EGGERT", 1944),
+            "EST MATO ALTO PX3482": ("MATO ALTO", 3482),
+            "AV. BENTO GONÇALVES DEFRONTE 9515": ("BENTO GONCALVES", 9515),
+            "AV. JUCA BATISTA 3156, FAIXA ESQUERDA": ("JUCA BATISTA", 3156),
+            "Av. Padre Cacique - 1800": ("PADRE CACIQUE", 1800),
+            "AV. COM. CAMILLO JULIO, N° 2511": ("COMENDADOR CAMILLO JULIO", 2511),
+        }.items():
+            self.assertEqual(parse_number(local), want, local)
+
     def test_text_without_a_door_number(self):
         for local in ("GO-469, KM 027+244M", "VIA M2 QNM 20 PROX. CONJ. A CEILANDIA NORTE.",
-                      "Av. Laguna, em frente a Congregação Cristã do Brasil, Parque Amazônia"):
+                      "Av. Laguna, em frente a Congregação Cristã do Brasil, Parque Amazônia",
+                      "Rodovia Presidente Castelo Branco - SPA 307/330 - km 002 + 230m", "VIA W5 NORTE SEPN 914 - CRUZ 341",
+                      "R. JOSE TOMASI PX 23 BPM", "AV. DO ESTADO PROX. 25 DE MARCO", "AV. GOV. AGAMENON MAGALHÃES, SEMÁFORO 049",
+                      "RUA SÃO MANOEL S/N"):
             self.assertIsNone(parse_number(local), local)
+
+    def test_the_number_belongs_to_the_street_written_before_it(self):
+        # Chapecó: o 1332 é da São Pedro (a 14 m da esquina com a Israel); o da Israel fica a 2,8 km dali
+        door = parse_door("RUA ISRAEL, LATERAL DO MERCADO SUPERPASSOS / AVENIDA SÃO PEDRO, 1332")
+        self.assertEqual((door.street, door.number, door.kind), ("SAO PEDRO", 1332, "AVENIDA"))
+        # a rua que só serve de referência não fica com ele
+        self.assertEqual(parse_number("AV. CAETÉ - PRÓX. A RUA ROSALINO MASSIROLI, Nº 241"), ("CAETE", 241))
+        # depois de um cruzamento, não se sabe de qual das duas é
+        local = "AV. OSVALDO JÚLIO WERLANG X AV. FERNANDO FERRARI, PRÓX. Nº706"
+        self.assertIsNone(parse_number(local))
+        self.assertEqual(parse_crossing(local), ("OSVALDO JULIO WERLANG", "FERNANDO FERRARI"))
 
     def test_crossing(self):
         self.assertEqual(parse_crossing("AV ALM HENRIQUE SABÓIA X RUA CAROLINA SUCUPIRA"),
@@ -74,6 +106,27 @@ class Addresses(unittest.TestCase):
                          ("CRUZ DAS ARMAS", "MAJOR CABOCLO"))
         self.assertEqual(parse_crossing("Av. Goiás X Av. Brasil Norte - Vila Santana"), ("GOIAS", "BRASIL NORTE"))
         self.assertIsNone(parse_crossing("AV. CABO BRANCO, Nº 2300"))
+
+    def test_the_other_ways_a_crossing_is_written(self):
+        for local, want in {
+            "AV. DEZ DE DEZEMBRO CRUZ. R. FINLANDIA": ("DEZ DE DEZEMBRO", "FINLANDIA"),
+            "Rua Dom Bosco, cruzamento c/ Rua Ademar Vicente Ferreira - St. Centro": ("DOM BOSCO", "ADEMAR VICENTE FERREIRA"),
+            "Av. Afonso Pena cruzamento com Rua Prata": ("AFONSO PENA", "PRATA"),
+            "AV. RUI BARBOSA INTERSEÇÃO R. PEDRO RACHID": ("RUI BARBOSA", "PEDRO RACHID"),
+            "AVENIDA CENTENÁRIO, ESQ. RUA PERNAMBUCO - PRAÇA DA CHAMINÉ": ("CENTENARIO", "PERNAMBUCO"),
+            "AV. TOCANTINS C/ RUA JOÃO PESSOA": ("TOCANTINS", "JOAO PESSOA"),
+            "Av. Pedro Teixeira / Rua Salinas - Dom Pedro I, sentido Leste": ("PEDRO TEIXEIRA", "SALINAS"),
+            # o sentido pelas iniciais e a faixa não são do nome da rua
+            "AV. IPIRANGA L/O X RUA SILVA SÓ - FX. 5 DIREITA - PORTO ALEGRE - RS": ("IPIRANGA", "SILVA SO"),
+            "AV SÃO PAULO X RUA LORENA -SENTIDO BAIRRO CENTRO": ("SAO PAULO", "LORENA"),
+            "AV. BRASIL SENTIDO CENTRO X RUA B": ("BRASIL", "B"),
+            "Av. Octávio Mangabeira x Prox. a Rua Padre Silveira Sales": ("OCTAVIO MANGABEIRA", "PADRE SILVEIRA SALES"),
+            "AV COM FRANCO X R AUGUSTO ZIBARTH": ("COMENDADOR FRANCO", "AUGUSTO ZIBARTH"),
+        }.items():
+            self.assertEqual(parse_crossing(local), want, local)
+        # nem todo "cruz" e nem toda barra são um cruzamento
+        for local in ("RUA OSWALDO CRUZ, 100", "AV. SANTA CRUZ", "AVENIDA BRASIL (CENTRO/RUA B)", "AV. BRASIL C/B"):
+            self.assertIsNone(parse_crossing(local), local)
 
     def test_type_of_the_street_as_written(self):
         self.assertEqual([street_type(t) for t in ("Av. LONDRES", "Rua: Pedro Schmitt Junior", "PCA. INDEPENDENCIA", "CABO BRANCO", "")],
@@ -251,8 +304,18 @@ class Geocode(unittest.TestCase):
             self.assertLess(haversine_m((c.lat, c.lng), (-7.1000, -34.7980)), 15)
 
     def test_number_that_cannot_be_located_falls_back_to_the_crossing(self):
-        cams, _ = self._run([_meter("JOÃO PESSOA", "AV. CABO BRANCO X R. MAJOR CABOCLO, N 900")])
-        self.assertEqual(len(cams), 1)
+        for local in ("AV. CABO BRANCO X R. MAJOR CABOCLO, N 900", "AV. CABO BRANCO, PRÓX. 900 / R. MAJOR CABOCLO"):
+            cams, _ = self._run([_meter("JOÃO PESSOA", local)])
+            self.assertEqual(len(cams), 1, local)
+            self.assertLess(haversine_m((cams[0].lat, cams[0].lng), (-7.1000, -34.7980)), 15)
+
+    def test_the_city_of_rio_keeps_only_the_addresses_already_read(self):
+        meters = [_meter("RIO DE JANEIRO", local, uf="RJ") for local in ("AV. CABO BRANCO PX 150", "AV. CABO BRANCO PX NR. 170",
+                                                                         "AV. CABO BRANCO PROXIMO AO Nº 250")]
+        cams, _ = self._run(meters, uf="RJ", files={"RIODEJANEIRO": "x.zip"})
+        self.assertEqual([round(c.lng, 5) for c in cams], [-34.7975])                 # só o Nº 250
+        elsewhere = [_meter("NITERÓI", m.local, uf="RJ") for m in meters]
+        self.assertEqual(len(self._run(elsewhere, uf="RJ", files={"NITEROI": "x.zip"})[0]), 3)
 
     def test_city_without_a_file_is_a_warning_and_a_failed_download_a_failure(self):
         f0, w0 = len(failures.recorded()), len(failures.warnings())
