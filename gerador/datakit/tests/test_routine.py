@@ -19,6 +19,11 @@ def utc(s):
     return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
 
 
+def issue(number, title, author="app/github-actions", **more):
+    """Uma issue como o gh a devolve: a do robô do Actions (os campos são os das issues de aviso já abertas), ou a de uma pessoa."""
+    return {"number": number, "title": title, "author": {"is_bot": author.startswith("app/"), "login": author}, **more}
+
+
 class FakeGh:
     def __init__(self, answers=None):
         self.calls = []
@@ -102,20 +107,41 @@ class Notify(unittest.TestCase):
         self.assertIn("09/11/2026 03:30", create[create.index("--body") + 1])
 
     def test_next_failure_comments_on_the_open_issue(self):
-        gh = FakeGh({("issue", "list"): json.dumps([{"number": 7, "title": rt.ISSUE_TITLE}])})
+        gh = FakeGh({("issue", "list"): json.dumps([issue(7, rt.ISSUE_TITLE)])})
         self.assertEqual(rt.notify("x/y", True, self.URL, utc("2026-11-10T06:30:00"), gh), "commented")
         self.assertEqual(gh.calls[-1][:3], ["issue", "comment", "7"])
 
     def test_success_closes_it_and_without_issue_does_nothing(self):
-        gh = FakeGh({("issue", "list"): json.dumps([{"number": 7, "title": rt.ISSUE_TITLE}])})
+        gh = FakeGh({("issue", "list"): json.dumps([issue(7, rt.ISSUE_TITLE)])})
         self.assertEqual(rt.notify("x/y", False, self.URL, utc("2026-11-11T06:30:00"), gh), "closed")
         self.assertEqual(gh.calls[-1], ["issue", "close", "7", "--repo", "x/y"])
         self.assertEqual(rt.notify("x/y", False, self.URL, utc("2026-11-11T06:30:00"), FakeGh({("issue", "list"): "[]"})),
                          "nothing")
 
     def test_an_issue_with_a_similar_title_is_not_ours(self):
-        gh = FakeGh({("issue", "list"): json.dumps([{"number": 3, "title": "Geração falhando no fork"}])})
+        gh = FakeGh({("issue", "list"): json.dumps([issue(3, "Geração falhando no fork")])})
         self.assertEqual(rt.notify("x/y", True, self.URL, utc("2026-11-09T06:30:00"), gh), "opened")
+
+    def test_an_issue_with_our_title_from_someone_else_is_not_ours(self):
+        """O repositório é público: qualquer pessoa pode abrir uma issue com este título."""
+        for theirs in (issue(9, rt.ISSUE_TITLE, "visitante"), issue(9, rt.ISSUE_TITLE, "app/dependabot"),
+                       {"number": 9, "title": rt.ISSUE_TITLE, "author": None}):          # a conta apagada vem sem autor
+            gh = FakeGh({("issue", "list"): json.dumps([theirs])})
+            self.assertEqual(rt.notify("x/y", True, self.URL, utc("2026-11-09T06:30:00"), gh), "opened")
+            self.assertEqual(rt.notify("x/y", False, self.URL, utc("2026-11-09T06:30:00"), gh), "nothing")
+            self.assertFalse([c for c in gh.calls if c[:2] in (["issue", "comment"], ["issue", "close"])])
+            gh.answers["issue", "list"] = json.dumps([theirs, issue(7, rt.ISSUE_TITLE)])
+            self.assertEqual(rt.notify("x/y", False, self.URL, utc("2026-11-09T06:30:00"), gh), "closed")
+            self.assertEqual(gh.calls[-1], ["issue", "close", "7", "--repo", "x/y"])
+
+    def test_the_list_asks_only_for_the_issues_of_the_robot(self):
+        """Sem o filtro no GitHub, 30 issues alheias tirariam a do robô da página; e o --app só acha algo junto do --search."""
+        gh = FakeGh({("issue", "list"): "[]"})
+        rt.notify("x/y", False, self.URL, utc("2026-11-09T06:30:00"), gh)
+        call = gh.calls[0]
+        self.assertEqual("github-actions", call[call.index("--app") + 1])
+        self.assertIn(rt.ISSUE_TITLE, call[call.index("--search") + 1])
+        self.assertIn("author", call[call.index("--json") + 1].split(","))
 
 
 def _stale(source, copy_date, days, reason="download falhou (ConnectTimeout)"):
@@ -171,7 +197,7 @@ class NotifyStale(unittest.TestCase):
     PARADA = [_stale("OSM sul", "2026-11-19", 3, "baixar a versão nova falhou (HTTPError)")]
 
     def _open(self):
-        return FakeGh({("issue", "list"): json.dumps([{"number": 7, "title": rt.ISSUE_TITLE}])})
+        return FakeGh({("issue", "list"): json.dumps([issue(7, rt.ISSUE_TITLE)])})
 
     def test_a_source_stopped_for_three_days_opens_the_issue_even_if_the_job_is_green(self):
         gh = FakeGh({("issue", "list"): "[]"})
@@ -292,7 +318,7 @@ class Watch(unittest.TestCase):
     """A publicação parou? O vigia roda fora da geração (vigia.yml) e só olha a data da última release."""
     URL = "https://github.com/x/y/actions/runs/9"
     RUN = "https://github.com/x/y/actions/runs/8"
-    ISSUE = {"number": 12, "title": "Publicação parada", "updatedAt": "2026-12-28T00:10:00Z"}
+    ISSUE = issue(12, "Publicação parada", updatedAt="2026-12-28T00:10:00Z")
     WORKFLOW = "repos/x/y/actions/workflows/gerar-dados.yml"
 
     def _gh(self, issue=None, releases=None, state="active", conclusion="success", **changed):
@@ -352,6 +378,13 @@ class Watch(unittest.TestCase):
         self.assertEqual(gh.calls[-1][:3], ["issue", "comment", "12"])
         self.assertIn("Continua parada. A última release de dados é a dados-2026-12-24", self._body(gh, "comment"))
 
+    def test_someone_else_cannot_silence_it(self):
+        """Uma issue alheia com o título do vigia e um comentário por dia faria toda conferência responder "já avisei"."""
+        gh = self._gh(issue(9, rt.WATCH_TITLE, "visitante", updatedAt="2026-12-27T23:00:00Z"))
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-27T23:41:00"), gh), "opened")
+        self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "nothing")      # e não fecha a alheia
+        self.assertFalse([c for c in gh.calls if c[:2] in (["issue", "comment"], ["issue", "close"])])
+
     def test_a_new_release_closes_it(self):
         gh = self._gh(self.ISSUE)
         self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "closed")
@@ -387,7 +420,7 @@ class Watch(unittest.TestCase):
         self.assertFalse([c for c in gh.calls if c[0] == "issue"])
 
     def test_the_two_issues_do_not_mix(self):
-        both = [{"number": 7, "title": rt.ISSUE_TITLE, "updatedAt": "2026-12-24T14:44:00Z"}, self.ISSUE]
+        both = [issue(7, rt.ISSUE_TITLE, updatedAt="2026-12-24T14:44:00Z"), self.ISSUE]
         gh = self._gh()
         gh.answers["issue", "list"] = json.dumps(both)
         self.assertEqual(rt.watch("x/y", self.URL, utc("2026-12-25T23:41:00"), gh), "closed")

@@ -440,6 +440,7 @@ campo `source_dates` do `catalogo.json`, e a data de cada pacote, no campo `buil
 Se uma geração agendada falhar, a release anterior continua no ar e fica aberta uma
 [issue](https://github.com/Murkiriel/pardal/issues) "Geração falhando" até a próxima passar. Se a geração
 nem rodar, um segundo workflow (`vigia.yml`) abre a issue "Publicação parada" depois de 3 dias sem release nova.
+As duas só contam se foi o robô do Actions que as abriu: uma issue de outra pessoa com o mesmo título não cala o aviso.
 
 **Só a geração corrente é reproduzível.** O código, o Python 3.12, as dependências (todas, transitivas incluídas, com
 versão exata e hash: `gerador/requirements.in` → `gerador/requirements.txt`, instaladas com

@@ -50,6 +50,7 @@ WATCH_TITLE = "Publicação parada"
 REMIND_EVERY = timedelta(days=6, hours=12)   # uma vez por semana; a folga é do disparo diário, que atrasa ou adianta horas
 IDLE_DAYS = 60   # o GitHub desliga os agendamentos de um repositório público com esse tempo sem atividade
 WORKFLOW = "gerar-dados.yml"
+ROBOT = "github-actions"   # o app que abre as issues dos avisos; no `author` do gh, o login dele é "app/github-actions"
 WEEKLY_MARK = "no commit desta versão"   # release.py: a nota das releases que foram para o repositório
 
 Gh = Callable[[Sequence[str]], str]
@@ -115,9 +116,14 @@ def prune(repo: str, now: datetime, gh: Gh = real_gh, keep_days: int = KEEP_DAYS
 
 
 def _open_issue(repo: str, gh: Gh, title: str = ISSUE_TITLE) -> Optional[dict]:
-    found = json.loads(gh(["issue", "list", "--repo", repo, "--state", "open", "--search",
-                           f'in:title "{title}"', "--json", "number,title,updatedAt"]) or "[]")
-    return next((i for i in found if i.get("title") == title), None)
+    """A issue aberta com o título, e só se foi o robô do Actions que a abriu. O repositório é público: a de outra pessoa com o
+    mesmo título receberia os comentários, seria fechada, e calaria o vigia ("já avisei") enquanto alguém a movimentasse. O
+    `--app` filtra no GitHub, senão 30 issues alheias tirariam a do robô da página; ele só funciona junto do `--search` (sem
+    ele o gh devolve uma lista vazia, visto em 28/12/2026 com o gh 2.103.3)."""
+    found = json.loads(gh(["issue", "list", "--repo", repo, "--state", "open", "--app", ROBOT, "--search",
+                           f'in:title "{title}"', "--json", "number,title,updatedAt,author"]) or "[]")
+    return next((i for i in found if i.get("title") == title
+                 and (i.get("author") or {}).get("login") == f"app/{ROBOT}"), None)
 
 
 def stale_sources(catalog: dict, min_days: int = STALE_DAYS) -> List[dict]:
