@@ -352,6 +352,7 @@ jobs:
         with:
           sparse-checkout: gerador/scripts/routine.py
           sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Abre, comenta ou fecha a issue
         env:
           GH_TOKEN: ${{ github.token }}

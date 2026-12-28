@@ -955,6 +955,14 @@ class LeastPrivilege(unittest.TestCase):
         for name in ("testes.yml", "vigia.yml"):
             self.assertNotIn("contents: write", self._workflow(name))
 
+    def test_no_checkout_leaves_the_token_on_the_disk(self):
+        """O actions/checkout grava o token no .git/config, onde o código do job o lê; o dos testes é o de um pull request."""
+        for name in ("gerar-dados.yml", "testes.yml", "vigia.yml"):
+            steps = [s for s in self._workflow(name).split("\n      - ") if "actions/checkout@" in s]
+            self.assertTrue(steps, name)
+            for step in steps:
+                self.assertIn("persist-credentials: false", step, name)
+
     def test_the_build_does_not_see_the_token(self):
         generate = self._workflow("gerar-dados.yml").split("\n  generate:\n", 1)[1].split("\n  notify:\n", 1)[0]
         steps = generate.split("\n    steps:\n", 1)[1].split("\n      - ")
