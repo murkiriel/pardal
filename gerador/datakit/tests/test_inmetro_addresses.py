@@ -10,17 +10,20 @@ from unittest import mock
 
 from datakit import failures, inmetro_addresses
 from datakit.common import Camera, CameraKind, haversine_m
-from datakit.common.address import parse_crossing, parse_number, street_key
+from datakit.common.address import (
+    after_street, crossing_types, parse_crossing, parse_number, street_key, street_type,
+)
 from datakit.sources import cnefe
 from datakit.sources.inmetro import Meter
 
-HEADER = "COD_UNICO_ENDERECO;NOM_TIPO_SEGLOGR;NOM_TITULO_SEGLOGR;NOM_SEGLOGR;NUM_ENDERECO;LATITUDE;LONGITUDE;NV_GEO_COORD"
+HEADER = ("COD_UNICO_ENDERECO;DSC_LOCALIDADE;NOM_TIPO_SEGLOGR;NOM_TITULO_SEGLOGR;NOM_SEGLOGR;NUM_ENDERECO;"
+          "LATITUDE;LONGITUDE;NV_GEO_COORD")
 
 
 def _zip(folder, name, rows):
-    """Um .zip do CNEFE de mentira: rows = (tipo, título, nome, número, lat, lng, nível)."""
+    """Um .zip do CNEFE de mentira: rows = (tipo, título, nome, número, lat, lng, nível[, bairro])."""
     path = os.path.join(folder, name)
-    body = "\n".join([HEADER, *(";".join(["1", *map(str, r)]) for r in rows)]) + "\n"
+    body = "\n".join([HEADER, *(";".join(map(str, ("1", *(r[7:] or [""]), *r[:7]))) for r in rows)]) + "\n"
     with zipfile.ZipFile(path, "w") as z:
         z.writestr(name.replace(".zip", ".csv"), body)
     return path
@@ -72,6 +75,93 @@ class Addresses(unittest.TestCase):
         self.assertEqual(parse_crossing("Av. Goiás X Av. Brasil Norte - Vila Santana"), ("GOIAS", "BRASIL NORTE"))
         self.assertIsNone(parse_crossing("AV. CABO BRANCO, Nº 2300"))
 
+    def test_type_of_the_street_as_written(self):
+        self.assertEqual([street_type(t) for t in ("Av. LONDRES", "Rua: Pedro Schmitt Junior", "PCA. INDEPENDENCIA", "CABO BRANCO", "")],
+                         ["AVENIDA", "RUA", "PRACA", "", ""])
+        self.assertEqual(crossing_types("AVENIDA BRASIL (PINHEIROS/IBIRAPUERA) X RUA COLOMBIA"), ("AVENIDA", "RUA"))
+        self.assertEqual(crossing_types("AV. T 7 X CASTELO BRANCO"), ("AVENIDA", ""))
+        self.assertEqual(crossing_types("AV. CABO BRANCO, Nº 2300"), ("AVENIDA", ""))
+
+    def test_what_comes_after_the_street_is_where_the_neighbourhood_is(self):
+        self.assertEqual(after_street("RUA S, 329 - PARQUE DOM PEDRO"), "329 PARQUE DOM PEDRO")
+        self.assertEqual(after_street("AV. CEL. MARTINIANO, PENEDO, EM FRENTE AO IMÓVEL N° 1309"),
+                         "PENEDO EM FRENTE AO IMOVEL NOSSA 1309")
+        # o sentido da via não é o bairro
+        self.assertEqual(after_street("RUA DA GLORIA (CENTRO/BAIRRO), NUMERO 200 FX 2"), "NUMERO 200 FX 2")
+        self.assertEqual(after_street("AV. BRASIL, 1500 - SENTIDO CENTRO"), "1500")
+        self.assertEqual(after_street("AV. BRASIL"), "")
+
+
+class Homonyms(unittest.TestCase):
+    """Duas ruas de mesmo nome no município: o ponto sai de uma delas, nunca do meio. Endereços reais do cadastro."""
+
+    def _locate(self, local, rows):
+        key, number = parse_number(local)
+        streets = cnefe.read_streets(_zip(tempfile.mkdtemp(), "x.zip", rows), [key])
+        return cnefe.locate_number(streets[key], number, street_type(local), after_street(local))
+
+    def assertNear(self, point, lat, lng, metres):
+        self.assertIsNotNone(point)
+        self.assertLess(haversine_m(point, (lat, lng)), metres)
+
+    # São Bernardo do Campo: a Avenida Londres e a Praça Londres, a 7 km uma da outra, têm as duas um número 20
+    LONDRES = [("AVENIDA", "", "LONDRES", 19, -23.723457, -46.523978, 1, "JARDIM DOS QUIMICOS"),
+               ("AVENIDA", "", "LONDRES", 20, -23.723715, -46.52431, 1, "MONTANHAO"),
+               ("AVENIDA", "", "LONDRES", 21, -23.72346, -46.524058, 1, "JARDIM DOS QUIMICOS"),
+               ("PRACA", "", "LONDRES", 18, -23.666046, -46.563391, 1, "VILA CAMINHO DO MAR"),
+               ("PRACA", "", "LONDRES", 20, -23.665753, -46.563473, 1, "VILA CAMINHO DO MAR"),
+               ("PRACA", "", "LONDRES", 22, -23.666112, -46.563543, 1, "VILA CAMINHO DO MAR")]
+
+    def test_the_type_written_in_the_text_tells_the_streets_apart(self):
+        self.assertNear(self._locate("Av. LONDRES, próx. ao nº 20", self.LONDRES), -23.723715, -46.52431, 1)
+        self.assertNear(self._locate("PCA. LONDRES, 20", self.LONDRES), -23.665753, -46.563473, 1)
+
+    def test_the_neighbourhood_in_the_text_tells_the_streets_apart(self):
+        # Itaitinga tem duas Ruas S, a 2,7 km uma da outra, as duas com casas de 316 a 334
+        rows = [("RUA", "", "S", n, lat, lng, 1, hood) for n, lat, lng, hood in (
+            (317, -3.887832, -38.531649, "ANCURI"), (326, -3.887892, -38.531726, "ANCURI"), (329, -3.88792, -38.531717, "ANCURI"),
+            (323, -3.904428, -38.514027, "PARQUE DOM PEDRO"), (329, -3.904412, -38.513929, "BARROCAO"),
+            (334, -3.904695, -38.51406, "PARQUE DOM PEDRO"))]
+        self.assertNear(self._locate("RUA S, 329 - PARQUE DOM PEDRO", rows), -3.904412, -38.513929, 1)
+        self.assertIsNone(self._locate("RUA S, 329", rows))              # sem o bairro, nada diz qual das duas
+
+    def test_the_only_street_with_the_exact_number_or_with_numbers_on_both_sides(self):
+        east = [("RUA", "", "DAS FLORES", n, -7.1, -34.8 + n * 0.00001, 1) for n in (90, 104, 110)]
+        west = [("RUA", "", "DAS FLORES", n, -7.1, -34.9 + n * 0.00001, 1) for n in (80, 95)]
+        exact = [("RUA", "", "DAS FLORES", 100, -7.1, -34.9 + 100 * 0.00001, 1)]
+        self.assertNear(self._locate("RUA DAS FLORES, 100", east + west), -7.1, -34.799, 1)            # entre o 90 e o 104
+        self.assertNear(self._locate("RUA DAS FLORES, 100", east + west + exact), -7.1, -34.899, 1)
+
+    def test_the_same_number_in_two_places_without_proof_is_no_point(self):
+        # Rio: a Rua Primeiro de Março do Centro e a da Babilônia, em Copacabana. O radar saía no meio das duas
+        rows = [("RUA", "", "PRIMEIRO DE MARCO", n, lat, lng, 1, hood) for n, lat, lng, hood in (
+            (35, -22.902283, -43.175956, "CENTRO"), (36, -22.902455, -43.176033, "CENTRO"), (37, -22.902292, -43.175925, "CENTRO"),
+            (32, -22.962129, -43.171728, "BABILONIA"), (36, -22.962204, -43.171617, "BABILONIA"), (37, -22.96223, -43.171673, "BABILONIA"))]
+        self.assertIsNone(self._locate("RUA PRIMEIRO DE MARCO PROXIMO AO Nº 36 - - SENTIDO PRACA MAUA", rows))
+
+    def test_a_far_number_does_not_pull_the_point_away_from_the_street(self):
+        # Uberlândia: depois do 118, o número seguinte da lista é o 193 da rua homônima de um distrito a 25 km
+        rows = [("RUA", "", "SAO FRANCISCO DE ASSIS", n, lat, lng, 1, hood) for n, lat, lng, hood in (
+            (98, -18.931724, -48.270065, "LAGOINHA"), (118, -18.93153, -48.269742, "LAGOINHA"),
+            (193, -18.728987, -48.367653, "CRUZEIRO DOS PEIXOTOS"))]
+        self.assertNear(self._locate("Rua São Francisco de Assis, nº 130", rows), -18.93153, -48.269742, 1)
+
+    def test_one_building_with_many_homes_is_one_place(self):
+        rows = [("RUA", "", "DAS FLORES", 100, -7.1, -34.8, 1)] * 400 + [("RUA", "", "DAS FLORES", 100, -7.1001, -34.8, 1)]
+        self.assertNear(self._locate("RUA DAS FLORES, 100", rows), -7.1, -34.8, 0.1)
+
+    def test_crossing_of_the_streets_of_the_written_types(self):
+        # São Paulo: o par mais próximo de "BRASIL" e "COLOMBIA" é o das vielas do Jardim Esmeralda, a 12 km da avenida
+        rows = [("VIELA", "", "BRASIL", 11, -23.604647, -46.790864, 1, "JD ESMERALDA"),
+                ("VIELA", "", "COLOMBIA", 2, -23.604915, -46.791342, 1, "JD ESMERALDA"),
+                ("AVENIDA", "", "BRASIL", 1472, -23.569465, -46.671665, 1, "JARDIM PAULISTA"),
+                ("RUA", "", "COLOMBIA", 368, -23.568837, -46.671627, 1, "JARDIM PAULISTA")]
+        local = "AVENIDA BRASIL (PINHEIROS/IBIRAPUERA) X RUA COLOMBIA"
+        streets = cnefe.read_streets(_zip(tempfile.mkdtemp(), "x.zip", rows), parse_crossing(local))
+        self.assertNear(inmetro_addresses._resolve(local, streets), -23.56915, -46.671646, 5)
+        # tipo que o cadastro não tem perto: vale o cruzamento que existe
+        self.assertNear(inmetro_addresses._resolve("PRACA BRASIL X RUA COLOMBIA", streets), -23.56915, -46.671646, 5)
+
 
 class Register(unittest.TestCase):
     """Leitura do arquivo do município e os dois jeitos de achar o ponto."""
@@ -111,7 +201,7 @@ class Register(unittest.TestCase):
         streets = cnefe.read_streets(self.zip, ["CABO BRANCO", "MAJOR CABOCLO"])
         lat, lng = cnefe.crossing_point(streets["CABO BRANCO"], streets["MAJOR CABOCLO"])
         self.assertLess(haversine_m((lat, lng), (-7.1000, -34.7980)), 15)
-        far = [(1, -7.2, -34.7)]
+        far = [cnefe.Point(1, -7.2, -34.7)]
         self.assertIsNone(cnefe.crossing_point(streets["CABO BRANCO"], far))
 
     def test_folder_listing_and_download_once(self):

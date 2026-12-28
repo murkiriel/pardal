@@ -2,8 +2,8 @@
 
 `ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/
 Arquivos_CNEFE/CSV/Municipio/<cod>_<UF>/<cod7>_<NOME>.zip`: um CSV por município (`;`), com tipo,
-título e nome do logradouro, número, LATITUDE, LONGITUDE e NV_GEO_COORD (1 e 2 = coordenada do
-próprio endereço; 3 a 6 = estimada, da face de quadra, da localidade ou do setor: não usadas).
+título e nome do logradouro, número, bairro, LATITUDE, LONGITUDE e NV_GEO_COORD (1 e 2 = coordenada
+do próprio endereço; 3 a 6 = estimada, da face de quadra, da localidade ou do setor: não usadas).
 É o retrato do Censo, não muda: o arquivo baixado uma vez serve para sempre (data/raw/cnefe/).
 
 Aqui: achar o arquivo do município, ler só as ruas que interessam e resolver "rua + número" e
@@ -20,9 +20,11 @@ import re
 import statistics
 import urllib.parse
 import zipfile
-from typing import Dict, Iterable, List, Optional, Tuple
+from collections import Counter
+from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
 
-from datakit.common.address import street_key
+from datakit.common.address import street_key, tokens
+from datakit.common.spatial import Grid
 from datakit.common.ufpoly import IBGE_UF
 from datakit.sources._http import get_bytes, get_text
 
@@ -37,10 +39,20 @@ NAME_CUTOFF = 0.86
 # Só aceita o número se o cadastro tiver, na mesma rua, um endereço a até esta diferença de número:
 # longe disso a interpolação vira chute (medido: 86% a até 100 m com o filtro, 75% sem ele).
 MAX_NUMBER_GAP = 20
+# Endereços da mesma rua com número parecido ficam a até isto um do outro. Mais longe, são duas ruas de mesmo nome no
+# município, ou um endereço com a coordenada errada: o ponto sai de um dos lugares, nunca do meio dos dois.
+SAME_STREET_M = 200.0
 # Duas ruas "se cruzam" se têm endereços a até isto um do outro.
 MAX_CROSSING_GAP_M = 80.0
 
-Point = Tuple[int, float, float]   # (número, lat, lng)
+
+class Point(NamedTuple):
+    """Endereço do cadastro: número, posição, tipo do logradouro ("AVENIDA") e bairro, os dois já comparáveis."""
+    number: int
+    lat: float
+    lng: float
+    kind: str = ""
+    hood: str = ""
 
 
 def _name_key(name: str) -> str:
@@ -104,18 +116,20 @@ def ensure(uf: str, href: str, raw_dir: str) -> str:
 
 
 def read_streets(zip_path: str, wanted: Iterable[str]) -> Dict[str, List[Point]]:
-    """{chave da rua: [(número, lat, lng)] em ordem de número} das ruas do arquivo que podem ser
-    alguma das procuradas: as que terminam no mesmo último nome (é o que match_street exige). Uma
-    capital tem milhões de endereços; guardar só essas mantém a memória pequena."""
+    """{chave da rua: endereços em ordem de número} das ruas do arquivo que podem ser alguma das
+    procuradas: as que terminam no mesmo último nome (é o que match_street exige). Uma capital tem
+    milhões de endereços; guardar só essas mantém a memória pequena."""
     last = {w.split()[-1] for w in wanted if w}
     streets: Dict[str, List[Point]] = {}
     keys: Dict[Tuple[str, str], str] = {}      # (título, nome) como no arquivo -> chave
+    plain: Dict[str, str] = {}                 # tipo ou bairro como no arquivo -> comparável
     with zipfile.ZipFile(zip_path) as z:
         with z.open(z.namelist()[0]) as raw:
             rows = csv.reader(io.TextIOWrapper(raw, encoding="utf-8", errors="replace", newline=""), delimiter=";")
             header = next(rows)
             col = {name: i for i, name in enumerate(header)}
             i_title, i_name, i_num = col["NOM_TITULO_SEGLOGR"], col["NOM_SEGLOGR"], col["NUM_ENDERECO"]
+            i_kind, i_hood = col["NOM_TIPO_SEGLOGR"], col["DSC_LOCALIDADE"]
             i_lat, i_lng, i_level = col["LATITUDE"], col["LONGITUDE"], col["NV_GEO_COORD"]
             for r in rows:
                 if len(r) <= i_level or r[i_level] not in ("1", "2"):
@@ -132,7 +146,10 @@ def read_streets(zip_path: str, wanted: Iterable[str]) -> Dict[str, List[Point]]
                 except ValueError:
                     continue
                 if number > 0:
-                    streets.setdefault(key, []).append((number, lat, lng))
+                    for text in (r[i_kind], r[i_hood]):
+                        if text not in plain:
+                            plain[text] = " ".join(tokens(text))
+                    streets.setdefault(key, []).append(Point(number, lat, lng, plain[r[i_kind]], plain[r[i_hood]]))
     for pts in streets.values():
         pts.sort()
     return streets
@@ -148,29 +165,76 @@ def match_street(key: str, streets: Dict[str, List[Point]]) -> Optional[str]:
     return close[0] if close else None
 
 
-def locate_number(points: List[Point], number: int) -> Optional[Tuple[float, float]]:
+def _places(points: Iterable[Point]) -> List[List[Point]]:
+    """Os endereços separados por lugar: num grupo, cada um tem outro a até SAME_STREET_M; entre grupos, ninguém."""
+    count = Counter(points)                    # um prédio repete o mesmo endereço centenas de vezes
+    unique = sorted(count)
+    grid = Grid(SAME_STREET_M, ((p.lat, p.lng, i) for i, p in enumerate(unique)))
+    seen = [False] * len(unique)
+    out = []
+    for start in range(len(unique)):
+        if seen[start]:
+            continue
+        seen[start] = True
+        group = [start]
+        for i in group:                        # cresce enquanto acha vizinho
+            for _, j in grid.within(unique[i].lat, unique[i].lng):
+                if not seen[j]:
+                    seen[j] = True
+                    group.append(j)
+        out.append([unique[i] for i in sorted(group) for _ in range(count[unique[i]])])
+    return out
+
+
+def _choose(places: List[List[Point]], number: int, kind: str, about: str) -> Optional[List[Point]]:
+    """Entre lugares com a rua desse nome, o de que o texto fala: o do tipo escrito ("AV." não é a rua), o do bairro
+    citado, o que tem o número exato ou, se nenhum tem, o que tem números dos dois lados do procurado. None se ainda
+    sobra mais de um: sem prova, nenhum ponto."""
+    for proof in (lambda p: p.kind == kind,
+                  lambda p: p.hood and f" {p.hood} " in f" {about} ",
+                  lambda p: p.number == number):
+        proven = [g for g in places if any(map(proof, g))]
+        if len(proven) == 1:
+            return proven[0]
+        places = proven or places
+    if not proven:
+        places = [g for g in places if g[0].number < number < g[-1].number]
+    return places[0] if len(places) == 1 else None
+
+
+def locate_number(points: Iterable[Point], number: int, kind: str = "", about: str = "",
+                  ) -> Optional[Tuple[float, float]]:
     """(lat, lng) do número na rua: a mediana dos endereços com esse número; sem ele, entre o
     menor e o maior mais próximos (interpolado), ou o do mais próximo. None se o cadastro não tem
-    endereço a até MAX_NUMBER_GAP do número."""
-    same = [p for p in points if p[0] == number]
-    if same:
-        return statistics.median(p[1] for p in same), statistics.median(p[2] for p in same)
-    lower = [p for p in points if p[0] < number]
-    upper = [p for p in points if p[0] > number]
-    gaps = ([number - lower[-1][0]] if lower else []) + ([upper[0][0] - number] if upper else [])
-    if not gaps or min(gaps) > MAX_NUMBER_GAP:
+    endereço a até MAX_NUMBER_GAP do número, ou se tem em mais de um lugar do município e nada diz
+    qual é: `kind` é o tipo do logradouro escrito no local ("AVENIDA") e `about`, o resto do texto."""
+    places = _places(p for p in points if abs(p.number - number) <= MAX_NUMBER_GAP)
+    place = _choose(places, number, kind, about) if len(places) > 1 else places[0] if places else None
+    if place is None:
         return None
+    same = [p for p in place if p.number == number]
+    if same:
+        return statistics.median(p.lat for p in same), statistics.median(p.lng for p in same)
+    lower = [p for p in place if p.number < number]
+    upper = [p for p in place if p.number > number]
     if lower and upper:
         a, b = lower[-1], upper[0]
-        t = (number - a[0]) / (b[0] - a[0])
-        return a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
-    p = lower[-1] if lower else upper[0]
-    return p[1], p[2]
+        t = (number - a.number) / (b.number - a.number)
+        return a.lat + t * (b.lat - a.lat), a.lng + t * (b.lng - a.lng)
+    nearest = lower[-1] if lower else upper[0]
+    return nearest.lat, nearest.lng
 
 
-def crossing_point(a: List[Point], b: List[Point]) -> Optional[Tuple[float, float]]:
+def crossing_point(a: List[Point], b: List[Point], kinds: Tuple[str, str] = ("", "")) -> Optional[Tuple[float, float]]:
     """(lat, lng) do cruzamento: o meio do par de endereços mais próximos entre as duas ruas; None
-    se nenhum par fica a até MAX_CROSSING_GAP_M (as ruas não se cruzam, ou não há endereço perto)."""
+    se nenhum par fica a até MAX_CROSSING_GAP_M (as ruas não se cruzam, ou não há endereço perto).
+    `kinds`: os tipos escritos no local; valem antes das ruas de mesmo nome e outro tipo, que em São
+    Paulo punham o cruzamento da Avenida Brasil com a Rua Colômbia a 12 km de lá."""
+    typed = [[p for p in street if p.kind == kind] or street for street, kind in zip((a, b), kinds)]
+    if len(typed[0]) + len(typed[1]) < len(a) + len(b):
+        point = crossing_point(typed[0], typed[1])
+        if point:
+            return point
     import numpy as np
 
     pa = np.array([(p[1], p[2]) for p in a])

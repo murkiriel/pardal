@@ -16,7 +16,7 @@ from dataclasses import replace
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from datakit import failures
-from datakit.common.address import parse_crossing, parse_number
+from datakit.common.address import after_street, crossing_types, parse_crossing, parse_number, street_type
 from datakit.common.model import Camera, CameraKind, join_sources, source_parts
 from datakit.common.spatial import Grid
 from datakit.inmetro_status import eligible
@@ -54,14 +54,15 @@ def _resolve(local: str, streets: Dict[str, List[cnefe.Point]]) -> Optional[Tupl
     numbered = parse_number(local)
     if numbered:
         street = cnefe.match_street(numbered[0], streets)
-        point = cnefe.locate_number(streets[street], numbered[1]) if street else None
+        point = (cnefe.locate_number(streets[street], numbered[1], street_type(local), after_street(local))
+                 if street else None)
         if point:
             return point
     crossing = parse_crossing(local)
     if crossing:
         a, b = (cnefe.match_street(k, streets) for k in crossing)
         if a and b and a != b:
-            return cnefe.crossing_point(streets[a], streets[b])
+            return cnefe.crossing_point(streets[a], streets[b], crossing_types(local))
     return None
 
 

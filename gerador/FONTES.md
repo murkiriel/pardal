@@ -1325,6 +1325,23 @@ A conferência em São Paulo achou um erro do leitor de endereços, corrigido: a
 decimal ("A MAIS 24,7 METROS DO NUMERO 966") e uma distância ("2 METROS APÓS A AV. …") eram lidas
 como número de porta e punham o radar no número 5 ou 7 da avenida, a centenas de metros.
 
+**Ruas de mesmo nome (2026-12-28).** Um município tem mais de uma rua com o mesmo nome (a Avenida
+Londres e a Praça Londres, as duas Ruas S de Itaitinga), e o cadastro tem endereço com a coordenada
+errada. O leitor juntava tudo numa lista só: a mediana dos endereços com o número caía no meio de
+duas ruas, e a interpolação ia de uma até a outra. Dos 2.255 locais com número achado, 342 têm
+endereços de número parecido em mais de um lugar; 23 pontos saíam a mais de 300 m do que saem agora,
+12 deles a mais de 1 km (São Paulo: "AVENIDA BRASIL X RUA COLOMBIA" a 12 km, no cruzamento das
+vielas de mesmo nome). Dos 17 radares do Inmetro publicados em 27/12 a mais de 45 m de qualquer via,
+7 eram isto; os outros são a posição da casa num terreno grande ou numa rua que o OSM não tem. Agora os
+endereços a até 20 números do procurado são separados por lugar (vizinhos a até 200 m) e o ponto sai
+de um lugar só, escolhido por prova: o tipo escrito ("AV." não é a praça), o bairro citado, o único
+com o número exato ou, sem nenhum exato, o único com números dos dois lados. Sem prova, nenhum
+ponto. Quem julgou as regras foram os radares de outras fontes, quando há um a até 100 m de um só dos
+lugares: o número exato acerta 90 de 97, os dois lados 6 de 6, o tipo 7 de 7 (o bairro decide 11
+casos e quase nenhum tem radar por perto para julgar); "o número mais perto" acerta 3 de 5 e "o
+lugar com mais endereços" 5 de 13, e por isso não entram. No país: 2.854 pontos iguais, 172 mudam
+até 100 m, 34 mudam mais (10 passam a coincidir com radar conhecido; antes, nenhum) e 45 somem.
+
 Custo: o cadastro de 295 municípios soma 1,1 GB e é baixado uma vez (o Censo não muda); com os
 arquivos em `data/raw/cnefe/`, a geocodificação do país leva cerca de 2 minutos.
 

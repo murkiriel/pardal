@@ -57,8 +57,21 @@ def street_key(text: str) -> str:
     return " ".join(t for t in " ".join(tokens(text)).split() if t not in STREET_TYPES)
 
 
+def street_type(text: str) -> str:
+    """O tipo do logradouro com que o texto começa ("AV. PROF. X" -> "AVENIDA"); "" se não começa por um."""
+    first = tokens(text)[:1]
+    return first[0] if first and first[0] in STREET_TYPES else ""
+
+
 def _street_part(text: str) -> str:
     return _AFTER_STREET.sub("", re.split(r"\s-\s|,", text)[0])
+
+
+def after_street(local: str) -> str:
+    """O que vem depois da rua, comparável; é onde o bairro aparece: "R. POSSE, 184, BAIRRO FÁTIMA - SENTIDO CENTRO" dá
+    "184 BAIRRO FATIMA". O sentido e os parênteses ficam de fora: "SENTIDO CENTRO" não diz que o lugar é no Centro."""
+    parts = re.split(r"\s-\s|,", _DIRECTION.sub("", _PARENS.sub(" ", local)), maxsplit=1)
+    return " ".join(tokens(parts[1])) if len(parts) == 2 else ""
 
 
 def parse_number(local: str) -> Optional[Tuple[str, int]]:
@@ -72,14 +85,24 @@ def parse_number(local: str) -> Optional[Tuple[str, int]]:
     return (key, number) if key and number > 0 else None
 
 
+def _corners(local: str) -> List[str]:
+    """Os pedaços do texto de cada lado do cruzamento; um só se ele não fala de cruzamento."""
+    return [p.strip() for p in _CROSSING.split(_PARENS.sub(" ", local), maxsplit=1)]
+
+
 def parse_crossing(local: str) -> Optional[Tuple[str, str]]:
     """(chave da rua A, chave da rua B) de "RUA A X RUA B" / "RUA A ESQUINA COM RUA B"."""
-    s = _PARENS.sub(" ", local)
-    parts = _CROSSING.split(s, maxsplit=1)
+    parts = _corners(local)
     if len(parts) != 2:
         return None
     a, b = (street_key(re.split(r"\s-\s|,", p)[0]) for p in parts)
     return (a, b) if a and b and a != b else None
+
+
+def crossing_types(local: str) -> Tuple[str, str]:
+    """O tipo do logradouro escrito em cada rua do cruzamento ("AV. BRASIL X RUA COLOMBIA" -> "AVENIDA", "RUA")."""
+    a, b = (*_corners(local), "")[:2]
+    return street_type(a), street_type(b)
 
 
 def cited_streets(local: str) -> Tuple[str, ...]:
