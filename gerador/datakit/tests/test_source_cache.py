@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 import zipfile
+from dataclasses import replace
 from unittest import mock
 
 from datakit import failures, source_cache
@@ -120,6 +121,17 @@ class SourceCacheTest(_Isolated):
         self.assertIn("veio menor (radares 554 de 635)", self.new_warnings()[0])
         # a cópia não foi trocada pela leitura menor
         self.assertEqual(len(source_cache.load("RIO", self.raw, lambda: new, SourceData()).cameras), 635)
+
+    def test_read_that_lost_the_limits_keeps_the_copy_and_warns(self):
+        # a coluna do limite mudou de nome: os mesmos radares, sem erro nenhum e sem limite
+        old = SourceData(cameras=[_cam(-22.9 + i / 1000) for i in range(60)])
+        self.assertTrue(all(c.limit_kmh for c in old.cameras))
+        source_cache.load("ANTT", self.raw, lambda: old, SourceData())
+        new = SourceData(cameras=[replace(c, limit_kmh=None) if i < 40 else c for i, c in enumerate(old.cameras)])
+        got = source_cache.load("ANTT", self.raw, lambda: new, SourceData())
+        self.assertEqual(sum(c.limit_kmh is not None for c in got.cameras), 60)
+        self.assertEqual(self.new_failures(), [])
+        self.assertIn("veio menor (radares com limite 20 de 60)", self.new_warnings()[0])
 
     def test_small_or_growing_change_replaces_the_copy(self):
         source_cache.load("FONTE", self.raw, lambda: list(range(100)), [])

@@ -3,7 +3,7 @@
 Cada fonte é lida por `load()`. Leitura boa: o resultado é guardado em data/raw/fontes/<nome>.pickle
 e segue para o build. Leitura que falha — exceção, uma base interna da fonte que falhou (DER-SP,
 capitais, malha do DER-GO), resultado vazio quando a cópia tinha dados ou resultado que encolheu
-mais que MAX_DROP em relação à cópia (`shrank`) — usa essa cópia: a falha
+mais que MAX_DROP em relação à cópia (`shrank`: radares, os que têm limite, limites) — usa essa cópia: a falha
 vira aviso (`failures.warn`, com a data da cópia), as outras fontes seguem normalmente e a
 publicação não é barrada. Sem cópia (fonte que nunca foi lida com sucesso nesta máquina, ou cache do
 Actions apagado), vale o que a fonte tinha na edição publicada (`edition`, datakit/edition.py), também
@@ -74,14 +74,15 @@ def _empty(value: Any) -> Optional[bool]:
     return None
 
 
-def _counts(value: Any) -> Optional[Tuple[int, ...]]:
-    """Tamanho de cada parte do valor (radares, limites, desativados; ou cada item da tupla), ou None se o
-    valor não é contável."""
+def _counts(value: Any) -> Optional[Tuple[Tuple[str, int], ...]]:
+    """(nome, tamanho) de cada parte do valor (radares, radares com limite, limites, desativados; ou cada item da tupla), ou
+    None se o valor não é contável."""
     from datakit.context import SourceData
     if isinstance(value, SourceData):
-        return (len(value.cameras), len(value.limits), len(value.deactivated))
+        return (("radares", len(value.cameras)), ("radares com limite", sum(c.limit_kmh is not None for c in value.cameras)),
+                ("limites", len(value.limits)), ("desativados", len(value.deactivated)))
     if isinstance(value, (list, dict, set)) or hasattr(value, "keys"):
-        return (len(value),)
+        return (("itens", len(value)),)
     if isinstance(value, tuple):
         parts = [_counts(x) for x in value]
         return tuple(n for p in parts if p is not None for n in p) if any(p is not None for p in parts) else None
@@ -90,12 +91,12 @@ def _counts(value: Any) -> Optional[Tuple[int, ...]]:
 
 def shrank(new: Any, old: Any, max_drop: float = MAX_DROP, min_drop: int = MIN_DROP) -> Optional[str]:
     """"radares 554 de 635" se alguma parte de `new` caiu mais que `max_drop` e pelo menos `min_drop`
-    itens em relação a `old`; None se não caiu (ou não dá para comparar). Puro, testado."""
+    itens em relação a `old`; None se não caiu (ou não dá para comparar). A coluna do limite que mudou de nome na fonte
+    não dá erro nem tira radar: os radares vêm sem limite, e por isso eles também são contados. Puro, testado."""
     a, b = _counts(old), _counts(new)
-    if a is None or b is None or len(a) != len(b):
+    if a is None or b is None or [n for n, _ in a] != [n for n, _ in b]:
         return None
-    names = ("radares", "limites", "desativados") if len(a) == 3 else ("itens",) * len(a)
-    for name, before, now in zip(names, a, b):
+    for (name, before), (_, now) in zip(a, b):
         if before and now < before * (1 - max_drop) and before - now >= min_drop:
             return f"{name} {now} de {before}"
     return None

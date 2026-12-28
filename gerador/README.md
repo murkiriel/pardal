@@ -104,8 +104,9 @@ da execução (as próximas requisições a ele falham na hora).
 
 Cada fonte atualiza quando dá e, se falhar, fica como estava (`datakit/source_cache.py`): toda
 leitura boa é guardada em `data/raw/fontes/<fonte>.pickle`, e quando a fonte falha (portal fora do
-ar, mudança de formato, uma base interna da fonte que falhou, ou resultado vazio quando a cópia
-tinha dados) o build usa essa cópia, registra um **aviso** (`warnings`, com a data da cópia) e as
+ar, mudança de formato, uma base interna da fonte que falhou, resultado vazio quando a cópia
+tinha dados, ou mais de 10% e 20 itens a menos que ela, seja em radares, em radares com limite ou em
+limites) o build usa essa cópia, registra um **aviso** (`warnings`, com a data da cópia) e as
 outras fontes seguem normalmente. O aviso aparece no build e no `publish.py` mas não bloqueia a
 publicação. O mesmo vale para as fontes que guardam arquivos: extratos do OSM, SNV, CNEFE, Inmetro
 por UF e radares da CET.
