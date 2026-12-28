@@ -598,8 +598,9 @@ As linhas ativas com rodovia e km vão de 1.803 para 1.287, e os lugares diferen
 ### Inmetro fora do ar (2026-12-24)
 
 Desde a geração de 2026-12-24 (13:56 UTC) os 26 arquivos de medidores (`servicos.rbmlq.gov.br/dados-abertos/<UF>/medidores.json`)
-respondem **HTTP 404**, do Actions e do Brasil. Endereço novo não foi achado; o plano de dados abertos do Inmetro ia até novembro de
-2026, e não há como dizer daqui se é passageiro. O build usa a cópia guardada de cada estado, com aviso, e com três dias as 26
+respondem **HTTP 404**, do Actions e do Brasil (e ainda em 2026-12-28). Endereço novo não foi achado: a página de dados abertos do
+órgão não cita os medidores, e o plano dele ia até novembro de 2026 (o seguinte era previsto para dezembro). Não há como dizer daqui se
+é passageiro; o caminho é perguntar à Ouvidoria do Inmetro. O build usa a cópia guardada de cada estado, com aviso, e com três dias as 26
 entram na issue "Geração falhando".
 
 **A cópia é julgada na data dela.** A aferição vale um ano e é renovada o tempo todo, mas a cópia parada não vê a renovação: com a data
@@ -922,7 +923,7 @@ só tem o nó de um lado, e com sentido o outro lado perderia o aviso.
 
 Ideia tirada dos apps de alerta Super Tripper (Pod e Dash), que além dos radares avisam de perigos na via e de pontos de
 atenção. A base deles não serve: mistura a SCDB.info (comercial; os termos proíbem repassar os dados), o OSM e o DNIT
-sem dizer a origem de cada ponto (análise em `~/APKs/RADARES-OFFLINE.md`). O que entrou aqui vem só do OSM:
+sem dizer a origem de cada ponto. O que entrou aqui vem só do OSM:
 `osm_pbf.load_hazards`, arquivo `pontos_atencao.csv` por estado (pacote schema 9). Etiquetas: `railway=level_crossing`
 (passagem de nível), `highway=speed_display` (painel de velocidade) e `hazard=*` (os valores da wiki agrupados em curva,
 cruzamento perigoso, travessia de animais, área escolar e queda de barreira; o resto vira `HAZARD`).

@@ -22,14 +22,11 @@ o que a comunidade do OpenStreetMap mapeia.
 
 ## Situação
 
-Em 2026-11-11:
-
 | Item | Como está |
 |---|---|
-| Release mais recente | `dados-2026-11-10`, com dados de 2026-11-10 (20.809 radares no Brasil). O link `releases/latest/download/` aponta sempre para a mais nova |
-| Arquivos do repositório | Os do commit semanal de 2026-11-08 (`built_at` do [`catalogo.json`](catalogo.json)); o próximo sai a partir do domingo, 2026-11-15 |
-| Banco SQLite por estado | Entra a partir da próxima release: o código foi para o `main` em 2026-11-11, e as releases até `dados-2026-11-10` ainda não têm o `pardal-<UF>.sqlite.zst` |
-| Geração | A agendada de 2026-11-11 falhou; a [issue](https://github.com/Murkiriel/pardal/issues) "Geração falhando" fica aberta até a próxima passar, e a release anterior continua no ar |
+| Release mais recente | [Esta](https://github.com/Murkiriel/pardal/releases/latest): a data dos dados está no nome (`dados-AAAA-MM-DD`), e o link `releases/latest/download/` aponta sempre para a mais nova |
+| Arquivos do repositório | Os do último commit semanal (`built_at` do [`catalogo.json`](catalogo.json)) |
+| Fonte fora do ar ou geração com falha | Uma [issue](https://github.com/Murkiriel/pardal/issues) aberta diz qual; a última edição boa continua no ar |
 | Cadência | Geração todo dia, com release quando algum dado muda; commit no repositório uma vez por semana; releases guardadas por 90 dias, menos as semanais ([Geração e reprodutibilidade](#geração-e-reprodutibilidade)) |
 | Formato | CSV, GeoJSON, KML e GPX; SQLite (`schema_version` 1) na release; catálogo no `schema` 2 |
 
@@ -40,8 +37,8 @@ Os arquivos estão em dois lugares, no mesmo formato:
 - **no repositório** (`brasil/`, `estados/`, `catalogo.json`), atualizado uma vez por semana: bom para baixar um
   arquivo solto pelo navegador ou acompanhar o histórico;
 - **na release mais recente**, gerada todo dia em que algum dado muda: `pardal-<UF>.zip` (todos os arquivos do
-  estado, inclusive o `limites_trechos.csv`), `pardal-<UF>.sqlite.zst` (o estado num banco SQLite, a partir da
-  próxima release), `pardal-brasil.zip`, `pardal-brasil-radares.zip`, `catalogo.json` e `SHA256SUMS.txt`. O link
+  estado, inclusive o `limites_trechos.csv`), `pardal-<UF>.sqlite.zst` (o estado num banco
+  SQLite), `pardal-brasil.zip`, `pardal-brasil-radares.zip`, `catalogo.json` e `SHA256SUMS.txt`. O link
   `https://github.com/Murkiriel/pardal/releases/latest/download/pardal-<UF>.zip` traz sempre a mais nova.
 
 Num app: leia o `catalogo.json`, baixe só os estados de que precisa, confira o `sha256` de cada arquivo e só então
@@ -411,7 +408,7 @@ fontes e manter a mesma licença em bases derivadas.
 - **O repositório pode estar até uma semana atrás** da release mais nova; o `limites_trechos.csv` e o banco SQLite só
   existem na release.
 - **Fonte fora do ar** fica com a última leitura boa; a data do dado de cada fonte está em `source_dates`.
-- **Correções à mão** ([`gerador/correcoes.csv`](gerador/correcoes.csv), vazio hoje): um radar conferido no local ou num documento
+- **Correções à mão** ([`gerador/correcoes.csv`](gerador/correcoes.csv)): um radar conferido no local ou num documento
   do órgão pode sair ou trocar de limite, situação, sentido ou tipo. O `source` continua o da fonte, e a correção deixa de
   valer quando a fonte muda.
 

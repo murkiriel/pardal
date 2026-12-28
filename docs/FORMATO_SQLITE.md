@@ -6,9 +6,7 @@ célula** e os campos de segurança (sentido, precisão, confiança, datas) que 
 nada. Os CSVs continuam sendo o formato principal; o banco é para quem precisa de um id estável e de busca por
 proximidade sem montar um índice próprio.
 
-> **Situação (2026-11-11).** O código entrou no `main` em 2026-11-11: o banco sai a partir da próxima release. As
-> releases até `dados-2026-11-10` não têm o `pardal-<UF>.sqlite.zst`, e o `catalogo.json` do repositório só ganha a
-> entrada `sqlite` no commit semanal seguinte. Os números deste documento vêm da prova com os dados de 2026-11-08.
+> O banco sai em toda release desde `dados-2026-11-12`. Os números deste documento vêm da prova com os dados de 2026-11-08.
 
 - **Onde baixar:** só na release, como anexo próprio: `pardal-<UF>.sqlite.zst`
   (`https://github.com/Murkiriel/pardal/releases/latest/download/pardal-SP.sqlite.zst`). Não fica no repositório: o
