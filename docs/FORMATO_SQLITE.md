@@ -177,7 +177,7 @@ acidentes e multas, o mês do levantamento, as datas.
 
 | Fonte | `source_id` |
 |---|---|
-| OpenStreetMap: radares, lombadas, pontos de atenção, pedágios, pontes e túneis | `node/<id>` ou `way/<id>` (o nó de alerta da relação `enforcement`, para o radar que só existe na relação) |
+| OpenStreetMap: radares, lombadas, pontos de atenção, pedágios, pontes e túneis | `node/<id>` ou `way/<id>` (o nó do aparelho na relação `enforcement`, para o radar que só existe nela) |
 | CET-SP: radares e câmeras sem velocidade | o "CÓDIGO LOCAL" |
 | DER-SE | o código do equipamento (`SE001R`, `SE348L`) |
 | Detran-MA | o código do equipamento (`MA301R`) |

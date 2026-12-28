@@ -125,7 +125,7 @@ carregar tudo na memória (o Brasil inteiro, 1,4 milhão de pontos, leva cerca d
 
 | Coluna | Significado |
 |---|---|
-| `kind` | `FIXED` (radar de velocidade ou lombada eletrônica), `SECTION` (radar de trecho, com o fim em `end_lat,end_lng`), `RED_LIGHT` (avanço de sinal) |
+| `kind` | `FIXED` (radar de velocidade ou lombada eletrônica), `SECTION` (radar de trecho, o que mede a velocidade média entre dois pontos, com o fim em `end_lat,end_lng`; hoje nenhuma fonte do Brasil traz um), `RED_LIGHT` (avanço de sinal) |
 | `limit_kmh` | Limite fiscalizado, quando a fonte informa (veículo leve) |
 | `source` | De onde veio o ponto (`OSM`, `DNIT`, `ANTT`, `DER-SP`, `RIO`, `INMETRO`, `PRF`…). Quando mais de uma fonte traz o mesmo radar, elas vêm juntas com `+` (ex.: `DNIT+OSM`, confirmado por duas fontes independentes). `INMETRO` sozinho é um radar que só o cadastro de aferições do Inmetro conhece, com a posição tirada do endereço (ver as perguntas frequentes) |
 | `active` | `0` quando o radar está desativado ou com a aferição do Inmetro vencida |

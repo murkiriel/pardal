@@ -10,10 +10,12 @@ binário `osmium`). PBF do OSM entra, linhas mescláveis saem.
 O que captura:
   * nós  highway=speed_camera  ou  enforcement=*      -> Camera (FIXED/RED_LIGHT)
   * ways com maxspeed                                 -> Limit (geometria amostrada + RDP)
-  * relações type=enforcement:
-      enforcement=maxspeed|average_speed com from+to  -> SECTION (radar de trecho)
-      enforcement=traffic_signals                     -> RED_LIGHT (avanço de sinal)
-    Os nós from/to costumam ser marcadores sem tag -> resolvidos numa 2ª passada por id.
+  * relações type=enforcement (wiki do OSM, Relation:enforcement): o radar fica no `device`, o
+    aparelho; `from` é a placa de aviso, antes dele, e `to`, onde a fiscalização acaba:
+      enforcement=maxspeed         -> FIXED, com o limite da relação se o nó não trouxer
+      enforcement=traffic_signals  -> RED_LIGHT (avanço de sinal), se o aparelho não medir velocidade
+      enforcement=average_speed    -> SECTION (radar de trecho), do from ao to
+    Os membros costumam ser marcadores sem tag -> resolvidos numa 2ª passada por id.
 """
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ import hashlib
 import os
 import re
 from dataclasses import dataclass, replace
-from typing import Callable, Dict, List, Optional, Tuple, TypeVar
+from typing import Callable, Container, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple, TypeVar
 from urllib.error import HTTPError
 from urllib.request import urlopen, Request
 
@@ -380,8 +382,8 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
     lims: List[Limit] = []
     structs: List[Struct] = []
     node_pt: dict = {}            # nid -> (lat,lng) de todo nó tagueado (resolve membros de relação)
-    cam_idx_by_nid: dict = {}     # nid -> índice em cams (para o 'from' virar SECTION no lugar)
-    enf_rels: list = []           # (enforcement, from_nid, to_nid, device_nid, limit)
+    cam_idx_by_nid: dict = {}     # nid -> índice em cams (o aparelho da relação que já saiu como nó)
+    enf_rels: List[_Enforcement] = []
     wanted: set = set()           # nids de from/to/device p/ resolver coords na 2ª passada
     urban: dict = {}              # célula da grade -> peso das ruas em volta (ver _is_urban)
     pending_main: list = []       # (highway, verts, pts) de tronco/primária/secundária sem lit
@@ -403,12 +405,15 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
             node_pt[o.id] = (lat, lng)
             if not in_bbox(bbox, lat, lng):
                 continue
+            kind = _kind(tags)
+            if kind is None:
+                continue
             cam_idx_by_nid[o.id] = len(cams)
             dv = (tags.get("direction") or "").strip().lower()
             if USE_OSM_DIRECTION and dv in ("forward", "backward"):
                 fb[o.id] = (len(cams), dv == "forward")
             cams.append(Camera(
-                lat=lat, lng=lng, kind=_kind(tags), limit_kmh=_cam_limit(tags),
+                lat=lat, lng=lng, kind=kind, limit_kmh=_cam_limit(tags),
                 source="OSM", active=tags.get("disused") != "yes" and tags.get("abandoned") != "yes",
                 direction_deg=_cam_direction(tags) if USE_OSM_DIRECTION else None,
                 source_ref=("OSM", f"node/{o.id}"),
@@ -478,30 +483,17 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
         elif o.is_relation():
             if tags.get("type") != "enforcement":
                 continue
-            enf = tags.get("enforcement", "")
-            # No BR o radar de trecho é type=enforcement + enforcement=maxspeed (NÃO
-            # average_speed), com nós de papel from/to/device. traffic_signals = avanço de sinal.
-            if enf not in ("average_speed", "maxspeed", "traffic_signals"):
+            what = _values(tags.get("enforcement"))
+            if not what & (_SPEED | _RED_LIGHT | _SECTION):
                 continue
-            frm = to = dev = None
+            nodes: Dict[str, List[int]] = {}
             for m in o.members:
-                try:
-                    if m.type != "n":
-                        continue
-                    if m.role == "from" and frm is None:
-                        frm = m.ref
-                    elif m.role == "to" and to is None:
-                        to = m.ref
-                    elif m.role == "device" and dev is None:
-                        dev = m.ref
-                except AttributeError:
-                    continue
-            if frm is None and dev is None:
-                continue
-            for nid in (frm, to, dev):
-                if nid is not None:
-                    wanted.add(nid)
-            enf_rels.append((enf, frm, to, dev, _cam_limit(tags)))
+                if m.type == "n":
+                    nodes.setdefault(m.role, []).append(m.ref)
+            rel = _Enforcement(what, tuple(nodes.get("device", ())), next(iter(nodes.get("from", ())), None),
+                               next(iter(nodes.get("to", ())), None), _cam_limit(tags))
+            wanted.update(n for n in (*rel.devices, rel.start, rel.end) if n is not None)
+            enf_rels.append(rel)
 
     # 2ª passada: os nós from/to costumam ser marcadores sem tag -> não passaram no
     # KeyFilter. Resolve as coordenadas que faltam por id.
@@ -519,7 +511,7 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
         idf = osmium.filter.IdFilter(missing)
         idf.enable_for(osmium.osm.osm_entity_bits.NODE)
         for o in osmium.FileProcessor(pbf_path).with_filter(idf):
-            if o.is_node() and o.location.valid():
+            if o.is_node() and o.location.valid() and not _retired(o.tags):
                 node_pt[o.id] = (o.location.lat, o.location.lon)
 
     _apply_enforcement_relations(enf_rels, node_pt, cam_idx_by_nid, cams, bbox)
@@ -771,49 +763,99 @@ def _limit_points(verts, max_gap):
     return out
 
 
-def _apply_enforcement_relations(rels, node_pt, cam_idx_by_nid, cams, bbox) -> None:
-    """Relação type=enforcement:
-      * enforcement=maxspeed|average_speed com 'from' E 'to'  -> SECTION (from=alerta, to=fim)
-      * enforcement=traffic_signals                           -> RED_LIGHT no 'from'/'device'
-      * só 'from'/'device', sem 'to'                          -> não muda o tipo, só o limite
-    Se o ponto de alerta já saiu como nó, é promovido no lugar em vez de duplicar."""
-    for enf, frm, to, dev, lim in rels:
-        anchor = frm if frm is not None else dev
-        start = node_pt.get(anchor)
-        if start is None or not in_bbox(bbox, start[0], start[1]):
+@dataclass(frozen=True)
+class _Enforcement:
+    """Uma relação type=enforcement: o que ela fiscaliza e os ids dos nós dela."""
+    what: FrozenSet[str]
+    devices: Tuple[int, ...]    # os aparelhos (`device`)
+    start: Optional[int]        # `from`: a placa de aviso; no radar de trecho, a primeira medição
+    end: Optional[int]          # `to`: onde a fiscalização acaba; no radar de trecho, a segunda medição
+    limit_kmh: Optional[int]
+
+
+# Os valores de enforcement=* que viram radar; os outros (access, maxweight, maxheight, toll...) não medem velocidade
+# nem avanço de sinal. "red_light" e "red_light_camera" não são da documentação, mas aparecem nos nós do Brasil.
+_SPEED = frozenset(("maxspeed",))
+_RED_LIGHT = frozenset(("traffic_signals", "red_light", "red_light_camera"))
+_SECTION = frozenset(("average_speed",))
+
+
+def _values(text: Optional[str]) -> FrozenSet[str]:
+    """Os valores de uma tag com vários, separados por ponto e vírgula."""
+    return frozenset(v.strip() for v in (text or "").split(";") if v.strip())
+
+
+def _retired(tags) -> bool:
+    """O nó diz que o radar dali saiu (disused:highway=speed_camera e parecidos)."""
+    return any(t.k.endswith(":highway") and t.v == "speed_camera" for t in tags)
+
+
+def _radar_nodes(r: _Enforcement, cameras: Container[int]) -> Sequence[int]:
+    """Os nós onde fica o radar da relação: os aparelhos. Se nenhum deles está marcado como radar e uma das pontas está, é
+    ela; sem aparelho, a ponta onde a fiscalização acaba (ou, sem essa, a placa)."""
+    ends = [n for n in (r.end, r.start) if n is not None]
+    if not any(n in cameras for n in r.devices):
+        marked = [n for n in ends if n in cameras]
+        if marked:
+            return marked[:1]
+    return r.devices or ends[:1]
+
+
+def _apply_enforcement_relations(rels: Iterable[_Enforcement], node_pt, cam_idx_by_nid, cams, bbox) -> None:
+    """Põe em `cams` o que as relações dizem: um radar por aparelho, na posição dele. O mesmo aparelho costuma estar em
+    duas relações (velocidade e avanço de sinal, ou uma por sentido), e o que mede velocidade é FIXED mesmo que também
+    pegue o avanço.
+
+    Até 27/12/2026 o radar saía no `from`, como SECTION: eram 445 "radares de trecho" de 1 a 693 m, e em 176 deles o
+    aparelho já estava no arquivo, então o mesmo radar avisava duas vezes. Nenhuma relação do Brasil é average_speed."""
+    found: Dict[int, Tuple[bool, Optional[int]]] = {}    # nó do radar -> (mede velocidade?, limite)
+    for r in rels:
+        if r.what & _SECTION:
+            _add_section(r, node_pt, cam_idx_by_nid, cams, bbox)
             continue
-        end = node_pt.get(to) if to is not None else None
-        if enf == "traffic_signals":
-            kind, end = CameraKind.RED_LIGHT, None
-        elif end is not None:
-            kind = CameraKind.SECTION
-        else:
-            kind = None  # ponto simples
-        idx = cam_idx_by_nid.get(anchor)
-        if idx is not None:
-            c = cams[idx]
-            cams[idx] = replace(   # mantém o resto (sentido, dica de sentido)
-                c, kind=kind or c.kind, limit_kmh=c.limit_kmh or lim, source="OSM",
-                end_lat=end[0] if end else c.end_lat, end_lng=end[1] if end else c.end_lng,
-            )
-        elif kind is not None:
-            cams.append(Camera(
-                lat=start[0], lng=start[1], kind=kind, limit_kmh=lim, source="OSM", active=True,
-                end_lat=end[0] if end else None, end_lng=end[1] if end else None,
-                source_ref=("OSM", f"node/{anchor}"),
-            ))
+        for nid in _radar_nodes(r, cam_idx_by_nid):
+            speed, limit = found.get(nid, (False, None))
+            found[nid] = (speed or bool(r.what & _SPEED), r.limit_kmh if limit is None else limit)
+    for nid, (speed, limit) in found.items():
+        at = node_pt.get(nid)
+        if at is None or not in_bbox(bbox, at[0], at[1]):
+            continue
+        i = cam_idx_by_nid.get(nid)
+        if i is None:
+            cams.append(Camera(lat=at[0], lng=at[1], kind=CameraKind.FIXED if speed else CameraKind.RED_LIGHT,
+                               limit_kmh=limit if speed else None, source="OSM", source_ref=("OSM", f"node/{nid}")))
+        elif speed:
+            cams[i] = replace(cams[i], kind=CameraKind.FIXED, limit_kmh=cams[i].limit_kmh or limit)
+        elif cams[i].limit_kmh is None:      # só avanço de sinal, e o nó também não diz que mede velocidade
+            cams[i] = replace(cams[i], kind=CameraKind.RED_LIGHT)
 
 
-def _kind(tags) -> CameraKind:
-    # Só o valor de enforcement classifica. Um nó highway=speed_camera sem enforcement
-    # é FIXED. Radar de trecho vem das relações type=enforcement
-    # (_apply_enforcement_relations).
-    enf = tags.get("enforcement", "")
-    if "average_speed" in enf:
+def _add_section(r: _Enforcement, node_pt, cam_idx_by_nid, cams, bbox) -> None:
+    """O radar de trecho, da primeira medição à segunda; sem as duas pontas marcadas, fica o que os nós já dizem."""
+    first = r.start if r.start is not None else next(iter(r.devices), None)
+    last = r.end if r.end is not None else next(iter(r.devices[1:]), None)
+    a, b = node_pt.get(first), node_pt.get(last)
+    if a is None or b is None or not in_bbox(bbox, a[0], a[1]):
+        return
+    i = cam_idx_by_nid.get(first)
+    if i is None:
+        cams.append(Camera(lat=a[0], lng=a[1], kind=CameraKind.SECTION, limit_kmh=r.limit_kmh, source="OSM",
+                           end_lat=b[0], end_lng=b[1], source_ref=("OSM", f"node/{first}")))
+    else:
+        cams[i] = replace(cams[i], kind=CameraKind.SECTION, limit_kmh=cams[i].limit_kmh or r.limit_kmh,
+                          end_lat=b[0], end_lng=b[1])
+
+
+def _kind(tags) -> Optional[CameraKind]:
+    """O tipo do nó de radar; None se ele fiscaliza outra coisa (altura, peso, acesso). Sem `enforcement`, o
+    highway=speed_camera é FIXED. Com avanço de sinal e um limite no mesmo nó, mede velocidade também: FIXED."""
+    what = _values(tags.get("enforcement"))
+    camera = tags.get("highway") == "speed_camera"
+    if what & _SECTION:
         return CameraKind.SECTION
-    if enf in ("traffic_signals", "red_light"):
+    if what & _RED_LIGHT and not what & _SPEED and not (camera and _cam_limit(tags) is not None):
         return CameraKind.RED_LIGHT
-    return CameraKind.FIXED
+    return CameraKind.FIXED if camera or what & (_SPEED | _RED_LIGHT) else None
 
 
 def _zone_limit(tags) -> Optional[Tuple[int, int]]:

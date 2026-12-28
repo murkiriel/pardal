@@ -7,9 +7,7 @@ import unittest
 from datakit.common import Camera, CameraKind, Limit, merge_cameras, merge_limits
 from datakit.common.geo import haversine_m, parse_maxspeed, rdp, sample_polyline
 from datakit.build_pack import tile_of, tile_bbox
-from datakit.sources.osm_pbf import (
-    _apply_enforcement_relations, _kind, _limit_points, _zone_limit, _struct_kind,
-)
+from datakit.sources.osm_pbf import _limit_points, _zone_limit, _struct_kind
 
 
 class Geo(unittest.TestCase):
@@ -113,12 +111,7 @@ class Pack(unittest.TestCase):
         self.assertEqual(m["tiles"], [list(t) for t in sorted(want)])
 
 
-class Relations(unittest.TestCase):
-    def test_kind_from_enforcement(self):
-        self.assertEqual(_kind({"enforcement": "average_speed"}), CameraKind.SECTION)
-        self.assertEqual(_kind({"enforcement": "traffic_signals"}), CameraKind.RED_LIGHT)
-        self.assertEqual(_kind({"highway": "speed_camera"}), CameraKind.FIXED)
-
+class Tags(unittest.TestCase):
     def test_zone_limit(self):
         # (típico, lado baixo)
         self.assertEqual(_zone_limit({"zone:maxspeed": "BR:urban"}), (60, 50))
@@ -133,43 +126,6 @@ class Relations(unittest.TestCase):
         self.assertEqual(_struct_kind({"tunnel": "yes"}), "TUNNEL")
         self.assertIsNone(_struct_kind({"bridge": "no"}))
         self.assertIsNone(_struct_kind({}))
-
-    def test_maxspeed_relation_promotes_from_node_to_section(self):
-        cams = [Camera(-16.0, -49.0, CameraKind.FIXED, 80, "OSM", True)]
-        node_pt = {1: (-16.0, -49.0), 2: (-16.05, -49.0)}
-        _apply_enforcement_relations([("maxspeed", 1, 2, None, 80)], node_pt, {1: 0}, cams, None)
-        self.assertEqual(cams[0].kind, CameraKind.SECTION)
-        self.assertAlmostEqual(cams[0].end_lat, -16.05)
-        self.assertEqual(len(cams), 1)  # promovido, não duplicado
-
-    def test_relation_keeps_direction_and_hint(self):
-        cams = [Camera(-16.0, -49.0, CameraKind.FIXED, 80, "OSM", True, direction_deg=180, heading_hint="S")]
-        node_pt = {1: (-16.0, -49.0), 2: (-16.05, -49.0)}
-        _apply_enforcement_relations([("maxspeed", 1, 2, None, 80)], node_pt, {1: 0}, cams, None)
-        self.assertEqual(cams[0].kind, CameraKind.SECTION)
-        self.assertEqual((cams[0].direction_deg, cams[0].heading_hint), (180, "S"))
-
-    def test_section_appends_when_from_not_emitted(self):
-        cams = []
-        node_pt = {10: (-15.0, -48.0), 11: (-15.02, -48.0)}
-        _apply_enforcement_relations([("average_speed", 10, 11, None, 60)], node_pt, {}, cams, None)
-        self.assertEqual(len(cams), 1)
-        self.assertEqual(cams[0].kind, CameraKind.SECTION)
-        self.assertEqual(cams[0].limit_kmh, 60)
-
-    def test_traffic_signals_relation_is_red_light(self):
-        cams = []
-        node_pt = {5: (-20.0, -44.0)}
-        _apply_enforcement_relations([("traffic_signals", 5, None, None, None)], node_pt, {}, cams, None)
-        self.assertEqual(len(cams), 1)
-        self.assertEqual(cams[0].kind, CameraKind.RED_LIGHT)
-        self.assertIsNone(cams[0].end_lat)
-
-    def test_from_only_relation_fills_limit_not_kind(self):
-        cams = [Camera(-16.0, -49.0, CameraKind.FIXED, None, "OSM", True)]
-        _apply_enforcement_relations([("maxspeed", 1, None, None, 60)], {1: (-16.0, -49.0)}, {1: 0}, cams, None)
-        self.assertEqual(cams[0].kind, CameraKind.FIXED)  # sem 'to' -> tipo não muda
-        self.assertEqual(cams[0].limit_kmh, 60)           # mas herda o limite da relação
 
 
 if __name__ == "__main__":

@@ -790,6 +790,32 @@ se troca a identificação do cliente para passar. A edição de 2026 lida antes
 qualquer radar publicado (medida crua, sem os filtros nem a conferência no mapa). Para integrar, falta a autorização ou um endereço de dados
 da própria SMTT.
 
+### Relações de fiscalização do OSM: o radar é o aparelho (2026-12-28)
+
+Além do nó `highway=speed_camera`, o OSM descreve o radar por uma relação `type=enforcement`. Pela documentação
+([Relation:enforcement](https://wiki.openstreetmap.org/wiki/Relation:enforcement)), `device` é o aparelho, `from` é o lugar
+da placa de aviso, antes dele, e `to`, onde a fiscalização acaba. `enforcement=maxspeed` é um radar comum; o radar de trecho,
+que mede a velocidade média entre dois pontos, é `enforcement=average_speed`.
+
+O gerador lia outra coisa: todo `maxspeed` com `from` e `to` virava radar de trecho, na posição do `from`. Medido nos
+extratos de novembro (1.058 relações, 36 delas desativadas: 613 `maxspeed`, 319 `traffic_signals`, 110 `access`, nenhuma
+`average_speed`) e na edição de 2026-12-27:
+
+* os 445 `SECTION` publicados tinham de 1 a 693 m do começo ao fim: nenhum é radar de trecho;
+* em 176 deles o aparelho também estava no arquivo, como `FIXED`, a 56 m na mediana e a até 693 m: um radar, dois avisos;
+* nos 192 aparelhos com duas relações (velocidade e avanço de sinal), saía ainda um `RED_LIGHT` no mesmo `from`.
+
+Agora sai um radar por aparelho, na posição dele, com o limite da relação se o nó não trouxer; o que mede velocidade é `FIXED`
+mesmo que também pegue o avanço de sinal, como nas listas da CET, de Curitiba e de Santo André. Sem aparelho marcado (30
+relações), fica a ponta onde a fiscalização acaba. Com os mesmos extratos, os pontos de radar do OSM passam de 10.440 para
+9.999: nenhum radar de trecho, 150 avanços de sinal em vez de 331, e nenhum lugar perde o radar, fora um aparelho que o próprio
+nó diz desativado (`disused:highway`) e um medidor de altura (`enforcement=maxheight`), que não é radar.
+
+O sentido do trânsito vai do `from` ao `to`, e bate com a via de mão única onde os nós estão em 453 de 472 relações. Não é
+usado: o radar do OSM continua sem sentido, que avisa dos dois lados. Também não é usada a posição do nó: 5.909 dos 9.976 radares
+do OSM estão dentro de uma pista de mão única, mas, onde a lista oficial tem radar nos dois sentidos, em 14 de 78 lugares o OSM
+só tem o nó de um lado, e com sentido o outro lado perderia o aviso.
+
 ### Pontos de atenção do OSM (2026-11-08)
 
 Ideia tirada dos apps de alerta Super Tripper (Pod e Dash), que além dos radares avisam de perigos na via e de pontos de
