@@ -153,6 +153,12 @@ O `publish.py` não monta os arquivos se:
 | trechos com buracos (levantamento mensal do DNIT) | 60% | 50 |
 | trechos com acidentes de moto (ano da PRF) | 50% | 20 |
 
+A queda da contagem de **radares** ainda é conferida no mapa, porque ela cai também quando sai uma repetição (o DER-SP listava
+290 radares duas vezes, e o OSM dava a placa de aviso além do aparelho). O `publish.py` compara o `radares.csv` publicado com o
+novo: conta como perdido o radar ativo sem nenhum outro, da mesma fonte e sem sentido oposto, a até 300 m. Se os perdidos ficam
+dentro dos mesmos 5% ou 50, a queda vira aviso; se não, barra. A fonte tem de ser a mesma porque o radar do OSM na esquina não
+substitui o que a prefeitura deixou de responder.
+
 O banco SQLite de cada estado não precisa de trava própria de contagem: o build confere que ele tem, por tipo, o mesmo
 número de registros dos CSVs da geração (e o `integrity_check`); se não tiver, o estado sai sem o banco e a falha
 (`sqlite <UF>`) barra a publicação. O sha256 dele é conferido como o dos CSVs.

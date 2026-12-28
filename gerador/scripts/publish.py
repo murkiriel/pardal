@@ -19,6 +19,7 @@ dist sai de brasil/ e estados/ também.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -26,7 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import List, Optional
+from typing import Callable, List, Optional, Tuple
 
 GENERATOR_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(GENERATOR_DIR)
@@ -78,6 +79,9 @@ _COUNT_FIELDS = (
     ("potholes", "trechos com buracos", 0.60, 50),
     ("moto_accidents", "trechos com acidentes de moto", 0.50, 20),
 )
+# A contagem de radares também cai quando sai uma repetição, e aí nenhum lugar fica sem aviso: o DER-SP listava 290 radares duas
+# vezes, e o OSM dava a placa de aviso além do aparelho. Por isso a queda dela é conferida no mapa (places_gone).
+SAME_PLACE_M = 300.0
 
 
 def published_files(dist: str) -> List[str]:
@@ -106,9 +110,49 @@ def _sha(path: str) -> str:
     return h.hexdigest()
 
 
-def drops(published: dict, new: dict) -> List[str]:
+def places_gone(published_csv: str, new_csv: str) -> Tuple[int, int]:
+    """(radares ativos publicados que não têm nenhum correspondente na lista nova, quantos eram). O correspondente está a até
+    SAME_PLACE_M, vem de uma das mesmas fontes e não é do sentido oposto. A fonte conta: com a CET-SP fora do ar, 121 dos 258
+    radares que só ela tem ficam perto de um do OSM, que é outro radar."""
+    sys.path.insert(0, GENERATOR_DIR)
+    from datakit.common.geo import angle_diff
+    from datakit.common.spatial import Grid
+
+    def active(path: str) -> List[dict]:
+        with open(path, newline="", encoding="utf-8") as f:
+            return [r for r in csv.DictReader(f) if r["active"] != "0"]
+
+    def same(a: dict, b: dict) -> bool:
+        ways = [float(r["direction_deg"]) for r in (a, b) if r["direction_deg"]]
+        return bool(set(a["source"].split("+")) & set(b["source"].split("+"))) and (len(ways) < 2 or angle_diff(*ways) <= 90)
+
+    grid = Grid(SAME_PLACE_M, ((float(r["lat"]), float(r["lng"]), r) for r in active(new_csv)))
+    before = active(published_csv)
+    gone = sum(not any(same(r, other) for _, other in grid.within(float(r["lat"]), float(r["lng"]))) for r in before)
+    return gone, len(before)
+
+
+def only_repeats(repo: str, dist: str, uf: str) -> bool:
+    """A queda da contagem de radares do estado é só de repetição? Pelos limites dela, agora em lugares que ficam sem radar. Sem
+    um dos dois arquivos não há como dizer, e a queda barra."""
+    old, new = (os.path.join(root, "estados", uf, "radares.csv") for root in (repo, dist))
+    try:
+        gone, total = places_gone(old, new)
+    except (OSError, KeyError, ValueError) as e:
+        print(f"{uf}: não deu para comparar os radares no mapa ({type(e).__name__})")
+        return False
+    _, _, max_drop, min_lost = next(f for f in _COUNT_FIELDS if f[0] == "cameras")
+    if gone >= min_lost and gone > total * max_drop:
+        return False
+    print(f"aviso (não bloqueia): {uf} tem menos radares, mas só {gone} dos {total} lugares ativos ficam sem nenhum da mesma "
+          f"fonte a até {SAME_PLACE_M:.0f} m: o resto era repetição")
+    return True
+
+
+def drops(published: dict, new: dict, repeats: Callable[[str], bool] = lambda uf: False) -> List[str]:
     """Cada estado (e o Brasil) do catálogo publicado que sumiu do novo ou caiu demais em alguma contagem
-    (_COUNT_FIELDS). Arquivo que sai do catálogo conta como zero. Vazio = pode publicar."""
+    (_COUNT_FIELDS). Arquivo que sai do catálogo conta como zero. `repeats(uf)`: a queda de radares do estado é só de
+    repetição (only_repeats). Vazio = pode publicar."""
     out = []
     new_ufs = new.get("ufs") or {}
     for uf, old in sorted((published.get("ufs") or {}).items()):
@@ -121,7 +165,7 @@ def drops(published: dict, new: dict) -> List[str]:
             b = (current.get("counts") or {}).get(key) or 0
             if old.get(key) and not current.get(key):
                 b = 0
-            if a and b < a * (1 - max_drop) and a - b >= min_lost:
+            if a and b < a * (1 - max_drop) and a - b >= min_lost and not (key == "cameras" and b and repeats(uf)):
                 out.append(f"{uf}: {label} {a} -> {b} ({(b - a) / a:+.0%})")
         # o banco SQLite (release_asset) tem as mesmas contagens dos CSVs (conferidas no build); sumir é queda
         if old.get("sqlite") and not current.get("sqlite"):
@@ -232,7 +276,7 @@ def main(argv=None) -> int:
         published = os.path.join(args.repo, OLD_CATALOG)
     if os.path.exists(published):
         with open(published, encoding="utf-8") as f:
-            problems = drops(json.load(f), cat)
+            problems = drops(json.load(f), cat, lambda uf: only_repeats(args.repo, args.dist, uf))
         if problems and not args.accept_drop:
             sys.exit("queda grande em relação ao que está publicado (fonte fora do ar no build?):\n  "
                      + "\n  ".join(problems)

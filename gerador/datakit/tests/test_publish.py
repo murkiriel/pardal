@@ -6,6 +6,7 @@ import importlib.util
 import os
 import re
 import subprocess
+import tempfile
 import unittest
 
 import requests
@@ -89,6 +90,66 @@ class Drops(unittest.TestCase):
 
     def test_first_publication_has_nothing_to_compare(self):
         self.assertEqual(pub.drops({}, self.OLD), [])
+
+
+class RepeatsThatLeave(unittest.TestCase):
+    """A contagem de radares cai quando sai uma repetição, e nenhum lugar fica sem aviso: a queda é conferida no mapa."""
+    HEAD = "lat,lng,kind,limit_kmh,source,active,end_lat,end_lng,direction_deg\n"
+
+    def _run(self, before, after):
+        """O publish.py de verdade, sobre um repositório e um dist com um estado: (saiu com erro?, o que ele disse)."""
+        import contextlib
+        import hashlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            for root, rows in (("repo", before), ("dist", after)):
+                text = self.HEAD + "".join(f"{lat:.6f},{lng:.6f},FIXED,60,{source},{active},,,{way}\n" for lat, lng, source, active, way in rows)
+                os.makedirs(os.path.join(tmp, root, "estados", "SP"))
+                os.makedirs(os.path.join(tmp, root, "brasil"))
+                with open(os.path.join(tmp, root, "estados", "SP", "radares.csv"), "w", encoding="utf-8") as f:
+                    f.write(text)
+                cat = {"ufs": {"SP": {"counts": {"cameras": len(rows)}, "cameras": {
+                    "file": "estados/SP/radares.csv", "count": len(rows), "sha256": hashlib.sha256(text.encode()).hexdigest()}}}}
+                with open(os.path.join(tmp, root, "catalogo.json"), "w", encoding="utf-8") as f:
+                    json.dump(cat, f)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                try:
+                    pub.main(["--repo", os.path.join(tmp, "repo"), "--dist", os.path.join(tmp, "dist"), "--packs", tmp])
+                    refused = ""
+                except SystemExit as e:
+                    refused = str(e.code)
+            return refused, out.getvalue()
+
+    # 1.000 radares a 1,1 km um do outro; em 100 deles, a mesma fonte repete o radar 110 m adiante
+    ALONE = [(-23.0 + i / 100, -47.0, "DER-SP", 1, "") for i in range(1000)]
+    TWICE = [(lat + 0.001, lng, source, on, way) for lat, lng, source, on, way in ALONE[:100]]
+
+    def test_radars_listed_twice_may_leave(self):
+        refused, said = self._run([*self.ALONE, *self.TWICE], self.ALONE)
+        self.assertEqual("", refused)
+        self.assertIn("SP tem menos radares, mas só 0 dos 1100 lugares ativos ficam sem nenhum da mesma fonte a até 300 m", said)
+
+    def test_places_left_without_a_radar_stop_it(self):
+        refused, _ = self._run([*self.ALONE, *self.TWICE], [*self.ALONE[100:], *self.ALONE[:20]])
+        self.assertIn("SP: radares 1100 -> 920 (-16%)", refused)
+
+    def test_a_source_down_is_not_a_repeat_of_the_osm_next_to_it(self):
+        both = [r for lat, lng, _, on, way in self.ALONE[:500] for r in ((lat, lng, "CET-SP", on, way), (lat + 0.001, lng, "OSM", on, way))]
+        refused, _ = self._run(both, both[1::2])
+        self.assertIn("SP: radares 1000 -> 500 (-50%)", refused)
+        joined = [(lat, lng, "CET-SP+OSM", on, way) for lat, lng, _, on, way in both]       # o que o OSM também tem continua dele
+        self.assertEqual("", self._run(joined, both[1::2])[0])
+
+    def test_the_other_direction_or_an_inactive_one_does_not_replace_it(self):
+        two_ways = [(lat, lng, source, on, way) for lat, lng, source, on, _ in self.ALONE[:300] for way in ("0", "180")]
+        self.assertIn("600 -> 300", self._run(two_ways, two_ways[::2])[0])
+        self.assertIn("1100 -> 1000", self._run([*self.ALONE, *self.TWICE], [(*r[:3], 0, "") for r in self.ALONE])[0])
+
+    def test_without_the_file_to_compare_the_drop_stops_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(pub.only_repeats(tmp, tmp, "SP"))
 
 
 class Failures(unittest.TestCase):
