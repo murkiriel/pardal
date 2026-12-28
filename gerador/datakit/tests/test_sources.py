@@ -817,6 +817,25 @@ class Rio(unittest.TestCase):
             self.assertLessEqual(haversine_m((a.lat, a.lng), (b.lat, b.lng)), 160)
 
 
+class SourceChecker(unittest.TestCase):
+    def test_every_source_module_is_checked(self):
+        """scripts/check_sources.py diz se cada fonte responde daqui; faltavam a PRF, o DER-MG, a SIE-SC, Curitiba e mais três."""
+        import ast
+        import importlib
+        import pkgutil
+        from datakit import sources
+        with open(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "check_sources.py"), encoding="utf-8") as f:
+            nodes = list(ast.walk(ast.parse(f.read())))
+        used = {(n.value.id, n.attr) for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+        used |= {(n.args[0].id, "PBI_VIEW") for n in nodes
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_pbi" and isinstance(n.args[0], ast.Name)}
+        modules = {m.name: importlib.import_module(f"datakit.sources.{m.name}")
+                   for m in pkgutil.iter_modules(sources.__path__) if not m.name.startswith("_")}
+        checked = {getattr(modules[name], attr, None) for name, attr in used if name in modules}
+        self.assertEqual([], [name for name, module in modules.items()
+                              if not {v for v in vars(module).values() if isinstance(v, str) and v.startswith("http")} & checked])
+
+
 class BhDf(unittest.TestCase):
     def test_utm_23s(self):
         lat, lng = utm_to_latlng(612616.59, 7796867.80, 23)

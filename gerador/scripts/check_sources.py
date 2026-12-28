@@ -23,9 +23,9 @@ import requests  # noqa: E402
 
 from datakit.common import ufpoly  # noqa: E402
 from datakit.sources import (  # noqa: E402
-    _powerbi, ageto_to, antt, antt_placas, bh, cet_sp, cnefe, der_go, der_pe, der_se, der_sp, detran_ma,
-    df_detran, dnit, inmetro, joinville, juiz_de_fora, mogi_sp, municipal, osm_pbf, rio, santo_andre, seinfra_ba, semtran_pvh, snv,
-    transalvador,
+    _powerbi, ageto_to, antt, antt_pedagio, antt_placas, bh, cet_sp, cnefe, der_go, der_mg, der_pe, der_se, der_sp, detran_ma,
+    df_detran, dnit, dnit_icm, eptc, inmetro, joinville, juiz_de_fora, mogi_sp, municipal, osm_pbf, prf_concessions,
+    prf_fines, prf_portable_radar, rio, santo_andre, sc_portable_radar, seinfra_ba, semtran_pvh, snv, transalvador,
 )
 from datakit.sources._http import UA  # noqa: E402
 
@@ -51,9 +51,9 @@ def _curl(url):
     return int(p.stdout or 0), b""
 
 
-def _pbi():
-    key = _powerbi.resource_key(cet_sp.PBI_VIEW)
-    return 200, str(_powerbi.model_id(cet_sp.PBI_API, key)).encode()
+def _pbi(source):
+    key = _powerbi.resource_key(source.PBI_VIEW)
+    return 200, str(_powerbi.model_id(source.PBI_API, key)).encode()
 
 
 def _webdav():
@@ -66,14 +66,23 @@ SOURCES = [
     # (fonte, o que é, função que faz a requisição)
     ("DNIT (PNCV)", "catálogo CKAN dos radares federais", lambda: _req("GET", dnit.CKAN)),
     ("DNIT (SNV)", "rotas com km, WebDAV", _webdav),
+    ("DNIT (buracos, ICM)", "catálogo CKAN", lambda: _req("GET", dnit_icm.CKAN)),
     ("ANTT (radares)", "catálogo CKAN", lambda: _req("GET", antt.CKAN)),
     ("ANTT (placas)", "catálogo CKAN", lambda: _req("GET", antt_placas.CKAN)),
+    ("ANTT (pedágios)", "catálogo CKAN", lambda: _req("GET", antt_pedagio.CKAN)),
+    ("PRF (concessões)", "página com a tabela de radares fixos", lambda: _req("GET", prf_concessions.PAGE)),
+    ("PRF (portátil)", "página dos trechos críticos", lambda: _req("GET", prf_portable_radar.PAGE)),
+    ("PRF (multas e acidentes)", "página dos dados abertos", lambda: _req("GET", prf_fines.PAGE)),
     ("Inmetro", "medidores de SP (json)", lambda: _req("GET", inmetro.URL.format(uf="SP"))),
     ("DER-GO (lista)", "página com a lista de equipamentos em PDF", lambda: _req("GET", der_go.PAGE)),
     ("DER-GO (malha)", "KMZ do mapa rodoviário (HEAD)", lambda: _req("HEAD", der_go.MAP_KMZ)),
     ("Artesp", "planilha de recursos (xlsx)", lambda: _req("GET", der_sp.ARTESP_XLSX)),
     ("DER-SP", "planilha de radares (xlsx)", lambda: _req("GET", der_sp.DER_SP_OWN_XLSX)),
     ("DER-SP (limites)", "lista da página Localização de radares (xml)", lambda: _req("GET", der_sp.DER_SP_LISTING_XML)),
+    ("DER-MG (lista)", "página com a lista de radares", lambda: _req("GET", der_mg.PAGE)),
+    ("DER-MG (malha)", "WFS da rede estadual (HEAD)", lambda: _req("HEAD", der_mg.NETWORK_URL)),
+    ("DER-MG (municípios)", "API de localidades do IBGE", lambda: _req("GET", der_mg.TOWN_NAMES_URL)),
+    ("SIE-SC (portátil)", "lista em PDF", lambda: _req("GET", sc_portable_radar.PDF_URL)),
     ("DER-PE", "página com a tabela de lombadas", lambda: _req("GET", der_pe.URL)),
     ("DER-PE (mistos)", "página com a lista de equipamentos mistos", lambda: _req("GET", der_pe.MISTOS_URL)),
     ("DER-SE", "página com a planilha", lambda: _req("GET", der_se.PAGE)),
@@ -88,7 +97,9 @@ SOURCES = [
     ("Rio (lista)", "página da lista de radares", lambda: _req("GET", rio.LIST_PAGE)),
     ("Rio (geocodificador)", "ArcGIS da prefeitura", lambda: _req("GET", rio.GEOCODE, params={"SingleLine": "AVENIDA BRASIL 1000", "f": "json"})),
     ("Rio (trechos)", "ArcGIS da prefeitura", lambda: _req("GET", rio.SEGMENTS_URL, params={"where": "1=1", "returnCountOnly": "true", "f": "json"})),
-    ("CET-SP (radares)", "Power BI público", _pbi),
+    ("Curitiba (Setran)", "página da fiscalização eletrônica", lambda: _req("GET", municipal.CURITIBA_PAGE)),
+    ("Porto Alegre (EPTC)", "Power BI público", lambda: _pbi(eptc)),
+    ("CET-SP (radares)", "Power BI público", lambda: _pbi(cet_sp)),
     ("CET-SP (reserva)", "CSV da CET no GitHub (HEAD)", lambda: _req("HEAD", cet_sp.GITHUB_CSV)),
     ("Salvador (Transalvador)", "página do mapa", lambda: _req("GET", transalvador.PAGE)),
     ("Porto Velho (SEMTRAN)", "página com a planilha em PDF", lambda: _req("GET", semtran_pvh.PAGE)),
