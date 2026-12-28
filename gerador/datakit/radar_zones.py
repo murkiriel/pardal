@@ -74,10 +74,11 @@ def pieces(lines, km_from: float, km_to: float) -> List[Tuple[float, float, List
 def place(uf: str, valid_from: str, stretches: Sequence[RadarStretch], routes,
           fines: Optional[Mapping[Tuple[str, int, int], int]] = None) -> Tuple[List[RadarZone], int]:
     """(pedaços com geometria, trechos da UF sem linha no SNV) dos trechos de `uf`; `routes` é SnvRoutes ou None;
-    `fines`, as multas por (UF, BR, km), ou None sem a fonte (os pedaços ficam sem a contagem)."""
+    `fines`, as multas por (UF, BR, km), ou None sem a fonte (os pedaços ficam sem a contagem). A lista da PRF repete linhas
+    (107 das 3.012 de 08/11/2026, 42 delas em Minas): cada trecho sai uma vez, ou quem lê avisaria dele duas."""
     zones: List[RadarZone] = []
     unplaced = 0
-    for s in stretches:
+    for s in dict.fromkeys(stretches):
         if s.uf != uf:
             continue
         lines = routes.lines.get((s.br, uf), []) if routes is not None else []

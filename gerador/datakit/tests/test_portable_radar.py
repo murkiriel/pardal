@@ -106,6 +106,15 @@ class Place(unittest.TestCase):
         zones, unplaced = radar_zones.place("GO", "2026-10-03", [RadarStretch("GO", 60, 10.0, 20.0)], routes)
         self.assertEqual((0, [(10.0, 15.0), (15.0, 20.0)]), (unplaced, [(z.km_from, z.km_to) for z in zones]))
 
+    def test_a_stretch_the_list_repeats_comes_out_once(self):
+        # a lista de 08/11/2026 repete 107 das 3.012 linhas (BR-050/MG, km 40 a 50): o app avisava duas vezes na entrada
+        from datakit import radar_zones
+        routes = SnvRoutes({(20, "GO"): [_line(0.0, 50.0, -49.5, -49.0)]})
+        stretches = [RadarStretch("GO", 20, 10.0, 20.0), RadarStretch("GO", 20, 20.0, 30.0), RadarStretch("GO", 20, 10.0, 20.0),
+                     RadarStretch("GO", 153, 0.0, 10.0), RadarStretch("GO", 153, 0.0, 10.0)]
+        zones, unplaced = radar_zones.place("GO", "2026-10-03", stretches, routes)
+        self.assertEqual((1, [(10.0, 20.0), (20.0, 30.0)]), (unplaced, [(z.km_from, z.km_to) for z in zones]))
+
     def test_without_the_snv_every_stretch_is_counted_out(self):
         from datakit import radar_zones
         self.assertEqual(([], 1), radar_zones.place("GO", "2026-10-03", [RadarStretch("GO", 20, 10.0, 20.0)], None))
