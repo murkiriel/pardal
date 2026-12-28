@@ -2,6 +2,8 @@
 
     python -m unittest discover -s datakit/tests -t .
 """
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -252,6 +254,37 @@ class Inmetro(unittest.TestCase):
         out, st = inmetro_status.apply([cam], "GO", idx, snv, {})
         self.assertTrue(out[0].active)
         self.assertEqual(st["deactivated"], 0)
+
+
+class AnttRadars(unittest.TestCase):
+    # linhas do CSV de 29/09/2026 da ANTT; a de Joinville troca o limite do veículo leve (Inmetro, PRF e OSM dizem 100)
+    CSV = ("concessionaria;ano_do_pnv_snv;tipo_de_radar;rodovia;uf;km_m;Municipio;tipo_de_pista;sentido;situacao;data_da_inativacao;"
+           "latitude;longitude;velocidade_leve;velocidade_pesado\n"
+           "AUTOPISTA LITORAL SUL;2009;Controlador;BR-101;SC;40,9;Joinville;Principal;Crescente;Ativo;;-26,315402;-48,873726;10;80\n"
+           "AUTOPISTA FLUMINENSE;2019;Controlador;BR-101;RJ;55,389;Campos dos Goytacazes;Principal;Crescente;Ativo;;"
+           "-21,681822;-41,310949;60;60\n"
+           "AUTOPISTA LITORAL SUL;2009;Controlador;Contorno de Florianópolis;SC;40,94;Palhoça;Principal;Decrescente;Ativo;;"
+           "-27,65256;-48,724;100;80\n"
+           "LITORAL PIONEIRO;2019;Controlador;151;PR;297,8;Carambeí;Principal;Crescente;Ativo;;-24,8675;-50,037;60;60\n"
+           "VIA ARAUCÁRIA;2019;Controlador;Acesso BR-277;PR;3,32;Curitiba;Principal;Decrescente;Ativo;;-25,4305;-49,333098;80;80\n")
+
+    def _load(self):
+        from datakit.sources import antt
+        with mock.patch.object(antt, "ckan_resources", lambda url: []), mock.patch.object(antt, "newest", lambda *a: {"url": "x"}), \
+                mock.patch.object(antt, "get_bytes", lambda url: self.CSV.encode("latin-1")):
+            return antt.load("", routes=lambda: None)[0]
+
+    def test_the_road_and_km_only_of_a_federal_road(self):
+        """O contorno, o acesso e a PR-151 têm km próprio: casados com o medidor ou com a PRF pelo km de uma BR, seriam outro radar."""
+        self.assertEqual([(("BR", 101), 40.9), (("BR", 101), 55.389), None, None, None], [c.road_km for c in self._load()])
+
+    def test_a_radar_without_limit_takes_the_one_of_the_meter_at_its_km(self):
+        from datakit.context import _plates_only
+        with contextlib.redirect_stdout(io.StringIO()):
+            cams = _plates_only("ANTT", self._load()[:1])
+        idx = {(("BR", 101), "SC"): [(40.9, True, 100), (41.08, True, 80), (40.94, False, 60)]}
+        out, st = inmetro_status.apply(cams, "SC", idx, SnvRoutes({}), {})
+        self.assertEqual(([(100, True)], 1), ([(c.limit_kmh, c.active) for c in out], st["limits_filled"]))
 
 
 class AnttSigns(unittest.TestCase):

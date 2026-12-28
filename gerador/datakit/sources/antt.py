@@ -2,6 +2,8 @@
 
 CSV com latitude/longitude prontos, delimitado por ';', encoding latin-1. Só os 'Ativo'.
 'velocidade_leve' vira o limite (é o do veículo leve, serve pra moto). source="ANTT".
+'rodovia' e 'km_m' vão em road_km: por eles a montagem confere a coordenada (road_check.py), acha o mesmo radar na
+planilha da PRF (prf_concessions.py) e dá ao radar sem limite o do medidor do Inmetro (inmetro_status.py).
 'sentido' (Crescente/Decrescente) vira direction_deg pela rota do SNV da BR (ver
 common/direction.py); "Crescente/Decrescente" fica vazio (os dois sentidos).
 """
@@ -14,7 +16,7 @@ from typing import Callable, List, Optional, Tuple
 
 from datakit.context import SourceData, BuildContext
 from datakit.common import Camera, CameraKind, Limit, in_bbox
-from datakit.common.lrs import SnvRoutes
+from datakit.common.lrs import SnvRoutes, parse_road
 from datakit.common.direction import direction_on, parse_increasing
 from datakit.sources import snv
 from datakit.sources._http import ckan_resources, get_bytes, in_br, newest, to_float
@@ -32,7 +34,7 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
     reader = csv.reader(io.StringIO(text), delimiter=";")
     header = [h.strip().lower() for h in next(reader)]
     idx = {name: header.index(name) for name in
-           ("latitude", "longitude", "situacao", "velocidade_leve", "rodovia", "uf", "sentido")
+           ("latitude", "longitude", "situacao", "velocidade_leve", "rodovia", "uf", "sentido", "km_m")
            if name in header}
     if not {"latitude", "longitude", "situacao"} <= idx.keys():
         raise RuntimeError(f"colunas ANTT inesperadas: {header}")
@@ -56,9 +58,18 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
         direction = None
         if snv_routes is not None:
             direction = _direction(snv_routes, row, idx, lat, lng)
-        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, limit, "ANTT", True,
-                          direction_deg=direction))
+        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, limit, "ANTT", True, direction_deg=direction,
+                          road_km=_road_km(row, idx)))
     return out, []
+
+
+def _road_km(row, idx) -> Optional[Tuple[Tuple[str, int], float]]:
+    """(("BR", 101), 55.389). O acesso ("Acesso BR-277"), o contorno e a rodovia só com o número ("151", a PR-151) têm km
+    próprio, que não é o de uma BR: None."""
+    if "rodovia" not in idx or "km_m" not in idx or not row[idx["rodovia"]].strip().upper().startswith("BR"):
+        return None
+    road, km = parse_road(row[idx["rodovia"]]), to_float(row[idx["km_m"]])
+    return (road, km) if road is not None and km is not None else None
 
 
 def _direction(routes, row, idx, lat: float, lng: float) -> Optional[int]:

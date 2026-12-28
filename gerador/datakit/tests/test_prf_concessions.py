@@ -7,6 +7,8 @@ gov.br, sem licença escrita, endereço que muda): com ela fora do ar, o Pardal 
 registrada. Uso (decisão do dono, opção C): o radar do pacote que a planilha dá como inoperante ou vencido, sem
 equipamento ativo dela por perto, sai inativo; o ativo dela sem radar nenhum por perto entra, com a fonte "PRF".
 """
+import contextlib
+import io
 import tempfile
 import unittest
 from unittest import mock
@@ -119,6 +121,77 @@ class Apply(unittest.TestCase):
         from datakit.sources import prf_concessions
         cams, _ = prf_concessions.apply([], [self.R("ACTIVE", "GO", 153, 76.0, False, -13.40, -49.1, 60)], None)
         self.assertEqual([None], [c.direction_deg for c in cams])
+
+
+def _antt(br, km, lat, lng, **more):
+    return Camera(lat, lng, source="ANTT", road_km=(("BR", br), km), **more)
+
+
+class SameKm(unittest.TestCase):
+    """A ANTT e a planilha dão a mesma BR e o mesmo km, com a coordenada digitada à parte. São linhas reais das duas (08/11/2026)."""
+
+    def _apply(self, cams, records, gaps=None):
+        from datakit.road_check import Places
+        from datakit.sources import prf_concessions
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got, stats = prf_concessions.apply(cams, records, None, Places(gaps or {}, [*cams, *records]))
+        return got, stats, out.getvalue()
+
+    def _rec(self, uf, br, km, lat, lng, state="ACTIVE", light=60, increasing=True):
+        from datakit.sources import prf_concessions
+        return prf_concessions.Record(state, uf, br, km, increasing, lat, lng, light)
+
+    def test_the_equipment_the_pack_has_a_little_apart_does_not_come_in_again(self):
+        """BR-364, Jataí, km 116,3: 311 m entre as duas listas. Saía em dobro."""
+        cams = [_antt(364, 116.3, -18.290596, -51.165266, limit_kmh=80)]
+        got, stats, _ = self._apply(cams, [self._rec("GO", 364, 116.3, -18.289894, -51.168117, light=80, increasing=up) for up in (True, False)])
+        self.assertEqual((cams, 0), (got, stats["added"]))
+        # sem radar da ANTT ativo naquele km, entra
+        self.assertEqual(1, self._apply([], [self._rec("GO", 364, 116.3, -18.289894, -51.168117)])[1]["added"])
+
+    def test_a_radar_with_the_place_of_another_km_goes_and_the_right_one_comes_in(self):
+        """BR-116, MG, km 497,22: a ANTT o põe em Inhapim, a 25 km dali, longe dos vizinhos 487 e 499."""
+        near = [_antt(116, 487.155, -19.45284, -42.1292), _antt(116, 499.436, -19.558872, -42.123319)]
+        wrong = _antt(116, 497.22, -19.32262, -42.07341, limit_kmh=50)
+        got, stats, log = self._apply([*near, wrong], [self._rec("MG", 116, 497.22, -19.54110203, -42.12605514, light=50)])
+        self.assertEqual([*near, Camera(-19.54110203, -42.12605514, limit_kmh=50, source="PRF")], got)
+        self.assertEqual(1, stats["added"])
+        self.assertIn("MG: radar da ANTT em -19.322620,-42.073410 (BR-116 km 497.22): a PRF o põe em -19.541102,-42.126055", log)
+
+    def test_a_radar_the_osm_also_saw_stays(self):
+        near = [_antt(116, 487.155, -19.45284, -42.1292), _antt(116, 499.436, -19.558872, -42.123319)]
+        seen = Camera(-19.32262, -42.07341, source="ANTT+OSM", road_km=(("BR", 116), 497.22))
+        self.assertIn(seen, self._apply([*near, seen], [self._rec("MG", 116, 497.22, -19.54110203, -42.12605514)])[0])
+
+    def test_the_place_that_no_neighbour_confirms_is_not_proof(self):
+        """BR-364, GO, km 166: quem erra é a planilha (a 50 km dali); e sem vizinho nenhum não dá para dizer quem erra."""
+        near = [_antt(364, 159.15, -18.094142, -51.497463), _antt(364, 172.8, -17.999415, -51.57282)]
+        right = _antt(364, 166.0, -18.051328, -51.544559)
+        for cams in ([*near, right], [right]):
+            got, stats, _ = self._apply(cams, [self._rec("GO", 364, 166.0, -18.298209, -51.148596)])
+            self.assertEqual((cams, 0), (got, stats["added"]))
+
+    def test_the_ring_road_repeats_the_km_of_the_road(self):
+        """A BR-101 tem um km 40,9 em Joinville e outro no Contorno de Florianópolis, a 149 km: são dois radares."""
+        joinville = [_antt(101, 40.9, -26.315402, -48.873726), _antt(101, 48.77, -26.3802, -48.8516), _antt(101, 50.511, -26.39035, -48.839967)]
+        ring = [self._rec("SC", 101, km, lat, lng, light=100) for km, lat, lng in (
+            (39.462, -27.639047, -48.725593), (40.94, -27.65256, -48.724), (43.4, -27.670754, -48.708382))]
+        got, stats, _ = self._apply(joinville, ring)
+        self.assertEqual((joinville, 3), (got[:3], stats["added"]))
+
+    def test_a_record_far_from_its_road_is_ignored(self):
+        """BR-163, MS, km 491,8, com a longitude "-54,0": não entra, nem desliga o radar que está perto dela."""
+        near = [_antt(163, 487.5, -20.419893, -54.546449), _antt(163, 493.27, -20.37837, -54.53802)]
+        bystander = Camera(-20.38728, -54.0004, source="DNIT")
+        far = {(-20.38728, -54.0, ("BR", 163)): float("inf")}
+        for state in ("ACTIVE", "EXPIRED"):
+            got, stats, _ = self._apply([*near, bystander], [self._rec("MS", 163, 491.8, -20.38728, -54.0, state)], far)
+            self.assertEqual(([*near, bystander], {"records": 1, "retired": 0, "added": 0}), (got, stats))
+
+    def test_only_a_limit_a_sign_shows(self):
+        got, _, _ = self._apply([], [self._rec("GO", 364, 116.3, -18.289894, -51.168117, light=75)])
+        self.assertEqual([None], [c.limit_kmh for c in got])
 
 
 class Context(unittest.TestCase):

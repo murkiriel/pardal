@@ -514,6 +514,8 @@ oficiais, e o estudo técnico do DER, o PDF assinado que a página liga em cada 
 | SP-123 km 5,762 (CEV250297) | 80 | 100 | 80 no Norte, 100 no Sul | 100 |
 
 Os cinco primeiros têm um estudo só para o lugar, e o limite dele entra pelo `correcoes.csv` (2026-12-25, lido na imagem do PDF).
+O do km 275 da SP-304 sai desde 2026-12-28 no ponto da Artesp (-22,394750, -48,433069): a lista do DER o punha no lugar do km 278, a
+3,1 km dali, em cima dos radares de 60 km/h.
 O da SP-123 continua sem limite: o ponto vale para os dois sentidos, e o limite muda de um para o outro.
 
 O estudo não serve de fonte automática: o PDF não tem texto que se extraia (as letras não têm tabela de caracteres), só a imagem.
@@ -570,6 +572,28 @@ SPA-228/225 km 3,3). A falta na lista do DER não desliga nenhum radar.
 
 No total, os radares ativos do DER-SP vão de 1.594 para 1.462, e os ativos sem limite, de 447 para 55. Os que saem continuam no
 arquivo com `active=0`, como os outros desativados.
+
+### DER-SP — o mesmo radar nas duas listas (2026-12-28)
+
+A lista da Artesp (concessões) e a do DER se sobrepõem: 421 dos 719 radares ativos da Artesp com rodovia e km estão também na do
+DER, na mesma rodovia, no mesmo km e no mesmo sentido. A posição quase nunca é igual, e a junção por posição só via os iguais: na
+edição de 2026-12-27, 290 saíam em dobro, 196 deles a mais de 30 m um do outro (dois avisos para um radar) e 41 a mais de 1 km (um
+dos dois num lugar errado).
+
+Agora o radar ativo listado mais de uma vez no mesmo km (a até 20 m; ou a até 150 m, se as posições estão a até 300 m) e no mesmo
+sentido vira um só (`road_check.join_lists`). A linha sem sentido é o mesmo radar das que têm. A posição que fica, nesta ordem:
+
+1. a que não está fora do lugar (a seção "Radar de rodovia no lugar errado");
+2. entre posições a mais de 300 m uma da outra, a que menos vizinhos de km deixa perto ou longe demais: a reta até cada um não passa da
+   diferença de km mais 500 m, nem fica abaixo de 30% dela (menos 300 m);
+3. a que está ao lado da rodovia (a até 60 m): cada lista tem 17 radares ativos com três casas decimais ou menos na coordenada;
+4. a do DER, a lista mais nova.
+
+O limite e o rumo que faltarem na posição escolhida vêm da outra. São 79 junções com posições a mais de 300 m, conferidas uma a uma.
+Os vizinhos costumam decidir com folga: na SP-333 km 320, a posição da Artesp não casa com nenhum dos 21, e a do DER, com 18. A lista
+do DER também erra: no km 76,9 da SP-99 ela repete o lugar do 82,1, e no 275 da SP-304, o do 278.
+
+As linhas ativas com rodovia e km vão de 1.803 para 1.287, e os lugares diferentes, de 1.491 para 1.237.
 
 ### Inmetro fora do ar (2026-12-24)
 
@@ -727,6 +751,42 @@ que traz o endereço guarda as ruas dele no radar, e a montagem as procura entre
 ponto, o ponto sai, com uma linha no registro; o medidor do Inmetro preso a ele volta a ser procurado pelo endereço. Rua que o OSM
 não tem com aquele nome não prova nada, e o ponto fica. Com o OSM de novembro, os pontos certos ficam a até 37 m (Santo André),
 126 m (São Luís) e 14 m (Juiz de Fora) de uma rua citada, e os errados de Santo André, de 237 m a 2,9 km.
+
+### Radar de rodovia no lugar errado: a rodovia e o km que a fonte cita (2026-12-28)
+
+A ANTT, o DER-SP e a planilha das concessões da PRF dão, para cada radar, a rodovia, o km e a coordenada, digitados à mão. Um
+algarismo trocado põe o radar a quilômetros dali, às vezes em cima de uma rua qualquer, onde o aviso é falso. A montagem confere a
+posição com duas provas independentes (`datakit/road_check.py`):
+
+* **a rodovia:** a distância até a via mais perto do OSM com o `ref` dela, medida na mesma leitura do extrato que tira os radares;
+* **o km:** a reta entre dois radares da mesma rodovia não passa da diferença de km entre eles.
+
+Sai o radar que falha nas duas: a mais de 2 km da rodovia **e** desmentido por pelo menos um vizinho de km. Só é vizinho o radar que
+está na rodovia dele; senão um fora do lugar desmentiria os certos. Medido com o OSM de novembro:
+
+| Lista | Com rodovia e km | A mais de 2 km da rodovia | Fora do lugar |
+|---|---|---|---|
+| DER-SP (Artesp e DER) | 1.883 | 30 | 26 |
+| ANTT | 1.180 | 10 | 10 |
+| PRF (concessões) | 1.250 | 12 | 12 |
+
+Os 48 foram conferidos um a um e estão a 2,5 km ou mais. Os outros quatro do DER-SP estão certos: ficam no trecho urbano da SP-225 em
+Jaú, onde o OSM não põe o `ref`, a 2,3 km no máximo, e nenhum vizinho os desmente. Rodovia que o OSM da região não tem não prova nada.
+O DNIT fica fora: as BRs dele que coincidem com rodovia estadual estão no OSM com o `ref` do estado, e nenhum dos 1.774 radares da
+lista está longe de uma via.
+
+**O km sozinho não tira radar.** Na BR-101 de Santa Catarina o "116,501" de Biguaçu é o 196,5 (o errado é o km, não o lugar), e o
+Contorno de Florianópolis também é BR-101, com um km 40,9 como o de Joinville. Por isso fica o radar que está na rodovia citada, mas
+num ponto que nenhum vizinho confirma. No DER-SP são oito, e não dá para saber se o errado é o km ou o lugar: SP-255 km 77,5 e 141,83,
+SP-322 km 431,009 e 442,37, SP-330 km 103,8 e 105,5 (Norte), SP-333 km 110,48 e 110,66.
+
+**ANTT e PRF, o mesmo equipamento.** As duas listas trazem a mesma BR e o mesmo km, digitados à parte, e o km casa as duas
+(`sources/prf_concessions.py`). Antes só valia a posição, a até 150 m: dos 52 equipamentos da PRF que entraram como "o que faltava na
+ANTT" até 27/12, 32 já estavam no pacote, no mesmo km, 13 deles a mais de 2 km dali. Agora o que a ANTT já trouxe não entra de novo.
+Quando as duas põem o equipamento a mais de 2 km uma da outra, os vizinhos de km dizem qual está certa: em seis (BR-101 km 7,9 no ES,
+BR-116 km 497,22, 701,9 e 702,05 em MG e 143,49 em SP, BR-476 km 152,05 no PR) é a PRF, e em cinco deles a coordenada da ANTT é a
+de outro radar da lista, a até 213 m. O limite que não existe em placa também sai (`plate_kmh`): a ANTT dava 10 km/h para carro e 80
+para caminhão no km 40,9 da BR-101, em Joinville, que o Inmetro, a PRF e o OSM dão como de 100.
 
 ### Santo André — a lista da Semob (2026-12-25)
 
@@ -1312,7 +1372,8 @@ por um órgão: 2.502 dos 10.420 radares do OSM ficavam a até 30 m de um oficia
 DNIT 488, DER-SP 451, ANTT 336, Fortaleza 243, BH 211...) e saíam em dobro no CSV/GPX/KML.
 `model.absorb_osm` junta cada um ao oficial compatível mais perto (ativo antes de inativo; avanço
 de sinal só com avanço de sinal; sentidos opostos não), herdando do OSM só o limite que falte e
-o fim do trecho. Oficiais não se juntam entre si (radares de um e de outro sentido no mesmo km).
+o fim do trecho. Oficiais não se juntam entre si (radares de um e de outro sentido no mesmo km), fora o radar que o DER-SP lista
+duas vezes ("DER-SP — o mesmo radar nas duas listas") e o que dois órgãos publicam (abaixo).
 
 Outras junções (`model.merge_cross_agency`, `model.collapse_osm`): o mesmo radar publicado por
 dois órgãos (11 pares a <= 30 m: Detran-DF/DNIT 10, ANTT/DNIT 1) vira um, com a posição de quem

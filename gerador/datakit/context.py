@@ -25,6 +25,7 @@ from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from datakit import corrections, failures, limit_lines, source_cache
 from datakit.common.model import Camera, Limit, plate_kmh
 from datakit.corrections import Correction
+from datakit.road_check import RoadCheck, Spot
 from datakit.sources.inmetro import Meter, MeterSpots
 from datakit.street_check import Cited, StreetCheck
 
@@ -95,6 +96,8 @@ class BuildContext:
         self._osm_lines: list = []
         # pontos das fontes longe da rua que elas citam, nas regiões já lidas (street_check.py): {ponto: metros}
         self.misplaced: Dict[Cited, float] = {}
+        # {radar de rodovia: metros até a rodovia que a fonte cita}, nas regiões já lidas (road_check.py)
+        self.road_gaps: Dict[Spot, float] = {}
         self._enforcement: Optional[list] = None
         self._inmetro_points: Dict[str, List[Camera]] = {}
         self._meters: Optional[List[Meter]] = None
@@ -177,10 +180,11 @@ class BuildContext:
                 self.meter_spots.update(getattr(loaded, "meter_spots", {}))
         return self._official
 
-    def osm(self, region: str, probes=None, cited: Iterable[Cited] = ()):
+    def osm(self, region: str, probes=None, cited: Iterable[Cited] = (), spots: Iterable[Spot] = ()):
         """(extrato, radares, limites, estruturas, sentidos das sondas) do OSM da região. Só a
         região atual fica em memória: as UFs saem agrupadas por região. `cited`: os pontos com as ruas que a
-        fonte cita, conferidos na mesma leitura (o resultado fica em `misplaced`)."""
+        fonte cita, conferidos na mesma leitura (o resultado fica em `misplaced`). `spots`: os radares com a
+        rodovia que a fonte cita, medidos também ali (`road_gaps`)."""
         if self._osm_region != region:
             from datakit.sources import osm_pbf
             self._osm = None   # libera a região anterior antes de carregar a próxima
@@ -189,10 +193,12 @@ class BuildContext:
             probe_dirs: dict = {}
             self._osm_lines = []
             pieces: list = []
-            check = StreetCheck(cited)
+            check, roads = StreetCheck(cited), RoadCheck(spots)
             cams, lims, structs = osm_pbf.load(ex.path, bbox=None, probes=probes, probe_out=probe_dirs,
-                                               lines_out=pieces, streets=check)
+                                               lines_out=pieces, streets=check, roads=roads)
             self.misplaced.update(check.misplaced())
+            for spot, gap in roads.gaps().items():   # a rodovia que cruza a divisa das regiões está nas duas
+                self.road_gaps[spot] = min(gap, self.road_gaps.get(spot, gap))
             print(f"[build] OSM/{region}: {len(cams)} radares, {len(lims)} limites, "
                   f"{len(structs)} pontes/túneis, {len(probe_dirs)} sentidos nominais resolvidos")
             self._osm_lines = limit_lines.join(pieces)

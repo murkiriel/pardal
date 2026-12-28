@@ -21,7 +21,7 @@ import sys
 from datakit.build_catalog import build as build_catalog
 from datakit.build_pack import build as build_pack
 from datakit import (accident_spots, corrections, failures, inmetro_addresses, inmetro_status, limit_lines, potholes, radar_zones,
-                     source_cache, street_check)
+                     road_check, source_cache, street_check)
 from datakit.common import merge_cameras, merge_limits
 from datakit.common.model import merge_tolls
 from datakit.common.model import (absorb_osm, collapse_osm, deactivate_near, merge_cross_agency,
@@ -135,7 +135,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     listed = [c for loaded in official.values() for c in loaded.cameras]
     probes = [c for c in listed if c.heading_hint]
     cited = street_check.cited(listed) + street_check.cited(ctx.enforcement_cameras())
-    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes, cited)
+    spots = road_check.spots(c for c in listed if c.source in road_check.CHECKED) + road_check.spots(ctx.prf_concessions())
+    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes, cited, spots)
     nat = ctx.national()
 
     osm_c = split.points(uf, "osm-radares", osm_cams)
@@ -150,9 +151,14 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
                             for c in split.points(uf, ("oficial", name), loaded.cameras)], probe_dirs)
     off_c = _drop_far_from_home(uf, off_c, split.assigner)
     off_c = street_check.drop(uf, off_c, ctx.misplaced)
+    # radar de rodovia: a posição conferida com a rodovia e o km que a fonte cita, e o que ela lista duas vezes (road_check.py)
+    audit: list = []
+    conc = [r for r in ctx.prf_concessions() if r.uf == uf]
+    places = road_check.Places(ctx.road_gaps, [*off_c, *conc])
+    off_c, n_twice = road_check.join_lists(off_c, places, audit)
+    off_c = road_check.drop(uf, off_c, places)
 
     # mesmo radar em dois órgãos, no oficial e no OSM, ou duas vezes no OSM: um só (common/model.py)
-    audit: list = []
     off_c, n_cross = merge_cross_agency(off_c, audit=audit)
     off_c, osm_c, n_joined = absorb_osm(off_c, osm_c, audit=audit)
     osm_c, n_osm = collapse_osm(osm_c, audit=audit)
@@ -160,8 +166,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     # radar do OSM num local que o órgão desativou (a CET), sem local ativo por perto: inativo
     dead = [p for loaded in official.values() for p in loaded.deactivated]
     osm_c, n_dead = deactivate_near(osm_c, dead, off_c)
-    print(f"[build] {uf}: juntados {n_cross} entre órgãos, {n_joined} OSM a oficiais, {n_osm} OSM a OSM; "
-          f"{n_dead} marcados inativos (CET)")
+    print(f"[build] {uf}: juntados {n_twice} listados duas vezes pelo órgão, {n_cross} entre órgãos, {n_joined} OSM a "
+          f"oficiais, {n_osm} OSM a OSM; {n_dead} marcados inativos (CET)")
     cams = merge_cameras(off_c, osm_c)   # oficiais primeiro -> ganham empate
     status: dict = {}
     if nat["snv"] is not None and nat["meters"]:
@@ -173,8 +179,7 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
           f"({addressed['limits_filled']} ganharam limite, {addressed['reactivated']} voltaram a ativo), "
           f"{addressed['new']} novos")
     # a planilha das concessões que a PRF mostra: inoperante ou vencido sai inativo; ativo que falta entra
-    conc = [r for r in ctx.prf_concessions() if r.uf == uf]
-    cams, conc_stats = prf_concessions.apply(cams, conc, ctx.snv_routes() if conc else None)
+    cams, conc_stats = prf_concessions.apply(cams, conc, ctx.snv_routes() if conc else None, places)
     print(f"[build] {uf}: PRF (concessões): {conc_stats['retired']} radares inativos, {conc_stats['added']} novos")
     # por último, o que foi revisto à mão: a foto de cada correção é a do radares.csv, então ela olha a lista final
     fixes = [f for f in ctx.corrections() if f.uf == uf]
