@@ -57,7 +57,7 @@ def _plates_only(name: str, cams: Iterable[Camera]) -> List[Camera]:
     for c in cams:
         if c.limit_kmh != plate_kmh(c.limit_kmh):
             print(f"[build] {name}: {c.limit_kmh} km/h em {c.lat:.6f},{c.lng:.6f} não é limite de placa: fica sem limite")
-            c = replace(c, limit_kmh=None)
+            c = replace(c, limit_kmh=None, heavy_kmh=None)
         out.append(c)
     return out
 

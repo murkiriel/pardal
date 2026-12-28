@@ -788,6 +788,36 @@ BR-116 km 497,22, 701,9 e 702,05 em MG e 143,49 em SP, BR-476 km 152,05 no PR) �
 de outro radar da lista, a até 213 m. O limite que não existe em placa também sai (`plate_kmh`): a ANTT dava 10 km/h para carro e 80
 para caminhão no km 40,9 da BR-101, em Joinville, que o Inmetro, a PRF e o OSM dão como de 100.
 
+### Limite da ANTT que o medidor do Inmetro desmente (2026-12-28)
+
+A lista de radares da ANTT traz o limite do carro e o do caminhão, digitados à mão. Dos 1.180 radares ativos com BR e km (lista de
+29/09/2026), 850 têm um medidor do Inmetro em dia no mesmo km (a até 50 m; cópia de 08/11/2026): em 821 o limite do carro é o do
+medidor, em 5 o medidor mostra o do caminhão e em 24 mostra outro número. Até 27/12 saía sempre o da ANTT.
+
+Quem desempata é quem mais diz o limite do lugar (`inmetro_status.Witnesses`): a planilha da PRF, no mesmo km da mesma BR, e o radar
+do OSM a até 60 m. Se eles repetem um dos dois números, e só um, vale esse; senão o radar sai sem limite, como no DER-SP.
+
+| Radar | ANTT | Inmetro | PRF | OSM | Sai |
+|---|---|---|---|---|---|
+| BR-060 km 391 (GO) | 60 | 80 | 80 | 80 | 80 |
+| BR-101 km 40,9 (SC) | 10 | 100 | 100 | 100 | 100 |
+| BR-101 km 58,805 (RJ) | 60 | 50 | 50 | 50 | 50 |
+| BR-101 km 198,801 (SC) | 40 | 60 | 60 | 60 | 60 |
+| BR-101 km 415, os dois sentidos (RJ) | 100; caminhão, 80 | 80 | 80 | — | 80 |
+| BR-116 km 106,1 (SP) | 110 | 100 | 100 | 100 | 100 |
+| BR-116 km 121,8 (PR) | 80 | 60 | 60 | — | 60 |
+| BR-163 km 837,2 (MT) | 40 | 60 | 60 | — | 60 |
+| BR-262 km 443,73 (MG) | 60 | 40 | — | 40 | 40 |
+| BR-262 km 474,75 (MG) | 60 | 80 | — | 80 | 80 |
+| BR-277 km 0,95 (PR) | 40 | 60 | 60 | — | 60 |
+| BR-050 km 182,1 e 182,2 (MG) | 50 | 70 | 50 | 50 no segundo | 50 |
+| BR-116 km 70,165 (RJ) | 60 | 40 | 50 | 60 | 60 |
+| BR-163 km 694,2 (MT) | 60 | 50 | 60 | — | 60 |
+
+Sem limite ficam dez: BR-101 km 79,1, 181,15, 182,89 e 184,34 no ES; BR-040 km 129,3, BR-262 km 355,94 e BR-381 km 326,425 em MG;
+BR-116 km 70,255 e 108,17 no RJ; BR-060 km 101,2 em GO. O medidor com duas velocidades, uma por faixa ou por sentido (16 dos 7.806 em
+dia numa rodovia), confere com qualquer uma delas: o da BR-116 em Ubaporanga, MG, mostra 30 numa faixa e 60 na outra.
+
 ### Santo André — a lista da Semob (2026-12-25)
 
 A página "Fiscalização Eletrônica de Trânsito" do Observatório da Mobilidade liga um PDF com texto (`sources/santo_andre.py`, código

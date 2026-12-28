@@ -217,6 +217,10 @@ class Load(unittest.TestCase):
                          [(326, 40), (255, 90), (8, 60), (274, None), (294, 110)])
         self.assertEqual([c.active for c in out], [c.active for c in cams])
         self.assertEqual((stats["limits_dropped"], stats["limits_filled"]), (1, 0))
+        # no DER-SP o radar do OSM não desempata: quem decide é o estudo técnico, à mão (correcoes.csv)
+        jandira = next(c for c in cams if c.road_km and c.road_km[0] == ("SP", 274))
+        beside = inmetro_status.Witnesses([Camera(jandira.lat, jandira.lng, limit_kmh=60)])
+        self.assertIsNone(inmetro_status.apply([jandira], "SP", meters, SnvRoutes({}), {}, beside)[0][0].limit_kmh)
 
     def test_limit_from_another_source_is_not_taken_away(self):
         """O limite herdado do OSM não vem com o do pesado: o medidor não o tira (como já era). O da própria fonte

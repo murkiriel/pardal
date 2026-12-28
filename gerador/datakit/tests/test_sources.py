@@ -217,14 +217,15 @@ class Inmetro(unittest.TestCase):
 
     def test_index_keeps_the_meter_limit(self):
         m = inmetro.parse([self.REC], "GO", date(2026, 9, 29))
-        self.assertEqual(inmetro_status.index_meters(m), {(("BR", 60), "GO"): [(181.0, True, 60)]})
+        self.assertEqual(inmetro_status.index_meters(m), {(("BR", 60), "GO"): [(181.0, True, 60), (181.0, True, 80)]})
 
     def test_the_meters_of_brasilia_come_in_the_file_of_goias(self):
         """O Inmetro não tem arquivo do DF. Lidos como de Goiás, os medidores de Brasília não achavam os radares das BRs do DF, e 18
         saíam sem o limite que eles dão."""
         here = dict(self.REC, Municipio="BRASÍLIA", LocalVerificacao="BR-020 KM 21,4")
         idx = inmetro_status.index_meters(inmetro.parse([here, self.REC], "GO", date(2026, 9, 29)))
-        self.assertEqual({(("BR", 20), "DF"): [(21.4, True, 60)], (("BR", 60), "GO"): [(181.0, True, 60)]}, idx)
+        self.assertEqual({(("BR", 20), "DF"): [(21.4, True, 60), (21.4, True, 80)],
+                          (("BR", 60), "GO"): [(181.0, True, 60), (181.0, True, 80)]}, idx)
         cam = Camera(-15.65, -47.7, CameraKind.FIXED, None, "DNIT", True, road_km=(("BR", 20), 21.4))
         self.assertEqual([60], [c.limit_kmh for c in inmetro_status.apply([cam], "DF", idx, SnvRoutes({}), {})[0]])
         self.assertEqual([None], [c.limit_kmh for c in inmetro_status.apply([cam], "GO", idx, SnvRoutes({}), {})[0]])
@@ -232,7 +233,7 @@ class Inmetro(unittest.TestCase):
     def test_index_takes_state_roads_too(self):
         rec = dict(self.REC, LocalVerificacao="GO-469, KM 027+244M")
         m = inmetro.parse([rec], "GO", date(2026, 9, 29))
-        self.assertEqual(inmetro_status.index_meters(m), {(("GO", 469), "GO"): [(27.244, True, 60)]})
+        self.assertEqual(inmetro_status.index_meters(m), {(("GO", 469), "GO"): [(27.244, True, 60), (27.244, True, 80)]})
 
     def test_eligible_only_if_every_official_source_lacks_status(self):
         """ANTT e DER-SP já dizem a situação; juntar o radar com o OSM não pode passar a
@@ -268,10 +269,10 @@ class AnttRadars(unittest.TestCase):
            "LITORAL PIONEIRO;2019;Controlador;151;PR;297,8;Carambeí;Principal;Crescente;Ativo;;-24,8675;-50,037;60;60\n"
            "VIA ARAUCÁRIA;2019;Controlador;Acesso BR-277;PR;3,32;Curitiba;Principal;Decrescente;Ativo;;-25,4305;-49,333098;80;80\n")
 
-    def _load(self):
+    def _load(self, text=CSV):
         from datakit.sources import antt
         with mock.patch.object(antt, "ckan_resources", lambda url: []), mock.patch.object(antt, "newest", lambda *a: {"url": "x"}), \
-                mock.patch.object(antt, "get_bytes", lambda url: self.CSV.encode("latin-1")):
+                mock.patch.object(antt, "get_bytes", lambda url: text.encode("latin-1")):
             return antt.load("", routes=lambda: None)[0]
 
     def test_the_road_and_km_only_of_a_federal_road(self):
@@ -285,6 +286,40 @@ class AnttRadars(unittest.TestCase):
         idx = {(("BR", 101), "SC"): [(40.9, True, 100), (41.08, True, 80), (40.94, False, 60)]}
         out, st = inmetro_status.apply(cams, "SC", idx, SnvRoutes({}), {})
         self.assertEqual(([(100, True)], 1), ([(c.limit_kmh, c.active) for c in out], st["limits_filled"]))
+
+    def test_when_the_meter_denies_the_limit_the_prf_or_the_osm_settles_it(self):
+        """Radares reais (ANTT de 29/09/2026, Inmetro e PRF de 08/11): o medidor em dia do mesmo km mostra outro limite."""
+        from datakit.sources.prf_concessions import Record
+        head = self.CSV.split("\n", 1)[0] + "\n"
+        osm = [Camera(-21.713313, -41.308596, limit_kmh=50), Camera(-22.533501, -42.993694, limit_kmh=50)]
+        for uf, br, km, light, heavy, lat, lng, meter, prf, expected in (
+                ("RJ", 101, 58.805, 60, 60, -21.713412, -41.308561, 50, 50, 50),       # a PRF e o OSM dizem o do medidor
+                ("GO", 60, 391.0, 60, 60, -17.82587, -50.98474, 80, 80, 80),
+                ("MG", 50, 182.1, 50, 50, -19.79291, -47.91191, 70, 50, 50),           # a PRF confirma a ANTT
+                ("ES", 101, 182.89, 80, 80, -19.6463, -40.2333, 60, None, None),       # ninguém mais diz: sai sem limite
+                ("RJ", 116, 108.17, 50, 50, -22.533422, -42.993942, 40, 40, None),     # a PRF diz um, o OSM diz o outro
+                ("SP", 116, 305.1, 80, 60, -23.837917, -46.930805, 60, 80, 80),        # o medidor mostra o do caminhão
+                ("RJ", 101, 415.0, 100, 80, -22.906058, -43.888453, 80, 80, 80)):      # e aqui a PRF diz que é o do carro também
+            row = (f"X;2019;Controlador;BR-{br};{uf};{km};Y;Principal;Crescente;Ativo;;{lat};{lng}".replace(".", ",")
+                   + f";{light};{heavy}\n")
+            cams, idx = self._load(head + row), {(("BR", br), uf): [(km, True, meter)]}
+            witnesses = inmetro_status.Witnesses(osm, [Record("ACTIVE", uf, br, km, None, lat, lng, prf)])
+            with contextlib.redirect_stdout(io.StringIO()):
+                (out,), _ = inmetro_status.apply(cams, uf, idx, SnvRoutes({}), {}, witnesses)
+                (alone,), _ = inmetro_status.apply(cams, uf, idx, SnvRoutes({}), {})
+            # sem quem desempate, fica só o que o medidor do caminhão explica
+            self.assertEqual((expected, light if heavy == meter else None), (out.limit_kmh, alone.limit_kmh), (uf, br, km))
+            self.assertTrue(out.active)
+
+    def test_a_meter_with_two_speeds_confirms_either(self):
+        # o da BR-116 em Ubaporanga (Inmetro de 08/11/2026): 30 numa faixa e 60 na outra; a ANTT dá 60
+        record = {"SiglaUf": "MG", "Municipio": "UBAPORANGA", "LocalVerificacao": "BR116 km 517,930", "DataValidade": "25/05/2027",
+                  "UltimoResultado": "Aprovado", "TipoMedidor": "Fixo",
+                  "Faixas": [{"Sentido": "Decrescente", "VelocidadeNominal": "30"}, {"Sentido": "Decrescente", "VelocidadeNominal": "60"}]}
+        idx = inmetro_status.index_meters(inmetro.parse([record], "MG", date(2026, 11, 8)))
+        cam = Camera(-19.71237, -42.125001, limit_kmh=60, source="ANTT", road_km=(("BR", 116), 517.93), heavy_kmh=60)
+        for given, expected in ((cam, 60), (replace(cam, limit_kmh=None, heavy_kmh=None), 30)):   # sem limite, ganha o menor
+            self.assertEqual([expected], [c.limit_kmh for c in inmetro_status.apply([given], "MG", idx, SnvRoutes({}), {})[0]])
 
 
 class AnttSigns(unittest.TestCase):

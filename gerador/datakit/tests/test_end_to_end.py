@@ -64,7 +64,7 @@ class _Antt:
         from datakit.context import SourceData
         return SourceData([Camera(INLAND[0], _east(*INLAND, 29.0), CameraKind.FIXED, None, "ANTT", True, direction_deg=90),
                            Camera(BRIDGE[0], BRIDGE[1], CameraKind.FIXED, 80, "ANTT", True, direction_deg=270,
-                                  road_km=(("BR", 101), 321.0)),
+                                  road_km=(("BR", 101), 321.0), heavy_kmh=80),
                            Camera(LOST[0], LOST[1], CameraKind.FIXED, 80, "ANTT", True, road_km=(("BR", 101), 322.0)),
                            Camera(GONE[0], GONE[1], CameraKind.FIXED, 60, "ANTT", True),
                            Camera(WRONG[0], WRONG[1], CameraKind.FIXED, 60, "ANTT", True, streets=("TESTE",))])
@@ -85,6 +85,12 @@ def _concessions(record):
     return [record("ACTIVE", "RJ", 101, 321.0, False, BRIDGE[0], _east(*BRIDGE, -310.0), 80)]
 
 
+def _meter(record):
+    """O medidor em dia do km do radar da ponte, com outro limite: quem desempata é a planilha da PRF, que diz o da ANTT."""
+    return record(uf="RJ", municipality="RIO DE JANEIRO", local="BR-101 KM 321,000", fixed=True, valid=True, road=("BR", 101),
+                  km=321.0, limit_kmh=60)
+
+
 def _rio_street():
     """O trecho oficial do Rio sobre a via continental do OSM (nós 10-11, lat -22.95), um pouco ao lado."""
     from datakit import limit_lines
@@ -96,7 +102,8 @@ def _rio_street():
 class EndToEnd(unittest.TestCase):
     def test_build_one_state(self):
         from datakit import build, corrections, failures
-        from datakit.sources import antt_pedagio, cet_sp, dnit_icm, inmetro, osm_pbf, prf_accidents, prf_concessions, prf_fines, prf_portable_radar, rio, snv
+        from datakit.common import lrs
+        from datakit.sources import antt_pedagio, antt_placas, cet_sp, dnit_icm, inmetro, osm_pbf, prf_accidents, prf_concessions, prf_fines, prf_portable_radar, rio, snv
 
         with tempfile.TemporaryDirectory() as tmp:
             raw = os.path.join(tmp, "raw")
@@ -116,8 +123,10 @@ class EndToEnd(unittest.TestCase):
                     mock.patch.object(ufpoly, "polygons", lambda raw_dir: polys), \
                     mock.patch.object(corrections, "load", _by_hand), \
                     mock.patch.object(osm_pbf, "ensure_extract", lambda region, raw_dir, refresh=True: extract), \
-                    mock.patch.object(snv, "ensure", lambda raw_dir: None), \
-                    mock.patch.object(snv, "load_routes", lambda raw_dir: SnvRoutes({})), \
+                    mock.patch.multiple(snv, ensure=lambda raw_dir: ("rota.zip", "base.zip", "202610A"),
+                                        load_routes=lambda raw_dir: SnvRoutes({})), \
+                    mock.patch.object(lrs, "load_concessions", lambda path: {}), \
+                    mock.patch.multiple(antt_placas, load=lambda raw_dir, routes: [], load_lines=lambda raw_dir, routes: []), \
                     mock.patch.object(antt_pedagio, "load", lambda: []), \
                     mock.patch.object(prf_portable_radar, "load",
                                       lambda: ("2026-10-03", [RadarStretch("RJ", 101, 10.0, 20.0)], 0)), \
@@ -126,11 +135,9 @@ class EndToEnd(unittest.TestCase):
                     mock.patch.object(prf_concessions, "load", lambda: _concessions(prf_concessions.Record)), \
                     mock.patch.object(dnit_icm, "load",
                                       lambda: ("2026-08", [RoughKm("RJ", 101, 10.0, 11.0, False, "BAD")])), \
-                    mock.patch.object(inmetro, "load", lambda raw_dir: []), \
-                    mock.patch.object(rio, "load_limits", lambda: []), \
-                    mock.patch.object(cet_sp, "load_limits", lambda: []), \
-                    mock.patch.object(rio, "load_limit_lines", lambda: [_rio_street()]), \
-                    mock.patch.object(cet_sp, "load_limit_lines", lambda: []), \
+                    mock.patch.object(inmetro, "load", lambda raw_dir: [_meter(inmetro.Meter)]), \
+                    mock.patch.multiple(rio, load_limits=lambda: [], load_limit_lines=lambda: [_rio_street()]), \
+                    mock.patch.multiple(cet_sp, load_limits=lambda: [], load_limit_lines=lambda: []), \
                     mock.patch("datakit.sources._http.session", no_network):
                 try:
                     code = build.main(["--uf", "RJ", "--raw", raw, "--packs", os.path.join(tmp, "packs"),
@@ -175,7 +182,10 @@ class EndToEnd(unittest.TestCase):
         # de fora: o do mar aberto, o corrigido à mão, os que não estão na rua ou na rodovia que a fonte cita e o da PRF, que é o
         # da ponte de novo
         self.assertEqual(len(cams), 2)
-        self.assertEqual(bridge["limit_kmh"], "80")                     # a correção vencida não mexe no dado novo
+        # o medidor diz 60, e a PRF, 80 como a ANTT; e a correção vencida não mexe no dado novo
+        self.assertEqual(bridge["limit_kmh"], "80")
+        status = next(s for s in manifest["sources"] if s["name"] == "Inmetro (situação)")
+        self.assertEqual((status["snv"], status["limits_settled"], status["limits_dropped"]), ("202610A", 1, 0))
         by_hand = [w for w in new_warnings if w.startswith("Correções")]
         self.assertEqual(len(by_hand), 1)
         self.assertRegex(by_hand[0], r"^Correções à mão \(RJ\): \d+, ANTT em -22.87.*a fonte mudou \(limit_kmh 60 → 80\)")

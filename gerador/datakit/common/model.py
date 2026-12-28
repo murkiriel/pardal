@@ -47,7 +47,7 @@ class Camera:
     # As ruas que a fonte cita como o lugar do radar (chaves de common/address.py; a primeira é a do radar). A montagem
     # confere a coordenada com elas (street_check.py). Não vai para o CSV.
     streets: Tuple[str, ...] = field(default=(), compare=False)
-    # O limite do veículo pesado no mesmo radar, na fonte que dá os dois (DER-SP; `limit_kmh` é o do leve). Só para
+    # O limite do veículo pesado no mesmo radar, na fonte que dá os dois (DER-SP e ANTT; `limit_kmh` é o do leve). Só para
     # comparar com o medidor do Inmetro, que às vezes traz o do pesado (inmetro_status.py). Não vai para o CSV.
     heavy_kmh: Optional[int] = field(default=None, compare=False)
 

@@ -158,6 +158,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     off_c, n_twice = road_check.join_lists(off_c, places, audit)
     off_c = road_check.drop(uf, off_c, places)
 
+    # quem desempata o limite que a ANTT e o Inmetro dizem diferente: antes de o radar do OSM entrar no oficial
+    witnesses = inmetro_status.Witnesses(osm_c, conc)
     # mesmo radar em dois órgãos, no oficial e no OSM, ou duas vezes no OSM: um só (common/model.py)
     off_c, n_cross = merge_cross_agency(off_c, audit=audit)
     off_c, osm_c, n_joined = absorb_osm(off_c, osm_c, audit=audit)
@@ -171,7 +173,7 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     cams = merge_cameras(off_c, osm_c)   # oficiais primeiro -> ganham empate
     status: dict = {}
     if nat["snv"] is not None and nat["meters"]:
-        cams, status = inmetro_status.apply(cams, uf, nat["meters"], nat["snv"], nat["concessions"])
+        cams, status = inmetro_status.apply(cams, uf, nat["meters"], nat["snv"], nat["concessions"], witnesses)
     # medidores do Inmetro só com endereço: confirmam o radar que já existe ali, ou viram radar novo
     by_address = split.points(uf, ("inmetro-enderecos", "GO" if uf == "DF" else uf), ctx.inmetro_points(uf))
     cams, addressed = inmetro_addresses.apply(cams, by_address)

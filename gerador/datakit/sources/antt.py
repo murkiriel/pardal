@@ -1,7 +1,8 @@
 """ANTT — dataset "Radar" (concessões federais).
 
 CSV com latitude/longitude prontos, delimitado por ';', encoding latin-1. Só os 'Ativo'.
-'velocidade_leve' vira o limite (é o do veículo leve, serve pra moto). source="ANTT".
+'velocidade_leve' vira o limite (é o do veículo leve, serve pra moto); 'velocidade_pesado' vai junto, para comparar com o
+medidor do Inmetro (inmetro_status.py). source="ANTT".
 'rodovia' e 'km_m' vão em road_km: por eles a montagem confere a coordenada (road_check.py), acha o mesmo radar na
 planilha da PRF (prf_concessions.py) e dá ao radar sem limite o do medidor do Inmetro (inmetro_status.py).
 'sentido' (Crescente/Decrescente) vira direction_deg pela rota do SNV da BR (ver
@@ -34,7 +35,7 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
     reader = csv.reader(io.StringIO(text), delimiter=";")
     header = [h.strip().lower() for h in next(reader)]
     idx = {name: header.index(name) for name in
-           ("latitude", "longitude", "situacao", "velocidade_leve", "rodovia", "uf", "sentido", "km_m")
+           ("latitude", "longitude", "situacao", "velocidade_leve", "velocidade_pesado", "rodovia", "uf", "sentido", "km_m")
            if name in header}
     if not {"latitude", "longitude", "situacao"} <= idx.keys():
         raise RuntimeError(f"colunas ANTT inesperadas: {header}")
@@ -50,17 +51,18 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
         lat, lng = to_float(row[idx["latitude"]]), to_float(row[idx["longitude"]])
         if lat is None or lng is None or not in_br(lat, lng) or not in_bbox(bbox, lat, lng):
             continue
-        limit = None
-        if "velocidade_leve" in idx:
-            digits = re.sub(r"\D", "", row[idx["velocidade_leve"]])
-            if digits:
-                limit = int(digits)
+        light, heavy = _kmh(row, idx, "velocidade_leve"), _kmh(row, idx, "velocidade_pesado")
         direction = None
         if snv_routes is not None:
             direction = _direction(snv_routes, row, idx, lat, lng)
-        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, limit, "ANTT", True, direction_deg=direction,
-                          road_km=_road_km(row, idx)))
+        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, light, "ANTT", True, direction_deg=direction,
+                          road_km=_road_km(row, idx), heavy_kmh=heavy if light is not None else None))
     return out, []
+
+
+def _kmh(row, idx, column: str) -> Optional[int]:
+    digits = re.sub(r"\D", "", row[idx[column]]) if column in idx else ""
+    return int(digits) if digits else None
 
 
 def _road_km(row, idx) -> Optional[Tuple[Tuple[str, int], float]]:
