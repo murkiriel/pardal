@@ -9,7 +9,8 @@ e a montagem o põe nela, em frente à casa (street_check.Frontage).
 
 A posição é pior que a das fontes com coordenada própria e que a do OSM, então o medidor nunca
 move um radar conhecido: a até JOIN_M de um, só o confirma (a fonte ganha "+INMETRO", o limite é
-preenchido se faltava). Só vira radar novo onde não há nenhum por perto.
+preenchido se faltava; o que só o OSM dá baixa para o do medidor, se é maior). Só vira radar novo onde não
+há nenhum por perto.
 """
 from __future__ import annotations
 
@@ -124,11 +125,21 @@ def geocode(meters: Iterable[Meter], uf: str, raw_dir: str) -> List[Camera]:
     return out
 
 
+def _limit(c: Camera, meter: Optional[int]) -> Optional[int]:
+    """O limite do radar `c` que um medidor confirma: o que ele já tem, ou o do medidor, se falta. No radar que só o OSM conhece,
+    o menor dos dois: o número do OSM costuma ser de antes de a prefeitura baixar a velocidade da via. Medido em 28/12/2026: em 75
+    dos 983 locais com os dois limites eles diferem; nos 25 com radar de órgão a até 60 m, o menor é um dos limites do órgão em 17
+    e o do OSM, em 13."""
+    if c.limit_kmh is None or meter is None:
+        return meter if c.limit_kmh is None else c.limit_kmh
+    return min(c.limit_kmh, meter) if set(source_parts(c.source)) <= {"OSM", SOURCE} else c.limit_kmh
+
+
 def apply(cams: List[Camera], points: List[Camera]) -> Tuple[List[Camera], Dict[str, int]]:
     """Junta os locais do Inmetro aos radares: perto de um radar de velocidade (até JOIN_M; ativo
     antes de inativo), confirma-o; longe de todos, vira radar novo. Radar inativo de fonte sem
     situação própria (OSM, por exemplo) volta a ativo: há medidor com aferição válida ali."""
-    stats = {"confirmed": 0, "limits_filled": 0, "reactivated": 0, "new": 0}
+    stats = {"confirmed": 0, "limits_filled": 0, "limits_lowered": 0, "reactivated": 0, "new": 0}
     cams = list(cams)
     grid: Grid[int] = Grid(JOIN_M, ((c.lat, c.lng, i) for i, c in enumerate(cams)))
     new: List[Camera] = []
@@ -141,12 +152,12 @@ def apply(cams: List[Camera], points: List[Camera]) -> Tuple[List[Camera], Dict[
             c = cams[i]
             if SOURCE not in source_parts(c.source):
                 stats["confirmed"] += 1
-            if c.limit_kmh is None and p.limit_kmh is not None:
-                stats["limits_filled"] += 1
+            limit = _limit(c, p.limit_kmh)
+            if limit != c.limit_kmh:
+                stats["limits_filled" if c.limit_kmh is None else "limits_lowered"] += 1
             revive = not c.active and eligible(c.source)
             stats["reactivated"] += revive
-            cams[i] = replace(c, source=join_sources(c.source, SOURCE), active=c.active or revive,
-                              limit_kmh=c.limit_kmh if c.limit_kmh is not None else p.limit_kmh)
+            cams[i] = replace(c, source=join_sources(c.source, SOURCE), active=c.active or revive, limit_kmh=limit)
             continue
         same = sorted(new_grid.within(p.lat, p.lng))
         if same:

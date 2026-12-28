@@ -348,11 +348,18 @@ class Apply(unittest.TestCase):
         osm = self._at(60, source="OSM")                                  # a ~60 m, sem limite
         cams, st = inmetro_addresses.apply([osm], [self.P])
         self.assertEqual(cams, [Camera(osm.lat, osm.lng, CameraKind.FIXED, 50, "INMETRO+OSM", True)])
-        self.assertEqual(st, {"confirmed": 1, "limits_filled": 1, "reactivated": 0, "new": 0})
+        self.assertEqual(st, {"confirmed": 1, "limits_filled": 1, "limits_lowered": 0, "reactivated": 0, "new": 0})
 
     def test_known_limit_is_kept(self):
         cams, st = inmetro_addresses.apply([self._at(10, source="CET-SP", limit_kmh=40)], [self.P])
         self.assertEqual((cams[0].limit_kmh, cams[0].source, st["limits_filled"]), (40, "CET-SP+INMETRO", 0))
+
+    def test_the_lower_limit_when_only_osm_gives_another(self):
+        # Av. Aguanambi, em Fortaleza: 60 na relação do OSM, 50 nos medidores em dia dos números 1637 e 1686
+        for source, known, limit, lowered in (("OSM", 60, 50, 1), ("OSM", 40, 40, 0), ("PMF+OSM", 60, 60, 0)):
+            cams, st = inmetro_addresses.apply([self._at(10, source=source, limit_kmh=known)], [self.P, self.P])
+            self.assertEqual(cams[0].limit_kmh, limit, source)
+            self.assertEqual((st["limits_lowered"], st["confirmed"]), (lowered, 1), source)
 
     def test_far_from_every_radar_is_a_new_one(self):
         cams, st = inmetro_addresses.apply([self._at(150, source="OSM")], [self.P])

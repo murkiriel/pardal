@@ -371,7 +371,7 @@ instalado e não se ele ainda opera, só entra o que o Inmetro confirma no mesmo
 do país, com a velocidade e a validade da aferição, mas sem coordenada: só o endereço. Quando o
 endereço é "rua + número" ou um cruzamento, a posição vem do cadastro de endereços do IBGE (Censo
 2022); com o número, o ponto fica na rua do endereço, em frente à casa. Se há um radar conhecido a até 100 m, é o mesmo: ele ganha `+INMETRO` na coluna `source`
-(aferição válida confirmada) e o limite, se não tinha. Se não há, sai um radar novo com
+(aferição válida confirmada) e o limite, se não tinha ou se o que tinha, só do OpenStreetMap, era maior. Se não há, sai um radar novo com
 `source=INMETRO`. A posição desses é a do endereço, menos exata que a das outras fontes: medida
 nas cinco capitais que têm lista oficial com coordenada, fica a 23 m do radar na mediana e a até
 100 m em 89% dos casos; cerca de 1 em cada 10 pode estar a mais de 100 m do lugar certo.

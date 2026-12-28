@@ -1335,6 +1335,11 @@ radar de velocidade (ativo antes de inativo), só o confirma: a fonte ganha `+IN
 Detran-DF) volta a ativo. Longe de todos, vira radar novo com fonte `INMETRO`; dois locais do
 Inmetro a até 30 m um do outro são um só.
 
+Desde 28/12/2026, o limite que só o OSM dá baixa para o do medidor, se é maior. Nos 983 locais com os dois limites, 75 diferem;
+nos 25 destes com radar de órgão a até 60 m, o menor é um dos limites do órgão em 17 e o do OSM, em 13. O caso comum é a via que
+a prefeitura baixou: em 21 dos 26 locais em que o OSM diz mais e não há radar de órgão perto, são 60 no OSM e 50 no medidor em dia
+(Fortaleza, Osasco, Ponta Grossa, Itajaí).
+
 País inteiro, sobre os 17.800 radares publicados em 01/10/2026:
 
 | | |

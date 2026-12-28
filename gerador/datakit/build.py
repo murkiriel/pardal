@@ -179,7 +179,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     by_address = split.points(uf, ("inmetro-enderecos", "GO" if uf == "DF" else uf), ctx.inmetro_points(uf))
     cams, addressed = inmetro_addresses.apply(cams, by_address)
     print(f"[build] {uf}: Inmetro por endereço: {addressed['confirmed']} radares confirmados "
-          f"({addressed['limits_filled']} ganharam limite, {addressed['reactivated']} voltaram a ativo), "
+          f"({addressed['limits_filled']} ganharam limite, {addressed['limits_lowered']} do OSM baixaram, "
+          f"{addressed['reactivated']} voltaram a ativo), "
           f"{addressed['new']} novos")
     # a planilha das concessões que a PRF mostra: inoperante ou vencido sai inativo; ativo que falta entra
     cams, conc_stats = prf_concessions.apply(cams, conc, ctx.snv_routes() if conc else None, places)
