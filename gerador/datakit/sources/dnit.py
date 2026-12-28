@@ -5,7 +5,7 @@ Descobre o XLSX mais novo pela API do CKAN; coluna "Coordenadas (Lat/Long)" no f
 
 "Faixas" diz o sentido de cada faixa fiscalizada ("P-C-1" = pista crescente, "P-D-1" =
 decrescente). Só um dos dois -> direction_deg pela rota do SNV da BR (ver common/direction.py);
-os dois -> vazio.
+os dois -> vazio e both_ways.
 
 "Rodovia" + "Km" vão em road_km: é o km do cadastro, o mesmo que o Inmetro usa, e por ele o radar
 casa com o medidor (e ganha o limite dele) em inmetro_status.py.
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import io
 import re
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, Set, Tuple
 
 import openpyxl
 
@@ -36,9 +36,14 @@ def road_km(rodovia, km) -> Optional[Tuple[Tuple[str, int], float]]:
     return (("BR", int(m.group(1))), k) if m and k is not None else None
 
 
+def lane_sides(faixas: Optional[str]) -> Set[str]:
+    """As pistas fiscalizadas: 'P-C-1, P-C-2' -> {'C'}, 'P-C-1, P-D-1' -> {'C', 'D'}, vazio -> vazio."""
+    return set(re.findall(r"P-([CD])-\d", str(faixas or "").upper()))
+
+
 def lanes_increasing(faixas: Optional[str]) -> Optional[bool]:
     """'P-C-1, P-C-2' -> True, 'P-D-1' -> False, 'P-C-1, P-D-1' (os dois) ou vazio -> None."""
-    sides = set(re.findall(r"P-([CD])-\d", str(faixas or "").upper()))
+    sides = lane_sides(faixas)
     return (sides.pop() == "C") if len(sides) == 1 else None
 
 
@@ -70,8 +75,8 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
             continue
         direction = _direction(snv_routes, row, col, lat, lng) if snv_routes is not None else None
         rk = road_km(row[col["Rodovia"]], row[ki]) if "Rodovia" in col and ki is not None else None
-        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, None, "DNIT", True,
-                          direction_deg=direction, road_km=rk))
+        out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, None, "DNIT", True, direction_deg=direction,
+                          road_km=rk, both_ways="Faixas" in col and len(lane_sides(row[col["Faixas"]])) == 2))
     return out, []
 
 

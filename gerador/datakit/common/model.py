@@ -50,6 +50,9 @@ class Camera:
     # O limite do veículo pesado no mesmo radar, na fonte que dá os dois (DER-SP e ANTT; `limit_kmh` é o do leve). Só para
     # comparar com o medidor do Inmetro, que às vezes traz o do pesado (inmetro_status.py). Não vai para o CSV.
     heavy_kmh: Optional[int] = field(default=None, compare=False)
+    # A fonte diz que o radar fiscaliza os dois sentidos: `direction_deg` vazio sozinho também é sentido desconhecido, e aí
+    # vale o de outra fonte. Com isto ligado, o sentido de outra linha no mesmo ponto não cala um dos lados. Não vai para o CSV.
+    both_ways: bool = field(default=False, compare=False)
 
     HEADER = ("lat", "lng", "kind", "limit_kmh", "source", "active", "end_lat", "end_lng", "direction_deg")
 
@@ -351,13 +354,14 @@ def _key(lat: float, lng: float) -> Tuple[float, float]:
 def merge_cameras(*groups: Iterable[Camera]) -> List[Camera]:
     """Colapsa radares a <= ~1 m entre si. Preferência: ativo > de velocidade > tem limite. Ordem dos
     grupos desempata por último (passe os oficiais antes do OSM para o oficial ganhar). A mesma fonte com dois limites
-    no ponto (um por sentido ou por pista): o menor. Sentido: o que alguma fonte souber vale; se duas fontes
-    apontarem sentidos opostos no mesmo ponto, é um equipamento nos dois sentidos (vazio)."""
+    no ponto (um por sentido ou por pista): o menor. Sentido: o que alguma fonte souber vale; se uma delas disser que o
+    radar é dos dois, ou se apontarem sentidos opostos no mesmo ponto, é um equipamento nos dois sentidos (vazio)."""
     from dataclasses import replace
     from datakit.common.geo import angle_diff
 
     best: Dict[Tuple[float, float], Camera] = {}
     dirs: Dict[Tuple[float, float], List[int]] = {}
+    both = set()
     for g in groups:
         for c in g:
             k = _key(c.lat, c.lng)
@@ -368,11 +372,13 @@ def merge_cameras(*groups: Iterable[Camera]) -> List[Camera]:
                 best[k] = replace(cur, limit_kmh=c.limit_kmh, heavy_kmh=c.heavy_kmh)
             if c.direction_deg is not None:
                 dirs.setdefault(k, []).append(c.direction_deg)
+            if c.both_ways:
+                both.add(k)
     out = []
     for k, c in best.items():
         ds = dirs.get(k, [])
-        if ds and any(angle_diff(d, ds[0]) > 90 for d in ds):
-            c = replace(c, direction_deg=None)
+        if k in both or any(angle_diff(d, ds[0]) > 90 for d in ds):
+            c = replace(c, direction_deg=None, both_ways=True)
         elif ds and c.direction_deg is None:
             c = replace(c, direction_deg=ds[0])
         out.append(c)
@@ -415,9 +421,11 @@ def _near(g, c: Camera):
 
 
 def _fold(keep: Camera, other: Camera, source: str) -> Camera:
-    """keep absorve other: herda o limite que falte e o fim do trecho (se other é de trecho)."""
+    """keep absorve other: herda o limite e o sentido que faltem e o fim do trecho (se other é de trecho). Se um dos dois é
+    dos dois sentidos, o resultado também é."""
     from dataclasses import replace
     section = other.kind == CameraKind.SECTION and keep.kind == CameraKind.FIXED and other.end_lat is not None
+    both = keep.both_ways or other.both_ways
     return replace(
         keep,
         source=source,
@@ -426,7 +434,8 @@ def _fold(keep: Camera, other: Camera, source: str) -> Camera:
         kind=CameraKind.SECTION if section else keep.kind,
         end_lat=other.end_lat if section else keep.end_lat,
         end_lng=other.end_lng if section else keep.end_lng,
-        direction_deg=keep.direction_deg if keep.direction_deg is not None else other.direction_deg,
+        direction_deg=None if both else keep.direction_deg if keep.direction_deg is not None else other.direction_deg,
+        both_ways=both,
         road_km=keep.road_km if keep.road_km is not None else other.road_km,
     )
 

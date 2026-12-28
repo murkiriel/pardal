@@ -12,6 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from unittest import mock
 
+import openpyxl
 import requests
 
 from datakit.common import Camera, CameraKind, Limit
@@ -279,6 +280,10 @@ class AnttRadars(unittest.TestCase):
         """O contorno, o acesso e a PR-151 têm km próprio: casados com o medidor ou com a PRF pelo km de uma BR, seriam outro radar."""
         self.assertEqual([(("BR", 101), 40.9), (("BR", 101), 55.389), None, None, None], [c.road_km for c in self._load()])
 
+    def test_the_radar_of_both_directions(self):
+        rows = self.CSV.replace("Crescente;Ativo;;-26", "Crescente/Decrescente;Ativo;;-26").replace("Decrescente;Ativo;;-25", ";Ativo;;-25")
+        self.assertEqual([True, False, False, False, False], [c.both_ways for c in self._load(rows)])
+
     def test_a_radar_without_limit_takes_the_one_of_the_meter_at_its_km(self):
         from datakit.context import _plates_only
         with contextlib.redirect_stdout(io.StringIO()):
@@ -484,8 +489,19 @@ class NominalDirection(unittest.TestCase):
         self.assertIsNone(der_sp.road_km(None, 12.0))
 
     def test_dnit_lanes(self):
-        self.assertEqual([dnit.lanes_increasing(t) for t in ("P-C-1, P-C-2", "P-D-1", "P-C-1, P-D-1", None)],
-                         [True, False, None, None])
+        lanes = ("P-C-1, P-C-2", "P-D-1", "P-C-1, P-D-1", None)
+        self.assertEqual([True, False, None, None], [dnit.lanes_increasing(t) for t in lanes])
+        book = openpyxl.Workbook()
+        sheet = book.worksheets[0]
+        sheet.append(["UF", "Rodovia", "Km", "Faixas", "Coordenadas (Lat/Long)"])
+        for t in lanes:
+            sheet.append(["RN", "101", 94.24, t, "-5.90 / -35.25"])
+        xlsx = io.BytesIO()
+        book.save(xlsx)
+        with mock.patch.object(dnit, "ckan_resources", lambda url: []), mock.patch.object(dnit, "newest", lambda *a: {"url": "x"}), \
+                mock.patch.object(dnit, "get_bytes", lambda url: xlsx.getvalue()):
+            cams, _ = dnit.load("", routes=lambda: None)
+        self.assertEqual([False, False, True, False], [c.both_ways for c in cams])   # vazio é não dito, e não os dois
 
     def test_hint_text_and_lanes(self):
         self.assertEqual([hint_from_text(t) for t in ("Norte", "Sul (Marginal)", "leste", "Oeste", "Interno", None)],
@@ -751,6 +767,19 @@ class MergeDirections(unittest.TestCase):
         self.assertEqual(merge_cameras([a], [b])[0].direction_deg, 10)
         c = Camera(-16.0, -49.0, source="OSM", direction_deg=190)
         self.assertIsNone(merge_cameras([a], [c])[0].direction_deg)
+        self.assertIsNone(merge_cameras(merge_cameras([a], [c]), [a])[0].direction_deg)   # e a junção seguinte não esquece
+
+    def test_a_row_of_one_direction_does_not_hide_the_row_of_both(self):
+        """BR-376/PR km 45,1 (ANTT de 29/09/2026): uma linha dos dois sentidos e uma só do decrescente, no mesmo ponto. O DNIT
+        também dá as duas pistas."""
+        both = Camera(-22.860278, -52.966389, source="ANTT", limit_kmh=60, both_ways=True)
+        down = replace(both, direction_deg=317, both_ways=False)
+        dnit = replace(both, source="DNIT", limit_kmh=None)
+        for rows in ([both, down], [down, both], [dnit, down], [down, dnit], [dnit, down, both]):
+            (out,) = merge_cameras(merge_cross_agency(rows)[0])
+            self.assertEqual((None, 60), (out.direction_deg, out.limit_kmh), rows)
+        (osm,), _, _ = absorb_osm([both], [replace(down, source="OSM")])
+        self.assertIsNone(osm.direction_deg)
 
     def test_limits_of_each_direction_at_one_point_are_both_kept(self):
         up = Limit(-16.0, -49.0, 80, "ANTT", direction_deg=0)

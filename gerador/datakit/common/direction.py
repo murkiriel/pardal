@@ -8,6 +8,7 @@ pistas (25-80 m do eixo), o lado da pista confirma o sentido em 96% (ANTT/SNV) e
 """
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from datakit.common.lrs import MeasuredLine
@@ -22,6 +23,11 @@ def parse_increasing(text: Optional[str]) -> Optional[bool]:
     if t == "decrescente":
         return False
     return None
+
+
+def says_both(text: Optional[str]) -> bool:
+    """'Crescente/Decrescente' -> True: a fonte diz que o radar é dos dois sentidos (parse_increasing não separa isso do vazio)."""
+    return set(re.findall(r"\b(?:de)?crescente\b", (text or "").lower())) == {"crescente", "decrescente"}
 
 
 CARDINAL = {"N": 0.0, "L": 90.0, "S": 180.0, "O": 270.0}

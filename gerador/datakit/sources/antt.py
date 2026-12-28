@@ -6,7 +6,8 @@ medidor do Inmetro (inmetro_status.py). source="ANTT".
 'rodovia' e 'km_m' vão em road_km: por eles a montagem confere a coordenada (road_check.py), acha o mesmo radar na
 planilha da PRF (prf_concessions.py) e dá ao radar sem limite o do medidor do Inmetro (inmetro_status.py).
 'sentido' (Crescente/Decrescente) vira direction_deg pela rota do SNV da BR (ver
-common/direction.py); "Crescente/Decrescente" fica vazio (os dois sentidos).
+common/direction.py); "Crescente/Decrescente" fica vazio e com both_ways: o mesmo ponto pode ter outra linha, de um
+sentido só (9 dos 192 radares dos dois sentidos, em 29/09/2026), que não cala o outro lado.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from typing import Callable, List, Optional, Tuple
 from datakit.context import SourceData, BuildContext
 from datakit.common import Camera, CameraKind, Limit, in_bbox
 from datakit.common.lrs import SnvRoutes, parse_road
-from datakit.common.direction import direction_on, parse_increasing
+from datakit.common.direction import direction_on, parse_increasing, says_both
 from datakit.sources import snv
 from datakit.sources._http import ckan_resources, get_bytes, in_br, newest, to_float
 
@@ -56,7 +57,8 @@ def load(raw_dir: str, bbox: Optional[Tuple[float, float, float, float]] = None,
         if snv_routes is not None:
             direction = _direction(snv_routes, row, idx, lat, lng)
         out.append(Camera(round(lat, 6), round(lng, 6), CameraKind.FIXED, light, "ANTT", True, direction_deg=direction,
-                          road_km=_road_km(row, idx), heavy_kmh=heavy if light is not None else None))
+                          road_km=_road_km(row, idx), heavy_kmh=heavy if light is not None else None,
+                          both_ways="sentido" in idx and says_both(row[idx["sentido"]])))
     return out, []
 
 

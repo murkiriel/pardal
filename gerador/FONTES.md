@@ -1094,6 +1094,12 @@ vazio = os dois sentidos ou desconhecido. Como cada fonte informa o sentido e co
 | OpenStreetMap | `direction` do radar | **Não usado** (`osm_pbf.USE_OSM_DIRECTION = False`). Código pronto: graus e pontos cardeais direto; `forward`/`backward` pela direção do way no nó | 1.587 dos 9.888 radares do OSM têm `direction`. Nas BRs (radar a > 15 m do eixo) o lado da pista confirma o sentido em só 38% dos 88 casos (DNIT 97%, ANTT 89%, DER-GO 90%, DER-SP 78%); a < 40 m de um radar oficial com sentido, 1 em cada 3 aponta o contrário. Muitos mapeadores marcam para onde a câmera olha |
 | ANTT — Sinalização (placas) | `sentido` Crescente/Decrescente | SNV, como os radares | Por km de rodovia: 4.845 km com o mesmo limite nos dois sentidos (ponto sem sentido), 3.690 km com limites diferentes (antes descartados; agora um ponto por sentido), 1.871 km com placa de um sentido só (antes valia para os dois; agora só para o sentido dela) |
 
+Vazio pode ser "os dois sentidos" ou "não dito", e a diferença conta quando duas linhas caem no mesmo ponto. A ANTT lista 192
+radares como "Crescente/Decrescente" (29/09/2026), e 9 deles dividem o ponto com outra linha, de um sentido só (BR-376/PR
+km 45,1; BR-101/ES km 107,08): até 27/12/2026 saíam só com esse sentido, e quem vinha do outro lado não era avisado. Agora a
+linha que diz "os dois" (ANTT) ou que tem faixas das duas pistas (DNIT) leva essa informação até a junção (`both_ways`), e o
+radar sai sem sentido.
+
 A medição do "lado da pista": no Brasil se anda pela direita, então num trecho de pista dupla
 o radar do sentido crescente fica à direita do eixo (olhando para onde o km cresce). Perto do
 eixo (< 15 m) o próprio eixo do SNV/Goinfra é impreciso e a concordância cai para 63-86%; com o
