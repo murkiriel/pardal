@@ -54,6 +54,33 @@ class Merge(unittest.TestCase):
         b = Camera(-16.0, -49.0, CameraKind.SECTION, None, "OSM", True)
         self.assertEqual(merge_cameras([a], [b])[0].kind, CameraKind.SECTION)
 
+    def test_speed_radar_wins_over_red_light_at_the_same_point(self):
+        # a CET-Rio lista um equipamento por função, com o mesmo endereço (logo, o mesmo ponto)
+        red = Camera(-22.9, -43.2, CameraKind.RED_LIGHT, None, "RIO", True)
+        speed = Camera(-22.9, -43.2, CameraKind.FIXED, 60, "RIO", True)
+        for group in ([red, speed], [speed, red]):
+            got = merge_cameras(group)
+            self.assertEqual([(c.kind, c.limit_kmh) for c in got], [(CameraKind.FIXED, 60)])
+        no_limit = Camera(-22.9, -43.2, CameraKind.FIXED, None, "RIO", True)
+        self.assertEqual(merge_cameras([red, no_limit])[0].kind, CameraKind.FIXED)
+
+    def test_the_one_that_works_wins_over_the_one_that_was_there(self):
+        gone = Camera(-22.9, -43.2, CameraKind.FIXED, 60, "DER-SP", False)
+        for on in (Camera(-22.9, -43.2, CameraKind.RED_LIGHT, None, "OSM", True),
+                   Camera(-22.9, -43.2, CameraKind.FIXED, None, "OSM", True)):
+            for got in (merge_cameras([gone], [on]), merge_cameras([on], [gone])):
+                self.assertEqual([(c.kind, c.active, c.source) for c in got], [(on.kind, True, "OSM")])
+
+    def test_two_limits_of_the_same_source_at_the_same_point_give_the_lowest(self):
+        # ANTT: um equipamento por sentido, 100 num e 110 no outro, na mesma coordenada
+        up = Camera(-23.0, -45.0, CameraKind.FIXED, 110, "ANTT", True, direction_deg=224)
+        down = Camera(-23.0, -45.0, CameraKind.FIXED, 100, "ANTT", True, direction_deg=44)
+        for group in ([up, down], [down, up]):
+            got = merge_cameras(group)
+            self.assertEqual([(c.limit_kmh, c.direction_deg) for c in got], [(100, None)])
+        osm = Camera(-23.0, -45.0, CameraKind.FIXED, 80, "OSM", True)
+        self.assertEqual(merge_cameras([up], [osm])[0].limit_kmh, 110)   # de fontes diferentes, vale a oficial
+
     def test_merge_limits_last_group_wins(self):
         a = Limit(-16.0, -49.0, 60, "OSM")
         b = Limit(-16.0, -49.0, 40, "CET-SP")

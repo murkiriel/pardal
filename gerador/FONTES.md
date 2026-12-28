@@ -353,6 +353,13 @@ final, tamanho, título e o começo do texto). Leitura de 17/11 pela rede brasil
 geocodificador da prefeitura (374 pontos distintos). Contra os 344 radares RIO publicados (`estados/RJ/radares.csv`,
 lista de 06/10): 343 ficam a ≤ 50 m de um ponto da leitura nova, 28 pontos novos (> 200 m), 1 publicado some.
 
+**Dois equipamentos no mesmo endereço (2026-12-28).** A lista traz um item por função: o radar de velocidade e o de avanço de
+sinal do mesmo cruzamento têm o mesmo endereço, logo o mesmo ponto. A mescla de radares no mesmo ponto (`model.merge_cameras`)
+ficava com o avanço de sinal, e o de velocidade sumia com o limite: na leitura de 08/11, 85 dos 413 pontos (132 radares de
+velocidade, quase todos de 50 a 80 km/h) saíam só como avanço de sinal. Agora ganha o de velocidade, em qualquer fonte. Na
+mesma regra, o ativo ganha do desativado (ganhava o que tivesse limite), e, de dois limites da mesma fonte no mesmo ponto (um
+por sentido ou por pista), fica o menor: na leitura de 08/11 eram 3 pontos da ANTT, 2 do DER-GO e 2 de prefeituras.
+
 ### DER-GO — lista oficial de equipamentos ativos (2026-11-22)
 
 Desde 19/11/2026 os dois FeatureServers da GOINFRA que o gerador lia (`Controle_de_Subst_de_Radares`, os radares, e

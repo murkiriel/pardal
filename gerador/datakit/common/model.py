@@ -1,7 +1,7 @@
 """Linha de radar / linha de limite + merge/dedupe.
 
 Mescla por coordenada: arredonda a
-~1 m (5 casas decimais) e, no empate, mantém a linha com limite; depois a ativa.
+~1 m (5 casas decimais) e fica com a linha ativa, a de velocidade e a que tem limite, nesta ordem.
 
 `direction_deg` (radar e limite): rumo, em graus a partir do norte, do trânsito que o radar
 fiscaliza ou a que a placa se aplica. Vazio = os dois sentidos ou sentido desconhecido.
@@ -332,7 +332,10 @@ def merge_tolls(antt: List[Toll], osm: List[Toll]) -> List[Toll]:
     return kept
 
 
-_KIND_WEIGHT = {CameraKind.RED_LIGHT: 3, CameraKind.SECTION: 2, CameraKind.FIXED: 1}
+# No mesmo ponto, o radar de velocidade ganha do avanço de sinal: quem lê avisa do limite, e o motorista que respeita o
+# limite não perde nada. O contrário (até 27/12/2026) apagava o radar: a CET-Rio lista um equipamento por função, com o
+# mesmo endereço, e 85 lugares do Rio com radar de 50 a 80 km/h saíam só como avanço de sinal, sem limite.
+_KIND_WEIGHT = {CameraKind.SECTION: 3, CameraKind.FIXED: 2, CameraKind.RED_LIGHT: 1}
 
 
 def _key(lat: float, lng: float) -> Tuple[float, float]:
@@ -340,9 +343,9 @@ def _key(lat: float, lng: float) -> Tuple[float, float]:
 
 
 def merge_cameras(*groups: Iterable[Camera]) -> List[Camera]:
-    """Colapsa radares a <= ~1 m entre si. Preferência: kind mais específico >
-    tem limite > ativo. Ordem dos grupos desempata por último (passe os oficiais antes
-    do OSM para o oficial ganhar). Sentido: o que alguma fonte souber vale; se duas fontes
+    """Colapsa radares a <= ~1 m entre si. Preferência: ativo > de velocidade > tem limite. Ordem dos
+    grupos desempata por último (passe os oficiais antes do OSM para o oficial ganhar). A mesma fonte com dois limites
+    no ponto (um por sentido ou por pista): o menor. Sentido: o que alguma fonte souber vale; se duas fontes
     apontarem sentidos opostos no mesmo ponto, é um equipamento nos dois sentidos (vazio)."""
     from dataclasses import replace
     from datakit.common.geo import angle_diff
@@ -355,6 +358,8 @@ def merge_cameras(*groups: Iterable[Camera]) -> List[Camera]:
             cur = best.get(k)
             if cur is None or _better_cam(c, cur):
                 best[k] = c
+            elif (_rank(c), c.source) == (_rank(cur), cur.source) and (c.limit_kmh or 0) < (cur.limit_kmh or 0):
+                best[k] = replace(cur, limit_kmh=c.limit_kmh, heavy_kmh=c.heavy_kmh)
             if c.direction_deg is not None:
                 dirs.setdefault(k, []).append(c.direction_deg)
     out = []
@@ -368,10 +373,12 @@ def merge_cameras(*groups: Iterable[Camera]) -> List[Camera]:
     return sorted(out, key=lambda c: (c.lat, c.lng))
 
 
+def _rank(c: Camera) -> Tuple[bool, int, bool]:
+    return c.active, _KIND_WEIGHT[c.kind], c.limit_kmh is not None
+
+
 def _better_cam(new: Camera, cur: Camera) -> bool:
-    nw = (_KIND_WEIGHT[new.kind], new.limit_kmh is not None, new.active)
-    cw = (_KIND_WEIGHT[cur.kind], cur.limit_kmh is not None, cur.active)
-    return nw > cw
+    return _rank(new) > _rank(cur)
 
 
 def source_parts(source: str) -> List[str]:
