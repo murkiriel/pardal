@@ -577,8 +577,8 @@ class SourceRefs(unittest.TestCase):
     def test_der_se_detran_ma_and_cet(self):
         from datakit.sources import cet_sp, der_se, detran_ma, mogi_sp
         from datakit.tests.test_state_sources import CetGithubBackup, DerSe, DetranMa, MogiSp
-        self.assertEqual([c.source_ref for c in der_se.parse(DerSe.CSV)][:2],
-                         [("DER-SE", "SE001R"), ("DER-SE", "SE348L")])
+        self.assertEqual([c.source_ref for c in der_se.parse(DerSe._row("SE001R", "SE-100 Km 115", "a"), lambda url: DerSe.PLACE)],
+                         [("DER-SE", "SE001R")])
         self.assertEqual([c.source_ref for c in detran_ma.parse(DetranMa.TEXT)],
                          [("DETRAN-MA", "MA301R"), ("DETRAN-MA", "MA349R")])
         self.assertEqual([c.source_ref for c in mogi_sp.parse(MogiSp.TEXT)][:2],

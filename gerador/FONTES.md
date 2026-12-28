@@ -50,7 +50,7 @@ Goiás nada muda.
 | **Mogi das Cruzes — lista de radares da Prefeitura** (`dados.mogidascruzes.sp.gov.br`, conjunto "Dados sobre radar", desde 2026-11-17) | 39 equipamentos (33 em operação): coordenada, tipo, limite, situação, sentido nominal | CSV Latin-1 (`;`); o CKAN diz "Nenhuma Licença Fornecida" |
 | **Curitiba — fiscalização eletrônica da Setran** (`transito.curitiba.pr.gov.br/fiscalizacaoeletronica`, desde 2026-10-05) | 308 pontos em operação: coordenada, identificação, o que fiscaliza (velocidade, avanço de sinal, parada na faixa, conversão), limite | Página HTML (a lista inteira numa página só) |
 | **Porto Alegre — EPTC, medidores eletrônicos de velocidade** (relatório Power BI público ligado à página da EPTC, desde 2026-10-05) | 155 medidores: coordenada, sentido, limite, tipo (pardal, lombada, DAS, portátil), situação | Power BI "publicar na web", como o da CET-SP |
-| **DER-SE** (`der.se.gov.br/localizacao-de-radares-fixos`, desde 2026-11-08) | 129 radares e lombadas das rodovias estaduais: coordenada, limite | Planilha Google publicada na web (CSV) |
+| **DER-SE** (`der.se.gov.br/localizacao-de-radares-fixos`, desde 2026-11-08) | 149 radares e lombadas das rodovias estaduais: coordenada, rodovia e km (o limite saiu da lista em dezembro de 2026) | Planilha Google publicada na web (HTML das abas) |
 | **AGETO-TO** (`to.gov.br/ageto/lista-de-radares`, desde 2026-11-08) | 58 radares, barreiras eletrônicas e mistos das rodovias estaduais: coordenada, limite, nº Inmetro | PDF |
 | **Detran-MA** (página de fiscalização eletrônica, desde 2026-11-08) | 33 radares das rodovias estaduais: coordenada, limite, sentido nominal | PDF |
 | **SEINFRA-BA** (`ba.gov.br/infraestrutura/12046/mapas`, desde 2026-11-08) | 78 radares das rodovias estaduais: coordenada, limite, rodovia + km | PDF (o KML vem num RAR) |
@@ -1491,3 +1491,13 @@ desativados em 2023-2024.
 
 Sem sentido publicado: Rio (SMTR), BH, Detran-DF, DER-PE, Fortaleza, Recife, João Pessoa e os
 limites do Rio e da CET-SP (trechos de rua, valem para os dois sentidos).
+
+## DER-SE: a lista refeita (2026-12-28)
+
+O órgão refez a planilha entre 10 e 28/12/2026: resumo, aba RADAR (129) e aba LOMBADA (20), o lugar num link curto do Google Maps
+e nenhuma coluna de velocidade. O leitor antigo não acharia nenhum radar nela, mesmo com o site aberto. Comparada com a lista de
+08/11 pela posição: 104 radares seguem no lugar (a até 60 m), 45 são novos ou mudaram, 26 saíram. Os 104 ficam com o limite que a
+lista de novembro dava (`sources/der_se_limites.csv`); os 45 dependem do medidor do Inmetro, pela rodovia e o km, ou saem sem limite.
+
+O site recusa a VPN do Actions desde 10/12, mas a planilha é do Google e abre de qualquer lugar: com a página recusada, o gerador lê
+o último endereço visto nela (`SHEET`, em `sources/der_se.py`).

@@ -38,6 +38,10 @@ STALE_DAYS = 60
 # achar números de porta), e a trava do publish.py, por estado, não viu (o RJ caiu 3,6%).
 MAX_DROP = 0.10
 MIN_DROP = 20
+# Fonte que o órgão refez, conferida à mão, com um número menor de propósito: a cópia de antes, que a trava acima defenderia
+# para sempre, deixa de valer, e a leitura nova começa outra. Sem ela ainda, a reserva é a edição publicada.
+# DER-SE, 2026-12-28: a lista nova tem 149 radares (eram 129) e não traz mais o limite, que fica em 104.
+RENEWED = {"DER-SE": "DER-SE 2026-12"}
 
 _DATES: Dict[str, str] = {}
 
@@ -142,7 +146,7 @@ def load(label: str, raw_dir: str, fn: Callable[[], Any], default: Any,
     except Exception as e:  # noqa: BLE001 — uma fonte fora do ar não derruba a geração
         error = e
     partial = [m for m in failures.since(mark) if m.startswith(prefixes)]
-    path = path_for(raw_dir, label)
+    path = path_for(raw_dir, RENEWED.get(label, label))
 
     if error is None and not partial:
         cached = _read(path)

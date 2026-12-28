@@ -11,7 +11,11 @@ import unittest
 from datetime import date
 from unittest import mock
 
-from datakit.common import CameraKind
+import requests
+
+from datakit import source_cache
+from datakit.common import Camera, CameraKind
+from datakit.context import SourceData
 from datakit.sources import ageto_to, cet_sp, der_se, detran_ma, mogi_sp, seinfra_ba, semtran_pvh, transalvador
 
 
@@ -81,40 +85,89 @@ class DetranMa(unittest.TestCase):
 
 
 class DerSe(unittest.TestCase):
-    CSV = (
-        '"CÓDIGO \nEQUIPAMENTO",RODOVIA,MUNICÍPIO,VELOCIDADE,Localização do Radares,\n'
-        'SE001R,SE-100,Aracaju (3105),50Km/h,"https://www.google.com/maps/search/?api=1&query=-11.062782,-37.101103",'
-        '"https://www.google.com/maps/search/?api=1&query=-11.062782,-37.101103"\n'
-        'SE348L,SE-200,Canindé do São Francisco (3123),40 Km/h,"9° 40\' 0.588"" S 37° 47\' 35.88"" W",'
-        '"https://www.google.com.br/maps/place/x/@-9.6668247,-37.7958749,1071m/data=!3m2!1e3!4b1!4m4!3m3!8m2!3d-9.66683!4d-37.7933"\n'
-        'SE349R,SE-200,Canindé do São Francisco (3123),50Km/h,"9° 39\' 34.2"" S 37° 47\' 25.764"" W",\n'
-        'SE390R,SE-245,Laranjeiras (3171),50Km/h,https://maps.app.goo.gl/3Xpprzq5ULGYqCzXA,\n'
-        ',,,,,\n'
-    )
+    """A lista refeita em dezembro de 2026: abas no HTML da planilha, o lugar num link curto, sem o limite."""
 
-    def test_point_from_link_place_dms_and_short_link(self):
-        """?query= e !3d!4d dos links; sem link, graus/minutos/segundos; link curto, pelo redirecionamento."""
-        target = "https://www.google.com/maps/place/a/@-10.7653,-37.15934,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-10.7653!4d-37.15934"
-        cams = der_se.parse(self.CSV, resolve=lambda url: target if url.endswith("3Xpprzq5ULGYqCzXA") else None)
-        self.assertEqual([(c.lat, c.lng, c.limit_kmh, c.source) for c in cams], [
-            (-11.062782, -37.101103, 50, "DER-SE"),
-            (-9.66683, -37.7933, 40, "DER-SE"),
-            (-9.6595, -37.790490, 50, "DER-SE"),
-            (-10.7653, -37.15934, 50, "DER-SE"),
-        ])
+    SHEET = ('items.push({name: "RESUMO", pageUrl: "https:\\/\\/docs.google.com\\/x\\/sheet?headers\\x3dfalse&gid=1140064241", '
+             'gid: "1140064241",initialSheet: ("1140064241" == gid)});'
+             'items.push({name: "RADAR", pageUrl: "x&gid=1520993874", gid: "1520993874",initialSheet: (1)});'
+             'items.push({name: "LOMBADA", pageUrl: "x&gid=796259126", gid: "796259126",initialSheet: (1)});')
 
-    def test_short_link_without_resolver_or_failing_is_left_out(self):
-        self.assertEqual(len(der_se.parse(self.CSV)), 3)
+    @staticmethod
+    def _row(code, where, link):
+        return (f'<tr style="height: 20px"><td class="s4">1</td><td class="s5">{code}</td><td class="s5">Radar Fixo</td><td>Aracaju</td>'
+                f'<td>3105</td><td class="s6">{where}</td><td>2</td><td class="s7"><a target="_blank" href="https://www.google.com/url?q='
+                f'https://maps.app.goo.gl/{link}&amp;sa=D&amp;source=editors">Abrir no Google Maps</a></td></tr>')
 
-        def boom(url):
-            raise ConnectionError("fora")
-        self.assertEqual(len(der_se.parse(self.CSV, resolve=boom)), 3)
+    PLACE = ("https://www.google.com/maps/place/11%C2%B003'46.0%22S+37%C2%B006'04.0%22W/@-11.062782,-37.1036779,17z/"
+             "data=!3m1!4b1!4m4!3m3!8m2!3d-11.062782!4d-37.101103?entry=tts")
+    CENTER = "https://www.google.com/maps/place//@-10.805755,-37.1843834,17z?entry=tts"
 
-    def test_csv_url_is_the_radares_sheet(self):
+    def test_tabs(self):
+        self.assertEqual(der_se.tabs(self.SHEET), {"RADAR": "1520993874", "LOMBADA": "796259126"})
+        with self.assertRaisesRegex(RuntimeError, "LOMBADA"):
+            der_se.tabs(self.SHEET.replace('"LOMBADA"', '"OUTRA"'))
+
+    def test_point_from_place_or_center(self):
+        """Sem o lugar marcado, o centro da tela mais o deslocamento do Google dá a coordenada que a lista antiga escrevia."""
+        self.assertEqual(der_se.point(self.PLACE), (-11.062782, -37.101103))
+        self.assertEqual(der_se.point(self.PLACE.split("/data=")[0]), der_se.point(self.PLACE))
+        self.assertEqual(der_se.point(self.CENTER), (-10.805755, -37.181808))
+        self.assertIsNone(der_se.point("https://www.google.com/maps"))
+
+    def test_rows(self):
+        """Código, lugar pelo redirecionamento, rodovia e km; o cabeçalho fica de fora, e o link que falha só tira o radar dele."""
+        page = ("<table><tr><td>N\u00ba</td><td>C\u00d3DIGO DO EQUIPAMENTO</td></tr>" + self._row("SE001R", "SE-100 Km 115 + 600 m", "PW7PHisN6M6knrkQA")
+                + self._row("SE427R", "SE425 + 1KM + 700M", "b") + self._row("SE002R", "SE-100 Km 111", "ruim") + "</table>")
+
+        def resolve(url):
+            if url.endswith("ruim"):
+                raise ConnectionError("fora")
+            return self.PLACE if url.endswith("PW7PHisN6M6knrkQA") else self.CENTER
+        cams = der_se.parse(page, resolve)
+        self.assertEqual([(c.lat, c.lng, c.limit_kmh, c.source, c.source_ref, c.road_km) for c in cams], [
+            (-11.062782, -37.101103, None, "DER-SE", ("DER-SE", "SE001R"), (("SE", 100), 115.6)),
+            (-10.805755, -37.181808, None, "DER-SE", ("DER-SE", "SE427R"), None)])
+
+    def test_limit_of_the_old_list_only_in_the_same_place(self):
+        cams = der_se.parse(self._row("SE001R", "SE-100 Km 115 + 600 m", "a"), lambda url: self.PLACE)
+
+        def limit(*old):
+            return der_se.with_old_limits(cams, list(old))[0].limit_kmh
+        self.assertEqual(limit((-11.0628, -37.1011, 50)), 50)
+        self.assertIsNone(limit((-11.0638, -37.1011, 50)))                               # a 110 m: é outro
+        self.assertIsNone(limit((-11.0628, -37.1011, 50), (-11.0627, -37.1011, 40)))     # dois limites
+        self.assertEqual(len(der_se.old_limits()), 129)
+
+    def test_site_that_refuses_uses_the_last_sheet(self):
+        """Página recusada: o último endereço. Página que abre sem a planilha: erro."""
         page = ('<iframe title="radares" src="https://docs.google.com/spreadsheets/d/e/2PACX-R/pubhtml?gid=19&#038;single=true">'
                 '<iframe title="cameras" src="https://docs.google.com/spreadsheets/d/e/2PACX-C/pubhtml?gid=7">')
-        self.assertEqual(der_se.csv_url(page),
-                         "https://docs.google.com/spreadsheets/d/e/2PACX-R/pub?gid=19&single=true&output=csv")
+        with mock.patch.object(der_se, "get_bytes", return_value=page.encode()):
+            self.assertEqual(der_se.current_sheet(), "https://docs.google.com/spreadsheets/d/e/2PACX-R/pubhtml")
+        with mock.patch.object(der_se, "get_bytes", side_effect=requests.ConnectionError("recusada")):
+            self.assertEqual(der_se.current_sheet(), der_se.SHEET)
+        with mock.patch.object(der_se, "get_bytes", return_value=b"<html></html>"), self.assertRaises(RuntimeError):
+            der_se.current_sheet()
+
+    def test_empty_tab_is_an_error(self):
+        """Uma aba que não se lê não vira meia lista."""
+        with mock.patch.object(der_se, "current_sheet", return_value="https://x/pubhtml"), \
+                mock.patch.object(der_se, "resolve_short", return_value=self.PLACE), \
+                mock.patch.object(der_se, "get_bytes", side_effect=lambda url: (
+                    self.SHEET if url.endswith("pubhtml") else self._row("SE001R", "SE-100 Km 1", "a") if "1520993874" in url else "").encode()):
+            with self.assertRaisesRegex(RuntimeError, "LOMBADA"):
+                der_se.load("")
+
+    def test_the_copy_of_the_old_list_no_longer_blocks_the_new_one(self):
+        """104 limites onde havia 129 é queda que a trava barra: a cópia da lista antiga não vale mais."""
+        def data(limits, n):
+            return SourceData([Camera(-10 - i / 1000, -37, CameraKind.FIXED, 50 if i < limits else None, "DER-SE") for i in range(n)])
+        with tempfile.TemporaryDirectory() as raw:
+            source_cache._write(source_cache.path_for(raw, "DER-SE"), data(129, 129))
+            new = source_cache.load("DER-SE", raw, lambda: data(104, 149), SourceData())
+            self.assertEqual(len(new.cameras), 149)
+            again = source_cache.load("DER-SE", raw, lambda: data(50, 149), SourceData())   # daqui em diante a trava vale
+            self.assertEqual(sum(c.limit_kmh is not None for c in again.cameras), 104)
 
 
 class SeinfraBa(unittest.TestCase):
