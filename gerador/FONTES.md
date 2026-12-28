@@ -32,6 +32,11 @@ medidores fixos com rodovia (cópia de 2026-11-08; 197 deles em SP) ficavam até
 (`lrs.parse_km`), nenhum dos 1.487 radares de BR que casam com medidor nos sete estados com esses textos muda de situação
 nem de limite, e 8 radares do DER-SP, que tomam o limite do medidor pelo km, passam a tomar o do medidor certo.
 
+Os medidores de Brasília estão no arquivo de Goiás, e o km deles é o da rodovia no DF, que recomeça na divisa. Até 2026-12-28 o
+gerador os procurava como de Goiás: dos 239 radares do DF em BR (edição de 2026-12-27), nenhum achava medidor. Pela UF do lugar
+(`Meter.state`), 42 são confirmados e 18 dos que saíam sem limite ganham o do medidor (nas BRs 020, 040, 070, 080 e 251). Em
+Goiás nada muda.
+
 ## A — Com coordenada, prontas para o gerador
 
 | Fonte | O que tem | Formato / licença |

@@ -55,11 +55,11 @@ def eligible(source: str) -> bool:
 
 def index_meters(meters: List[Meter]) -> Dict[Tuple[Road, str], List[MeterAt]]:
     """((sigla, número), UF) -> [(km, válido, limite)] dos medidores fixos com rodovia + km,
-    federal ou estadual."""
+    federal ou estadual. Vale a UF do lugar (`Meter.state`): a BR-060 recomeça o km na divisa do DF."""
     idx: Dict[Tuple[Road, str], List[MeterAt]] = defaultdict(list)
     for m in meters:
         if m.fixed and m.road and m.km is not None:
-            idx[(m.road, m.uf)].append((m.km, m.valid, m.limit_kmh))
+            idx[(m.road, m.state)].append((m.km, m.valid, m.limit_kmh))
     return dict(idx)
 
 

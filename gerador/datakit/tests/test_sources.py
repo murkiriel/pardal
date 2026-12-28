@@ -217,6 +217,16 @@ class Inmetro(unittest.TestCase):
         m = inmetro.parse([self.REC], "GO", date(2026, 9, 29))
         self.assertEqual(inmetro_status.index_meters(m), {(("BR", 60), "GO"): [(181.0, True, 60)]})
 
+    def test_the_meters_of_brasilia_come_in_the_file_of_goias(self):
+        """O Inmetro não tem arquivo do DF. Lidos como de Goiás, os medidores de Brasília não achavam os radares das BRs do DF, e 18
+        saíam sem o limite que eles dão."""
+        here = dict(self.REC, Municipio="BRASÍLIA", LocalVerificacao="BR-020 KM 21,4")
+        idx = inmetro_status.index_meters(inmetro.parse([here, self.REC], "GO", date(2026, 9, 29)))
+        self.assertEqual({(("BR", 20), "DF"): [(21.4, True, 60)], (("BR", 60), "GO"): [(181.0, True, 60)]}, idx)
+        cam = Camera(-15.65, -47.7, CameraKind.FIXED, None, "DNIT", True, road_km=(("BR", 20), 21.4))
+        self.assertEqual([60], [c.limit_kmh for c in inmetro_status.apply([cam], "DF", idx, SnvRoutes({}), {})[0]])
+        self.assertEqual([None], [c.limit_kmh for c in inmetro_status.apply([cam], "GO", idx, SnvRoutes({}), {})[0]])
+
     def test_index_takes_state_roads_too(self):
         rec = dict(self.REC, LocalVerificacao="GO-469, KM 027+244M")
         m = inmetro.parse([rec], "GO", date(2026, 9, 29))

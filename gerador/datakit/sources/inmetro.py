@@ -42,6 +42,11 @@ class Meter:
         return unicodedata.normalize("NFKD", self.municipality.upper()).encode("ascii", "ignore").decode().strip()
 
     @property
+    def state(self) -> str:
+        """A UF do lugar, a do km da rodovia. Brasília não tem arquivo no Inmetro: os medidores dela vêm no de Goiás."""
+        return "DF" if (self.uf, self.city) == ("GO", "BRASILIA") else self.uf
+
+    @property
     def place(self) -> "MeterPlace":
         """O local como o Inmetro escreve: continua o mesmo quando a aferição é renovada."""
         return (self.uf, self.municipality, self.local)
