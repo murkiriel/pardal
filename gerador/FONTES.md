@@ -84,7 +84,8 @@ Goiás nada muda.
   município e limite. Sem coordenada e sem malha estadual com km em aberto; o OSM tem 3.958 marcos quilométricos
   (`highway=milestone` com `distance` e `ref`) em 67 rodovias SC: 462 dos 596 pontos ficam entre dois marcos da própria
   rodovia, 327 com marco a até 5 km dos dois lados (SC-161, SC-157, SC-453, SC-305 sem marcos). Posição: pelo caminho
-  das vias `ref=SC-N` entre os dois marcos, não pela reta.
+  das vias `ref=SC-N` entre os dois marcos, não pela reta, e numa pista só quando a rodovia é duplicada (até 28/12/2026 a
+  SC-401 saía com 20,5 km de linha entre os marcos do 30 e do 31).
 - **Inmetro**: 8.192 válidos com rodovia+km no país.
 
 Referência linear disponível:

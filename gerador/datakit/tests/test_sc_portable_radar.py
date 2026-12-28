@@ -16,6 +16,8 @@ try:
 except ImportError:  # pragma: no cover
     osmium = None  # type: ignore[assignment]
 
+from datakit.common import haversine_m
+
 TEXT = ("SECRETARIA DE ESTADO DA INFRAESTRUTURA E MOBILIDADE\n"
         "P-01 001001 ROD. SC401 KM 5.550 DECRESCENTE FLORIANÓPOLIS 8105 80 88P-01 001008 ROD. SC 406 KM 14.600 "
         "CRESCENTE FLORIANÓPOLIS 8105 80 88P-01 001010 ROD. SC406 KM 12.550 DESCRESCENTE FLORIANÓPOLIS 8105 80 88\n"
@@ -103,6 +105,26 @@ class Place(unittest.TestCase):
         self.assertIn(401, self.ways)
         path = self.sc.road_path(self.ways[401], (-27.50, -48.50 + 0.0093 * 2), (-27.50, -48.50 + 0.0093 * 4))
         self.assertEqual(3, len(path))
+
+    def test_on_a_divided_road_the_stretch_stays_on_one_carriageway(self):
+        # a SC-401 do km 30 ao 31: um marco ao lado de cada pista (~33 m entre elas), e o retorno mais perto a 9 km. Saíam 20,5 km
+        def lng(i):
+            return -48.53 + 0.0051 * i                                       # um nó a cada ~500 m
+        north = [(i, -27.6000, lng(i)) for i in range(21)]
+        south = [(100 + i, -27.6003, lng(i)) for i in range(21)]
+        ways = {401: [north, south, [north[-1], south[-1]]]}
+        marks = {401: [(30.0, -27.5999, lng(0)), (31.0, -27.6004, lng(2)), (32.0, -27.5999, lng(4))]}
+        zones, unplaced = self.sc.place([self.sc.Point(401, 30.4, True), self.sc.Point(401, 31.9, False)], marks, ways, "x")
+        self.assertEqual((0, [(30.0, 31.0), (31.0, 32.0)]), (unplaced, [(z.km_from, z.km_to) for z in zones]))
+        for z in zones:
+            self.assertAlmostEqual(haversine_m(z.points[0], z.points[-1]), 1004, delta=5)
+            self.assertEqual(1, len({lat for lat, _ in z.points}), "one carriageway from end to end")
+
+    def test_a_road_with_a_hole_in_it_has_no_stretch_around_it(self):
+        # do km 30 ao 31 falta a via; o caminho que sobra dá a volta por 6 km
+        detour = [(1, -27.60, -48.530), (2, -27.63, -48.530), (3, -27.63, -48.520), (4, -27.60, -48.520)]
+        marks = {401: [(30.0, -27.60, -48.530), (31.0, -27.60, -48.520)]}
+        self.assertEqual(([], 1), self.sc.place([self.sc.Point(401, 30.4, True)], marks, {401: [detour]}, "x"))
 
 
 class Context(unittest.TestCase):

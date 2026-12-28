@@ -7,6 +7,10 @@ cai entre os dois marcos quilométricos do OSM (`highway=milestone` com `ref` e 
 rodovia, cada um a até MAX_GAP_KM; o trecho entre os dois, pelo caminho das vias `ref=SC-N` (e não pela reta), entra
 no radar_portatil.csv como os trechos aptos da PRF: road "SC-N", sem as multas. Pontos no mesmo intervalo de marcos
 viram um trecho só. Medido: 462 dos 596 pontos ficam entre dois marcos da rodovia, 327 com os dois a até 5 km.
+
+Na rodovia duplicada cada marco fica ao lado de uma das pistas, e as duas só se encontram num retorno. Até 28/12/2026 o
+caminho saía da pista de um marco e chegava à do outro: na SC-401, o trecho do km 30 ao 31 tinha 20,5 km de linha, e o do 34
+ao 36, 11,4 km (os outros 192 trechos, de 0,8 a 1,7 vez o que dizem os marcos).
 """
 from __future__ import annotations
 
@@ -24,6 +28,7 @@ from datakit.sources._http import get_bytes
 PDF_URL = "https://www.sie.sc.gov.br/webdocs/sie/consultamultas/radares/Locais_de_Operacao_Radares_Portateis.pdf"
 MAX_GAP_KM = 5.0
 SNAP_M = 200.0
+ASIDE = 3.0             # cada metro do marco até a via pesa como três de estrada: a pista ao lado só ganha se evitar uma volta
 
 LatLng = Tuple[float, float]
 NodeList = List[Tuple[int, float, float]]   # (id do nó, lat, lng), na ordem da via
@@ -94,7 +99,8 @@ def load_osm(pbf: str) -> Tuple[Dict[int, List[Tuple[float, float, float]]], Dic
 
 
 def road_path(ways: Sequence[NodeList], a: LatLng, b: LatLng) -> List[LatLng]:
-    """O caminho mais curto pelas vias da rodovia entre os nós mais perto de `a` e de `b` (a até SNAP_M); vazio sem."""
+    """O caminho mais curto pelas vias da rodovia entre um nó a até SNAP_M de `a` e um a até SNAP_M de `b`, somada a distância
+    de cada marco até o seu nó (ASIDE): numa rodovia duplicada, o que fica numa pista só. Vazio se não há."""
     pos: Dict[int, LatLng] = {}
     graph: Dict[int, List[Tuple[int, float]]] = defaultdict(list)
     for way in ways:
@@ -103,34 +109,37 @@ def road_path(ways: Sequence[NodeList], a: LatLng, b: LatLng) -> List[LatLng]:
             graph[n1].append((n2, d))
             graph[n2].append((n1, d))
             pos[n1], pos[n2] = (la1, lo1), (la2, lo2)
-    if not pos:
-        return []
 
-    def snap(p: LatLng) -> Optional[int]:
-        node, dist = min(((n, haversine_m(p, q)) for n, q in pos.items()), key=lambda x: x[1])
-        return node if dist <= SNAP_M else None
-    start, goal = snap(a), snap(b)
-    if start is None or goal is None:
-        return []
-    best = {start: 0.0}
+    def beside(p: LatLng) -> Dict[int, float]:
+        return {n: ASIDE * d for n, q in pos.items() if (d := haversine_m(p, q)) <= SNAP_M}
+    best, goals = beside(a), beside(b)
     back: Dict[int, int] = {}
-    queue = [(0.0, start)]
+    queue = [(d, n) for n, d in best.items()]
+    heapq.heapify(queue)
+    end, total = None, float("inf")
     while queue:
         d, n = heapq.heappop(queue)
-        if n == goal:
+        if d >= total:
             break
-        if d > best.get(n, float("inf")):
+        if d > best[n]:
             continue
+        if n in goals and d + goals[n] < total:
+            end, total = n, d + goals[n]
         for m, w in graph[n]:
             if d + w < best.get(m, float("inf")):
                 best[m], back[m] = d + w, n
                 heapq.heappush(queue, (d + w, m))
-    if goal not in best:
+    if end is None:
         return []
-    path = [goal]
-    while path[-1] != start:
+    path = [end]
+    while path[-1] in back:
         path.append(back[path[-1]])
     return [pos[n] for n in reversed(path)]
+
+
+def _longest_km(km: float) -> float:
+    """O maior caminho aceito entre dois marcos com `km` entre si: mais que isso é uma volta, e não o trecho."""
+    return 1.5 * km + 1.0
 
 
 def place(points: Sequence[Point], marks: Dict[int, List[Tuple[float, float, float]]],
@@ -150,7 +159,8 @@ def place(points: Sequence[Point], marks: Dict[int, List[Tuple[float, float, flo
         if key in zones:
             continue
         path = road_path(ways.get(p.road, []), (lo[1], lo[2]), (hi[1], hi[2]))
-        if len(path) < 2:
+        length = sum(haversine_m(q, r) for q, r in zip(path, path[1:])) / 1000
+        if len(path) < 2 or length > _longest_km(hi[0] - lo[0]):
             unplaced += 1
             continue
         zones[key] = RadarZone(f"SC-{p.road}", lo[0], hi[0], valid, tuple(simplify(path, SIMPLIFY_M)))
