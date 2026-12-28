@@ -362,7 +362,8 @@ lista de 06/10): 343 ficam a ≤ 50 m de um ponto da leitura nova, 28 pontos nov
 **Dois equipamentos no mesmo endereço (2026-12-28).** A lista traz um item por função: o radar de velocidade e o de avanço de
 sinal do mesmo cruzamento têm o mesmo endereço, logo o mesmo ponto. A mescla de radares no mesmo ponto (`model.merge_cameras`)
 ficava com o avanço de sinal, e o de velocidade sumia com o limite: na leitura de 08/11, 85 dos 413 pontos (132 radares de
-velocidade, quase todos de 50 a 80 km/h) saíam só como avanço de sinal. Agora ganha o de velocidade, em qualquer fonte. Na
+velocidade, quase todos de 50 a 80 km/h) saíam só como avanço de sinal. Na edição de 27/12, em que o geocodificador da Prefeitura
+já não achava parte dos endereços, eram pelo menos 31. Agora ganha o de velocidade, em qualquer fonte. Na
 mesma regra, o ativo ganha do desativado (ganhava o que tivesse limite), e, de dois limites da mesma fonte no mesmo ponto (um
 por sentido ou por pista), fica o menor: na leitura de 08/11 eram 3 pontos da ANTT, 2 do DER-GO e 2 de prefeituras.
 

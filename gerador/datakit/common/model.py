@@ -359,7 +359,8 @@ def _unrounded(t: Toll, osm: List[Toll]) -> Toll:
 
 # No mesmo ponto, o radar de velocidade ganha do avanço de sinal: quem lê avisa do limite, e o motorista que respeita o
 # limite não perde nada. O contrário (até 27/12/2026) apagava o radar: a CET-Rio lista um equipamento por função, com o
-# mesmo endereço, e 85 lugares do Rio com radar de 50 a 80 km/h saíam só como avanço de sinal, sem limite.
+# mesmo endereço, e lugares do Rio com radar de 50 a 80 km/h saíam só como avanço de sinal, sem limite: 85 na leitura de
+# 08/11/2026 e 31 na edição de 27/12, que tinha menos endereços localizados.
 _KIND_WEIGHT = {CameraKind.SECTION: 3, CameraKind.FIXED: 2, CameraKind.RED_LIGHT: 1}
 
 
