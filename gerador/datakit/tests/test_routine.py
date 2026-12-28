@@ -63,6 +63,24 @@ class Mode(unittest.TestCase):
         self.assertEqual(rt.mode("2026-11-01T07:00:00Z", "workflow_dispatch", False, utc("2026-11-10T15:00:00")), "none")
         self.assertEqual(rt.mode(None, "schedule", True, utc("2026-11-10T06:17:00")), "commit")
 
+    def test_a_commit_whose_release_did_not_come_out_is_done_again(self):
+        now = utc("2026-11-08T12:17:00")                         # o segundo disparo do domingo em que a release falhou
+        self.assertEqual(rt.mode("2026-11-08T07:00:00Z", "schedule", True, now, released=False), "recommit")
+        self.assertEqual(rt.mode("2026-11-08T07:00:00Z", "workflow_dispatch", True, now, released=False), "recommit")
+        self.assertEqual(rt.mode("2026-11-08T07:00:00Z", "workflow_dispatch", False, now, released=False), "none")
+
+    def test_the_release_the_catalog_points_to(self):
+        cat = {"contract": {"release_url": "https://github.com/x/y/releases/download/dados-2026-12-27/"}}
+
+        def gh(answer):
+            return FakeGh({("release", "view", "dados-2026-12-27", "--repo", "x/y"): answer})
+        gone = subprocess.CalledProcessError(1, "gh", stderr="release not found\n")
+        offline = subprocess.CalledProcessError(1, "gh", stderr="error connecting to api.github.com\n")
+        for answer, expected in (('{"isDraft": false}', True), ('{"isDraft": true}', False), (gone, False),
+                                 (offline, True), ("", True)):      # sem resposta, o modo é o de sempre
+            self.assertEqual(rt.has_release("x/y", cat, gh(answer)), expected, answer)
+        self.assertTrue(rt.has_release("x/y", {"built_at": "2026-10-06T13:43:38Z"}, gh(gone)))   # catálogo sem o bloco
+
 
 class Prune(unittest.TestCase):
     def _gh(self, releases):

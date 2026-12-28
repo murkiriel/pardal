@@ -2,6 +2,7 @@
 
     python scripts/release.py --previous catalogo_antes.json            # só monta (em data/release/)
     python scripts/release.py --previous catalogo_antes.json --create    # monta e cria a release (gh)
+    ... --create --push                  # antes de criar, manda o commit dos dados (publish.py --commit)
     ... --release-only --skip-if-same    # dia sem commit: só a release, e só se os dados mudaram
 
 Os dados vão para a release todo dia que houver dado novo, e para o repositório só aos domingos
@@ -12,6 +13,11 @@ Roda depois do publish.py --commit: os pacotes saem dos arquivos já publicados 
 estados/, catalogo.json na raiz do repositório), mais os que vão só na release
 (publish._RELEASE_ONLY_NAME: limites_trechos.csv), tirados do build (--dist, data/dist/estados/<UF>/). Uma release por geração, com a etiqueta
 dados-AAAA-MM-DD (data de geração do catalogo.json, UTC) apontando para o commit dos dados.
+
+O catálogo do repositório aponta para a release da mesma geração, com o sha256 dos anexos: um sem o outro é
+publicação pela metade. Por isso o commit só sai daqui, com --push, e por último: com os anexos montados e
+conferidos e a etiqueta livre. Se depois disso a release não sair em CREATE_ATTEMPTS tentativas, a geração
+seguinte refaz os dois (scripts/routine.py mode).
 
 Anexos:
     pardal-<UF>.zip               um estado: todos os arquivos dele, inclusive os limites em trechos
@@ -32,8 +38,9 @@ import json
 import os
 import subprocess
 import sys
+import time
 import zipfile
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 GENERATOR_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(GENERATOR_DIR)
@@ -43,6 +50,9 @@ from publish import _PUBLISHED_NAME, _RELEASE_ASSET_NAME, _RELEASE_ONLY_NAME  # 
 CAMERA_FILES = ("radares.csv", "radares.geojson", "radares.kml", "radares.gpx")
 # O endereço do repositório escrito no LICENCA-DADOS.txt de cada zip (--repo-url muda; o publish.py usa este).
 REPO_URL = "https://github.com/murkiriel/pardal"
+# A release tem dezenas de anexos, um pedido cada, e o que falha derruba a criação inteira: tenta de novo, com espera crescente.
+CREATE_ATTEMPTS = 3
+CREATE_WAIT_S = 30.0
 
 
 def _catalog_path(repo: str) -> str:
@@ -336,6 +346,52 @@ def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo
     return "\n".join(L) + "\n"
 
 
+Gh = Callable[[Sequence[str]], subprocess.CompletedProcess]
+
+
+def release_state(tag: str, gh: Gh) -> str:
+    """"published", "none" ou "draft": o rascunho é a sobra de uma criação interrompida no meio (o gh sobe os anexos num
+    rascunho e só então o publica). Resposta que não diz (rede, permissão) é erro."""
+    done = gh(["release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"])
+    if done.returncode == 0:
+        return "draft" if done.stdout.strip() == "true" else "published"
+    if "not found" in done.stderr:
+        return "none"
+    raise RuntimeError(f"o gh não disse se a release {tag} existe: {done.stderr.strip()[:200]}")
+
+
+def create(tag: str, args: Sequence[str], gh: Gh) -> None:
+    """Cria a release, em até CREATE_ATTEMPTS tentativas. Antes de cada uma, vê como ficou a anterior: apaga o rascunho
+    que sobrou, e se ela saiu (só a resposta se perdeu) está feito."""
+    for attempt in range(1, CREATE_ATTEMPTS + 1):
+        done = gh(["release", "create", tag, *args])
+        if done.returncode == 0:
+            return
+        print(f"criar a release {tag} falhou (tentativa {attempt} de {CREATE_ATTEMPTS}): {done.stderr.strip()[:300]}")
+        if attempt < CREATE_ATTEMPTS:
+            time.sleep(CREATE_WAIT_S * attempt)
+        try:
+            state = release_state(tag, gh)
+        except RuntimeError as e:
+            print(e)
+            continue
+        if state == "published":
+            return
+        if state == "draft":
+            gh(["release", "delete", tag, "--yes"])
+    raise SystemExit(f"a release {tag} não saiu; a próxima geração faz de novo o commit e a release (routine.py mode)")
+
+
+def push(repo: str) -> None:
+    """Manda o commit dos dados. A geração leva horas: se outro commit chegou nesse meio-tempo, o dos dados vai em cima dele.
+    Os arquivos de dados só a geração muda; se mudaram, o rebase para e nada é publicado."""
+    if subprocess.run(["git", "-C", repo, "push"]).returncode == 0:
+        return
+    print("o repositório recebeu outro commit durante a geração: o dos dados vai em cima dele")
+    subprocess.run(["git", "-C", repo, "pull", "--rebase"], check=True)
+    subprocess.run(["git", "-C", repo, "push"], check=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=REPO)
@@ -345,12 +401,16 @@ def main(argv=None) -> int:
     ap.add_argument("--dist", default=os.path.join(GENERATOR_DIR, "data", "dist"),
                     help="saída do build, de onde vêm os arquivos que vão só na release (limites_trechos.csv)")
     ap.add_argument("--create", action="store_true", help="cria a release no GitHub (gh)")
+    ap.add_argument("--push", action="store_true",
+                    help="manda o commit dos dados antes de criar a release, com os anexos conferidos e a etiqueta livre (exige --create)")
     ap.add_argument("--repo-url", default=REPO_URL)
     ap.add_argument("--release-only", action="store_true",
                     help="dados só na release, sem commit no repositório (dias que não são domingo)")
     ap.add_argument("--skip-if-same", action="store_true",
                     help="não monta nem cria nada se os dados forem os mesmos do catálogo de --previous")
     args = ap.parse_args(argv)
+    if args.push and (not args.create or args.release_only):
+        ap.error("--push exige --create e não combina com --release-only")
 
     with open(_catalog_path(args.repo), encoding="utf-8") as f:
         cat = json.load(f)
@@ -370,6 +430,8 @@ def main(argv=None) -> int:
     if args.skip_if_same and previous and data_fingerprint(cat) == data_fingerprint(previous):
         if not contract or args.release_only:
             print("Os dados são os mesmos da geração anterior: sem release.")
+            if args.push:
+                push(args.repo)
             return 0
         print("Os dados são os mesmos da geração anterior, mas o catálogo do repositório aponta para esta release.")
     assets = build_assets(args.repo, args.out, args.dist, args.repo_url)
@@ -387,19 +449,23 @@ def main(argv=None) -> int:
     if not args.create:
         return 0
 
-    def gh(*a: str, check: bool = True) -> subprocess.CompletedProcess:
-        return subprocess.run(["gh", *a], cwd=args.repo, check=check, capture_output=True, text=True)
+    def gh(a: Sequence[str]) -> subprocess.CompletedProcess:
+        return subprocess.run(["gh", *a], cwd=args.repo, capture_output=True, text=True)
 
-    if gh("release", "view", tag, check=False).returncode == 0:   # segunda geração no mesmo dia
+    state = release_state(tag, gh)
+    if state == "published":   # segunda geração no mesmo dia
         if contract:
-            raise SystemExit(f"a release {tag} já existe e o catálogo (contract) aponta para ela; apague a outra "
-                             "release do dia ou gere de novo amanhã")
+            raise SystemExit(f"a release {tag} já existe e o catálogo (contract) aponta para ela; nada foi publicado. "
+                             "Apague a outra release do dia ou gere de novo amanhã")
         tag = f"{tag}-{d[11:13]}{d[14:16]}"
         title += f" ({d[11:16]} UTC)"
+    elif state == "draft":
+        gh(["release", "delete", tag, "--yes"])
+    if args.push:
+        push(args.repo)
     sha = subprocess.run(["git", "-C", args.repo, "rev-parse", "HEAD"], check=True,
                          capture_output=True, text=True).stdout.strip()
-    gh("release", "create", tag, *assets, "--title", title, "--notes-file", notes_path,
-       "--target", sha, "--latest")
+    create(tag, [*assets, "--title", title, "--notes-file", notes_path, "--target", sha, "--latest"], gh)
     print(f"release {tag} criada ({sha[:7]})")
     return 0
 

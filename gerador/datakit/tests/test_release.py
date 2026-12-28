@@ -1,16 +1,19 @@
-"""Release de uma geração (scripts/release.py): pacotes e nota."""
+"""Release de uma geração (scripts/release.py): pacotes, nota, e a ordem entre o commit e a release."""
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 _PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "release.py"))
 _spec = importlib.util.spec_from_file_location("release", _PATH)
 assert _spec is not None and _spec.loader is not None
 rel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rel)
+import publish as pub  # noqa: E402 — o release.py põe a pasta scripts/ no caminho
 
 
 def _cat(built, **ufs):
@@ -144,6 +147,149 @@ class DailyRelease(unittest.TestCase):
         cat = self._cat("2026-11-10T06:40:00Z", "x")
         self.assertIn("só nesta release", rel.release_notes(cat, None, [], "u", in_repo=False))
         self.assertIn("no commit desta versão", rel.release_notes(cat, None, [], "u"))
+
+
+class FakeGitHub:
+    """As releases de um GitHub de mentira, por trás do `gh`. `create`: a resposta de cada tentativa de criar ("ok", "erro",
+    "rascunho" = cai no meio dos anexos, "sem resposta" = sai, mas o gh diz que falhou); acabada a lista, "ok"."""
+
+    def __init__(self, releases=None, create=(), offline=False):
+        self.releases, self.create, self.offline = dict(releases or {}), list(create), offline
+        self.calls, self.targets = [], []
+
+    def __call__(self, args):
+        self.calls.append(list(args[:3]))
+
+        def answer(code, out="", err=""):
+            return subprocess.CompletedProcess(args, code, out, err)
+        verb, tag = args[1], args[2]
+        if verb == "view":
+            if self.offline:
+                return answer(1, err="error connecting to api.github.com")
+            state = self.releases.get(tag)
+            return answer(0, "true\n" if state == "draft" else "false\n") if state else answer(1, err="release not found")
+        if verb == "delete":
+            del self.releases[tag]
+            return answer(0)
+        self.targets.append(args[args.index("--target") + 1])
+        how = self.create.pop(0) if self.create else "ok"
+        if how in ("ok", "sem resposta"):
+            self.releases[tag] = "published"
+        elif how == "rascunho":
+            self.releases[tag] = "draft"
+        return answer(0) if how == "ok" else answer(1, err="HTTP 502")
+
+
+class CommitAndRelease(unittest.TestCase):
+    """O catálogo do commit aponta para a release da mesma geração: sai um e outro, ou nenhum. Com repositórios git de verdade."""
+    TAG = "dados-2026-12-27"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.remote, self.repo, self.dist, self.out = (os.path.join(tmp.name, n) for n in ("remoto", "repo", "dist", "out"))
+        env = mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                                           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.git(tmp.name, "init", "-q", "--bare", "-b", "main", self.remote)
+        self.git(tmp.name, "clone", "-q", self.remote, self.repo)
+        self._write(self.repo, "LEIAME.md", "x")
+        self.git(self.repo, "add", "-A")
+        self.git(self.repo, "commit", "-q", "-m", "inicial")
+        self.git(self.repo, "push", "-q", "-u", "origin", "HEAD:main")
+        # um build mínimo, montado e posto no commit pelo publish.py
+        self._write(self.dist, "estados/GO/radares.csv", "lat,lng\n-16,-49\n")
+        self._write(self.dist, "catalogo.json", json.dumps({"built_at": "2026-12-27T13:51:58Z",
+                                                            "ufs": {"GO": {"counts": {"cameras": 1}}}}))
+        self.assertEqual(pub.main(["--repo", self.repo, "--dist", self.dist, "--packs", self.out, "--commit"]), 0)
+
+    def git(self, folder, *a):
+        return subprocess.run(["git", "-C", folder, *a], check=True, capture_output=True, text=True).stdout.strip()
+
+    def _write(self, root, name, text):
+        path = os.path.join(root, *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def publish(self, github):
+        """release.py --push --create com o `github` no lugar do gh; devolve as esperas."""
+        real, waits = subprocess.run, []
+
+        def run(cmd, *a, **kw):
+            return github(cmd[1:]) if cmd[0] == "gh" else real(cmd, *a, **{"capture_output": True, **kw})
+        with mock.patch.object(rel.subprocess, "run", run), mock.patch.object(rel.time, "sleep", waits.append):
+            self.assertEqual(rel.main(["--repo", self.repo, "--dist", self.dist, "--out", self.out, "--push", "--create"]), 0)
+        return waits
+
+    def remote_files(self):
+        return self.git(self.remote, "ls-tree", "-r", "--name-only", "main").split()
+
+    def test_the_commit_goes_first_and_the_release_points_to_it(self):
+        github = FakeGitHub()
+        self.publish(github)
+        self.assertIn("catalogo.json", self.remote_files())
+        self.assertEqual(github.releases, {self.TAG: "published"})
+        self.assertEqual(github.targets, [self.git(self.remote, "rev-parse", "main")])
+
+    def test_the_release_of_the_day_already_exists_and_nothing_goes_out(self):
+        # publicar à mão num dia que já teve release: o commit saía, e o catálogo dele apontava para a release da outra geração
+        github = FakeGitHub({self.TAG: "published"})
+        with self.assertRaisesRegex(SystemExit, "já existe.*nada foi publicado"):
+            self.publish(github)
+        self.assertEqual(self.remote_files(), ["LEIAME.md"])
+        self.assertEqual(github.targets, [])
+
+    def test_attachments_different_from_the_catalog_or_no_answer_and_nothing_goes_out(self):
+        with self.assertRaisesRegex(RuntimeError, "não disse se a release"):
+            self.publish(FakeGitHub(offline=True))
+        self._write(self.repo, "estados/GO/radares.csv", "lat,lng\n-15,-48\n")
+        with self.assertRaisesRegex(SystemExit, "não descreve os anexos"):
+            self.publish(FakeGitHub())
+        self.assertEqual(self.remote_files(), ["LEIAME.md"])
+
+    def test_a_commit_that_arrived_during_the_generation_stays_under_the_data(self):
+        other = self.repo + "-outro"
+        self.git(self.repo, "clone", "-q", self.remote, other)
+        self._write(other, "gerador/novo.py", "x = 1\n")
+        self.git(other, "add", "-A")
+        self.git(other, "commit", "-q", "-m", "código novo")
+        self.git(other, "push", "-q")
+        github = FakeGitHub()
+        self.publish(github)
+        self.assertEqual(set(self.remote_files()), {"LEIAME.md", "catalogo.json", "estados/GO/radares.csv", "gerador/novo.py"})
+        self.assertEqual(github.targets, [self.git(self.remote, "rev-parse", "main")])
+
+    def test_a_creation_that_fails_is_tried_again_without_the_draft_it_left(self):
+        github = FakeGitHub(create=["rascunho", "erro"])
+        self.assertEqual(self.publish(github), [rel.CREATE_WAIT_S, 2 * rel.CREATE_WAIT_S])
+        self.assertEqual((github.releases, len(github.targets)), ({self.TAG: "published"}, 3))
+        self.assertIn(["release", "delete", self.TAG], github.calls)
+
+    def test_a_draft_of_an_interrupted_creation_does_not_hold_the_tag(self):
+        github = FakeGitHub({self.TAG: "draft"})
+        self.publish(github)
+        self.assertEqual(github.releases, {self.TAG: "published"})
+
+    def test_created_but_the_answer_was_lost(self):
+        github = FakeGitHub(create=["sem resposta"])
+        self.publish(github)
+        self.assertEqual((github.releases, len(github.targets)), ({self.TAG: "published"}, 1))
+
+    def test_no_release_after_every_attempt_fails_the_job(self):
+        with self.assertRaisesRegex(SystemExit, "não saiu"):
+            self.publish(FakeGitHub(create=["erro"] * 9))
+
+    def test_the_same_data_is_committed_again_only_when_asked(self):
+        # a segunda geração do dia, depois de uma release que não saiu, costuma trazer os mesmos dados
+        head = self.git(self.repo, "rev-parse", "HEAD")
+        self._write(self.dist, "catalogo.json", json.dumps({"built_at": "2026-12-27T19:02:11Z",
+                                                            "ufs": {"GO": {"counts": {"cameras": 1}}}}))
+        args = ["--repo", self.repo, "--dist", self.dist, "--packs", self.out, "--commit"]
+        self.assertEqual((pub.main(args), self.git(self.repo, "rev-parse", "HEAD")), (0, head))
+        self.assertEqual(pub.main([*args, "--even-if-same"]), 0)
+        self.assertEqual(self.git(self.repo, "show", "--name-only", "--pretty=format:", "HEAD"), "catalogo.json")
 
 
 if __name__ == "__main__":

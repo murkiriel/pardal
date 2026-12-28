@@ -178,12 +178,21 @@ completo; o que ela publica depende do modo (`scripts/routine.py mode`):
   relação à última release;
 - **commit**, uma vez por semana: na primeira geração agendada que passar a partir do domingo (00:00
   em Brasília), se o `catalogo.json` do repositório for de antes dele (se o domingo falhar, segunda
-  tenta de novo, e assim por diante), o `publish.py --commit --push` e, se o commit saiu, a release;
+  tenta de novo, e assim por diante): o `publish.py --commit` faz o commit e o `release.py --push --create` o manda e
+  cria a release;
+- **recommit**: o mesmo, ainda que os dados não tenham mudado, quando o catálogo do repositório aponta para uma release que
+  não existe;
 - **none**: disparo à mão sem "publish" marcado, ou fora do repositório `murkiriel/pardal`: monta e
   confere, sem publicar.
 
+O catálogo do repositório traz o endereço e o sha256 dos anexos da release da mesma geração: um sem o outro é publicação pela
+metade. Por isso o commit sai por último, com os anexos montados e conferidos contra o catálogo e a etiqueta do dia livre; se
+outro commit chegou ao repositório durante a geração, o dos dados vai em cima dele. A criação da release tenta 3 vezes; se
+nem assim ela sair, a geração seguinte vê que falta (**recommit**) e refaz os dois.
+
 À mão (Actions → Gerar dados → Run workflow), com "publish" marcado o modo é sempre commit, em
-qualquer dia; "accept_failures" e "accept_drop" passam as opções de mesmo nome ao `publish.py`. As
+qualquer dia, mas sai uma release por dia: se a do dia já existe, o disparo para no começo e diz isso.
+"accept_failures" e "accept_drop" passam as opções de mesmo nome ao `publish.py`. As
 travas valem em todos os modos: fonte que falhou sem cópia guardada, estado que perdeu dados demais (a tabela acima) ou
 arquivo acima de 95 MB mesmo compactado fazem o job falhar sem publicar nada. Dia sem dado novo (os
 mesmos sha256) não vira commit nem release. O log do build, a auditoria das junções e o catálogo ficam
@@ -212,7 +221,7 @@ estado (e a diferença para a geração anterior) e os anexos `pardal-<UF>.zip`,
 `pardal-brasil-radares.zip`, `pardal-<UF>.sqlite.zst` (o banco de cada estado, nas gerações depois de 2026-11-11),
 `catalogo.json` e `SHA256SUMS.txt`; cada zip leva o `LICENCA-DADOS.txt` (ODbL, ©
 colaboradores do OpenStreetMap e as fontes do pacote) (`scripts/release.py`; roda também
-à mão depois de um `publish.py --commit`). O link
+à mão depois de um `publish.py --commit`, com `--push --create`). O link
 `https://github.com/Murkiriel/pardal/releases/latest/download/pardal-SP.zip` sempre aponta para a
 versão mais recente. Releases com mais de 90 dias são apagadas, menos as semanais (as que foram
 para o repositório) e a mais nova (`scripts/routine.py prune`).

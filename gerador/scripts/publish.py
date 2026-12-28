@@ -1,8 +1,7 @@
 """Organiza data/dist/ nas pastas do repositório (brasil/, estados/ e catalogo.json).
 
     python scripts/publish.py                     # só monta os arquivos na raiz do repositório
-    python scripts/publish.py --commit            # monta e faz commit
-    python scripts/publish.py --commit --push     # monta, commita e publica
+    python scripts/publish.py --commit            # monta e faz commit (quem publica é o release.py --create --push)
     python scripts/publish.py --accept-drop       # monta mesmo com queda grande (ver drops())
     python scripts/publish.py --accept-failures   # monta mesmo com fonte que falhou no build
 
@@ -238,7 +237,8 @@ def main(argv=None) -> int:
     ap.add_argument("--packs", default=os.path.join(GENERATOR_DIR, "data", "packs"),
                     help="pacotes do build (manifesto.json de cada estado: os extratos do OpenStreetMap usados)")
     ap.add_argument("--commit", action="store_true", help="faz commit no repositório")
-    ap.add_argument("--push", action="store_true", help="publica (exige --commit)")
+    ap.add_argument("--even-if-same", action="store_true",
+                    help="faz o commit mesmo se só o catálogo mudou (a release do que está no repositório não saiu)")
     ap.add_argument("--accept-drop", action="store_true",
                     help="monta mesmo se alguma contagem cair demais em relação ao publicado (_COUNT_FIELDS)")
     ap.add_argument("--accept-failures", action="store_true",
@@ -323,7 +323,7 @@ def main(argv=None) -> int:
     if not staged:
         print("nada mudou")
         return 0
-    if staged == [CATALOG]:
+    if staged == [CATALOG] and not args.even_if_same:
         # só o catálogo mudou (data de geração; os sha256 dos arquivos são os mesmos): não vale um
         # commit nem uma release sem dado novo
         git("reset", "-q", "--", CATALOG)
@@ -331,9 +331,6 @@ def main(argv=None) -> int:
         print("nada mudou nos dados (só a data do catálogo)")
         return 0
     git("commit", "-m", f"Dados gerados em {cat.get('built_at', '')}")
-    if args.push:
-        git("push")
-        print("publicado")
     return 0
 
 

@@ -893,6 +893,16 @@ class DailyIntervalCountsOnlyScheduledGenerations(unittest.TestCase):
         self.assertIn('if [ "$gen" = "success" ]; then n=$((n + 1)); fi', job)
 
 
+    def test_a_draft_is_not_the_release_of_the_day_and_a_manual_publication_stops_at_the_start(self):
+        """O rascunho de uma criação interrompida faria a segunda geração do dia pular. E publicar à mão num dia que já teve
+        release só podia falhar, depois de horas de build e com o commit já no repositório."""
+        job = self._interval_job()
+        self.assertIn('out=$(gh release view "dados-$today" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft', job)
+        self.assertEqual(job.count("gh release view"), 1)
+        by_hand = job.split('if [ "$EVENT" != "schedule" ]; then', 1)[1].split("\n          fi\n", 1)[0]
+        self.assertRegex(by_hand, r'if \[ "\$PUBLISH" = "true" \] && \[ "\$out" = "false" \]; then\n.*::error::.*exit 1\n')
+
+
 class LeastPrivilege(unittest.TestCase):
     """O que escreve no repositório fica só no job que publica, e o token dele fora do disco durante o build."""
 

@@ -1,6 +1,6 @@
 """Rotina da geração no GitHub Actions: o que publicar, limpeza das releases e aviso de falha.
 
-    python scripts/routine.py mode --catalog ../catalogo.json --event schedule   # imprime commit|release|none
+    python scripts/routine.py mode --catalog ../catalogo.json --event schedule --repo murkiriel/pardal   # commit|recommit|release|none
     python scripts/routine.py prune --repo murkiriel/pardal                       # apaga releases velhas
     python scripts/routine.py stale --catalog data/dist/catalogo.json            # imprime o JSON das fontes paradas
     python scripts/routine.py notify --repo murkiriel/pardal --failed --run-url URL [--stale JSON]
@@ -9,7 +9,9 @@
 `mode`: o commit no repositório sai uma vez por semana. Na primeira geração agendada que passar a
 partir do domingo (00:00 em Brasília), se o catalogo.json do repositório for de antes desse
 domingo; se o domingo falhar, segunda tenta de novo, e assim por diante. Nos outros dias, só a
-release (com dado novo). À mão com publish, sempre o commit.
+release (com dado novo). À mão com publish, sempre o commit. O catálogo do repositório aponta para a release
+do commit dele: se ela não existe (o commit saiu e a release falhou), `recommit`, que faz os dois de novo
+mesmo com os dados iguais.
 
 `prune`: apaga as releases dados-* com mais de KEEP_DAYS dias, menos as que foram para o
 repositório (as semanais, com "no commit desta versão" na nota) e a mais recente.
@@ -88,15 +90,32 @@ def week_start(now: datetime) -> datetime:
     return datetime(sunday.year, sunday.month, sunday.day, tzinfo=BRT).astimezone(timezone.utc)
 
 
-def mode(published_built_at: Optional[str], event: str, publish: bool, now: datetime) -> str:
-    """'commit' (repositório e release), 'release' (só a release) ou 'none' (só gera e confere)."""
+def mode(published_built_at: Optional[str], event: str, publish: bool, now: datetime, released: bool = True) -> str:
+    """'commit' (repositório e release, se os dados mudaram), 'recommit' (os dois, mesmo com os dados iguais), 'release' (só
+    a release) ou 'none' (só gera e confere). `released`: a release para a qual o catálogo do repositório aponta existe
+    (has_release)."""
     if not publish:
         return "none"
-    if event != "schedule":
-        return "commit"
-    if not published_built_at:
+    if not released:
+        return "recommit"
+    if event != "schedule" or not published_built_at:
         return "commit"
     return "commit" if _parse(published_built_at) < week_start(now) else "release"
+
+
+def has_release(repo: str, catalog: dict, gh: Gh = real_gh) -> bool:
+    """A release para a qual o catálogo do repositório aponta (contract.release_url) saiu? Rascunho não conta. Só um "não
+    existe" do GitHub vale como não: um erro de rede não pode virar um commit fora do dia."""
+    url = (catalog.get("contract") or {}).get("release_url")
+    if not url:
+        return True
+    tag = str(url).rstrip("/").rsplit("/", 1)[-1]
+    try:
+        return not json.loads(gh(["release", "view", tag, "--repo", repo, "--json", "isDraft"]))["isDraft"]
+    except subprocess.CalledProcessError as e:
+        return "not found" not in (e.stderr or "")
+    except (ValueError, KeyError, TypeError):
+        return True
 
 
 def prune(repo: str, now: datetime, gh: Gh = real_gh, keep_days: int = KEEP_DAYS) -> List[str]:
@@ -265,6 +284,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     m.add_argument("--catalog", help="catalogo.json publicado no repositório")
     m.add_argument("--event", required=True)
     m.add_argument("--publish", default="true")
+    m.add_argument("--repo", help="confere se a release para a qual o catálogo aponta existe")
     p = sub.add_parser("prune")
     p.add_argument("--repo", required=True)
     p.add_argument("--keep-days", type=int, default=KEEP_DAYS)
@@ -282,13 +302,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     now = datetime.now(timezone.utc)
 
     if args.cmd == "mode":
-        built = None
+        catalog = {}
         try:
             with open(args.catalog, encoding="utf-8") as f:
-                built = json.load(f).get("built_at")
+                catalog = json.load(f)
         except (OSError, ValueError, TypeError):
             pass
-        print(mode(built, args.event, args.publish == "true", now))
+        released = has_release(args.repo, catalog) if args.repo else True
+        if not released:
+            print("a release do catálogo do repositório não existe: refaz o commit e a release", file=sys.stderr)
+        print(mode(catalog.get("built_at"), args.event, args.publish == "true", now, released))
     elif args.cmd == "prune":
         gone = prune(args.repo, now, keep_days=args.keep_days)
         print(f"releases apagadas: {', '.join(gone) if gone else 'nenhuma'}")

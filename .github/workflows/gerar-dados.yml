@@ -106,17 +106,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          PUBLISH: ${{ inputs.publish == true }}
           RUN_ID: ${{ github.run_id }}
         run: |
+          today=$(date -u +%F)
+          # "false" = publicada; vazio = não existe, ou é o rascunho de uma criação interrompida, que o release.py apaga
+          out=$(gh release view "dados-$today" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)
           if [ "$EVENT" != "schedule" ]; then
+            # sai uma release por dia, e o catálogo do commit aponta para ela: avisa agora, e não depois de horas de build
+            if [ "$PUBLISH" = "true" ] && [ "$out" = "false" ]; then
+              echo "::error::a release dados-$today já existe. Para publicar outra hoje, apague essa antes; ou publique amanhã"; exit 1
+            fi
             echo "disparado à mão: gera"; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          today=$(date -u +%F)
           # A release do dia já existe (uma geração à mão que publicou, por exemplo): a etiqueta dados-<dia> não
           # pode ser criada de novo. Em 2026-11-23 a agendada da tarde gerou depois de uma publicação à mão e
           # falhou no fim ("a release dados-2026-11-23 já existe"). Teste à mão sem publicar não cria release e
           # não faz pular.
-          if gh release view "dados-$today" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [ "$out" = "false" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"; echo "a release dados-$today já existe: não gera de novo hoje"; exit 0
           fi
           # Conta só as execuções AGENDADAS de hoje (fora esta) em que a geração rodou e terminou bem. Uma
@@ -274,8 +281,9 @@ jobs:
           repo_lc=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           # commit (repositório e release), release (só a release) ou none (só confere): scripts/routine.py
           # decide pelo catalogo.json do repositório. O commit sai na primeira geração agendada que passar
-          # a partir do domingo; se o domingo falhar, segunda tenta de novo, e assim por diante.
-          mode=$(python scripts/routine.py mode --catalog ../catalogo.json --event "$EVENT" --publish "$PUBLISH")
+          # a partir do domingo; se o domingo falhar, segunda tenta de novo, e assim por diante. recommit é o
+          # commit de novo, porque o anterior saiu e a release dele não.
+          mode=$(python scripts/routine.py mode --catalog ../catalogo.json --event "$EVENT" --publish "$PUBLISH" --repo "$GITHUB_REPOSITORY")
           [ "$repo_lc" != "murkiriel/pardal" ] && mode=none
           echo "modo: $mode"
           case "$mode" in
@@ -288,15 +296,17 @@ jobs:
               python scripts/publish.py $flags
               python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json \
                 --release-only --skip-if-same --create ;;
-            commit)
+            commit|recommit)
+              [ "$mode" = "recommit" ] && flags="$flags --even-if-same"
               gh auth setup-git      # o git deste passo usa o GH_TOKEN
               git -C .. config user.name "Murkiriel"
               git -C .. config user.email "14956419+Murkiriel@users.noreply.github.com"
               head_before=$(git -C .. rev-parse HEAD)
-              python scripts/publish.py --commit --push $flags
+              python scripts/publish.py --commit $flags
               if [ "$(git -C .. rev-parse HEAD)" != "$head_before" ]; then
+                # o commit só sai daqui: com os anexos montados e conferidos e a etiqueta do dia livre
                 python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json \
-                  --skip-if-same --create
+                  --skip-if-same --push --create
               else
                 echo "Nada mudou nos dados do repositório: sem commit e sem release."
               fi ;;
