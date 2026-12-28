@@ -172,6 +172,22 @@ def drops(published: dict, new: dict, repeats: Callable[[str], bool] = lambda uf
     return out
 
 
+def wrong_files(cat: dict, dist: str) -> List[str]:
+    """Os arquivos do catálogo do build que faltam ou não têm o sha256 que ele diz: todos os de cada estado e os da raiz.
+    O app recusa o arquivo que não confere, e o estado ficaria sem ele até a geração seguinte."""
+    out = []
+    for entry in (cat, *(cat.get("ufs") or {}).values()):
+        for meta in entry.values():
+            if not isinstance(meta, dict) or not meta.get("file") or not meta.get("sha256"):
+                continue
+            path = os.path.join(dist, *meta["file"].split("/"))
+            if not os.path.isfile(path):
+                out.append(f"{meta['file']}: não existe")
+            elif _sha(path) != meta["sha256"]:
+                out.append(f"{meta['file']}: sha256 não confere")
+    return out
+
+
 def rewrite_catalog(cat: dict) -> dict:
     """O catálogo publicado: o do build sem as listas de falhas, avisos e fontes com cópia antiga (só servem
     para barrar ou avisar na publicação; não vão para o repositório). Entrada de arquivo que vai só na release
@@ -260,11 +276,9 @@ def main(argv=None) -> int:
 
     with open(os.path.join(args.dist, "catalogo.json"), encoding="utf-8") as f:
         cat = json.load(f)
-    for uf, entry in cat["ufs"].items():
-        for key in ("cameras", "limits", "limits_estimated", "structs", "sqlite"):
-            meta = entry.get(key)
-            if meta and meta.get("sha256") and _sha(os.path.join(args.dist, meta["file"])) != meta["sha256"]:
-                sys.exit(f"sha256 não confere: {meta['file']} ({uf})")
+    wrong = wrong_files(cat, args.dist)
+    if wrong:
+        sys.exit("o catálogo do build não descreve os arquivos dele; rode o build de novo:\n  " + "\n  ".join(wrong))
 
     for warning in cat.get("warnings") or []:
         print(f"aviso (não bloqueia): {warning}")

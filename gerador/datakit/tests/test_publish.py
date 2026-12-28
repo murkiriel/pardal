@@ -92,6 +92,41 @@ class Drops(unittest.TestCase):
         self.assertEqual(pub.drops({}, self.OLD), [])
 
 
+class FilesOfTheCatalog(unittest.TestCase):
+    """O publish.py confere o sha256 de todo arquivo do catálogo do build, e não só dos radares, limites e estruturas."""
+
+    def _refused(self, damage):
+        import hashlib
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            dist, cat = os.path.join(tmp, "dist"), {"built_at": "2026-12-27T13:51:58Z", "ufs": {"SP": {}}}
+            for key, name in (("cameras", "estados/SP/radares.csv"), ("bumps", "estados/SP/lombadas.csv"),
+                              ("limit_lines", "estados/SP/limites_trechos.csv"), ("ufs_geojson", "brasil/ufs.geojson")):
+                path = os.path.join(dist, *name.split("/"))
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(key)
+                meta = {"file": name, "count": 1, "bytes": len(key), "sha256": hashlib.sha256(key.encode()).hexdigest()}
+                (cat if key == "ufs_geojson" else cat["ufs"]["SP"])[key] = meta
+            with open(os.path.join(dist, "catalogo.json"), "w", encoding="utf-8") as f:
+                json.dump(cat, f)
+            damage(dist)
+            os.makedirs(os.path.join(tmp, "repo"))
+            try:
+                pub.main(["--repo", os.path.join(tmp, "repo"), "--dist", dist, "--packs", tmp])
+                return ""
+            except SystemExit as e:
+                self.assertEqual(os.listdir(os.path.join(tmp, "repo")), [])
+                return str(e.code)
+
+    def test_a_file_cut_short_or_missing_bars_the_publication(self):
+        self.assertEqual(self._refused(lambda dist: None), "")
+        for name in ("estados/SP/radares.csv", "estados/SP/lombadas.csv", "estados/SP/limites_trechos.csv", "brasil/ufs.geojson"):
+            path = name.split("/")
+            self.assertIn(f"{name}: sha256 não confere", self._refused(lambda dist, p=path: open(os.path.join(dist, *p), "w").close()))
+            self.assertIn(f"{name}: não existe", self._refused(lambda dist, p=path: os.remove(os.path.join(dist, *p))))
+
+
 class RepeatsThatLeave(unittest.TestCase):
     """A contagem de radares cai quando sai uma repetição, e nenhum lugar fica sem aviso: a queda é conferida no mapa."""
     HEAD = "lat,lng,kind,limit_kmh,source,active,end_lat,end_lng,direction_deg\n"
