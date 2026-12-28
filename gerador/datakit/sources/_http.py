@@ -3,8 +3,10 @@ número com vírgula e filtro de coordenada dentro do Brasil.
 """
 from __future__ import annotations
 
+import os
 import re
 import time
+import zipfile
 from datetime import datetime
 from typing import Callable, List, Optional, TypeVar
 
@@ -134,6 +136,23 @@ def _get(url: str, headers: Optional[dict], params: Optional[dict], timeout: flo
 
 def get_bytes(url: str, headers: Optional[dict] = None, timeout: float = HTTP_TIMEOUT) -> bytes:
     return guarded(url, lambda: _get(url, headers, None, timeout).content)
+
+
+def keep_zip(path: str, url: str, timeout: float = HTTP_TIMEOUT) -> str:
+    """O caminho do .zip de `url` guardado em data/raw/, que serve às próximas gerações: baixa se ele não está lá, ou se o
+    que está não é um zip inteiro. O que chega só toma o lugar depois de conferido: uma página de erro com status 200
+    guardada ali iria para o cache do Actions e quebraria toda geração dali em diante."""
+    if not zipfile.is_zipfile(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        data = get_bytes(url, timeout=timeout)
+        part = path + ".part"
+        with open(part, "wb") as f:
+            f.write(data)
+        if not zipfile.is_zipfile(part):
+            os.remove(part)
+            raise RuntimeError(f"{_host(url)} não devolveu o zip {os.path.basename(path)}")
+        os.replace(part, path)
+    return path
 
 
 def get_response(url: str, headers: Optional[dict] = None, timeout: float = HTTP_TIMEOUT) -> requests.Response:

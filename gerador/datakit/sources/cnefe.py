@@ -26,7 +26,7 @@ from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
 from datakit.common.address import street_key, tokens
 from datakit.common.spatial import Grid
 from datakit.common.ufpoly import IBGE_UF
-from datakit.sources._http import get_bytes, get_text
+from datakit.sources._http import describe, get_text, keep_zip
 
 BASE = ("https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/"
         "Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio")
@@ -63,23 +63,23 @@ def _name_key(name: str) -> str:
 
 def municipality_files(uf: str, raw_dir: Optional[str] = None) -> Dict[str, str]:
     """{nome do município sem acento nem espaço: nome do arquivo .zip} da pasta da UF no IBGE. Se a
-    pasta não responder e `raw_dir` tiver arquivos já baixados da UF, usa esses (aviso): o cadastro é
-    do Censo 2022 e não muda, então os guardados valem tanto quanto os do servidor."""
+    pasta não responder, ou vier sem a lista, e `raw_dir` tiver arquivos já baixados da UF, usa esses (aviso):
+    o cadastro é do Censo 2022 e não muda, então os guardados valem tanto quanto os do servidor."""
     try:
         html = get_text(f"{BASE}/{UF_CODE[uf]}_{uf}/")
+        files = {_name_key(urllib.parse.unquote(href)[8:-4].replace("_", " ")): href
+                 for href in re.findall(r'href="(\d{7}_[^"]+\.zip)"', html)}
+        if not files:
+            raise RuntimeError("a pasta do IBGE veio sem a lista de municípios")
+        return files
     except Exception as e:  # noqa: BLE001 — decide abaixo se há arquivos guardados
         stored = _stored_files(uf, raw_dir) if raw_dir else {}
         if not stored:
             raise
         from datakit import failures
-        failures.warn(f"CNEFE {uf}", f"pasta do IBGE falhou ({type(e).__name__}); usados os "
+        failures.warn(f"CNEFE {uf}", f"pasta do IBGE falhou ({describe(e)}); usados os "
                                      f"{len(stored)} municípios já baixados")
         return stored
-    out: Dict[str, str] = {}
-    for href in re.findall(r'href="(\d{7}_[^"]+\.zip)"', html):
-        name = urllib.parse.unquote(href)[8:-4].replace("_", " ")
-        out[_name_key(name)] = href
-    return out
 
 
 def _stored_files(uf: str, raw_dir: str) -> Dict[str, str]:
@@ -103,16 +103,7 @@ def file_for(municipality: str, files: Dict[str, str]) -> Optional[str]:
 
 def ensure(uf: str, href: str, raw_dir: str) -> str:
     """Caminho do .zip do município em data/raw/cnefe/, baixando se ainda não estiver lá."""
-    folder = os.path.join(raw_dir, FOLDER)
-    os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, urllib.parse.unquote(href))
-    if not os.path.exists(path):
-        data = get_bytes(f"{BASE}/{UF_CODE[uf]}_{uf}/{href}", timeout=600)
-        tmp = path + ".part"
-        with open(tmp, "wb") as f:
-            f.write(data)
-        os.replace(tmp, path)
-    return path
+    return keep_zip(os.path.join(raw_dir, FOLDER, urllib.parse.unquote(href)), f"{BASE}/{UF_CODE[uf]}_{uf}/{href}", 600)
 
 
 def read_streets(zip_path: str, wanted: Iterable[str]) -> Dict[str, List[Point]]:

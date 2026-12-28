@@ -27,7 +27,7 @@ from typing import Dict, List, Optional, Tuple
 from datakit.common import Camera, CameraKind
 from datakit.common.lrs import MeasuredLine
 from datakit.context import BuildContext, SourceData
-from datakit.sources._http import get_bytes, get_json, get_text
+from datakit.sources._http import get_json, get_text, keep_zip
 
 PAGE = "https://www.der.mg.gov.br/transportes/localizacao-de-radares-fixos-e-portateis"
 NETWORK_URL = ("https://geoserver.meioambiente.mg.gov.br/IDE/ows?service=WFS&version=1.0.0&request=GetFeature"
@@ -140,17 +140,6 @@ def place(rows: List[Row], network, routes, towns: Dict[str, object]) -> Tuple[L
     return out, dict(dropped)
 
 
-def _ensure_network(raw_dir: str) -> str:
-    path = os.path.join(raw_dir, NETWORK_FILE)
-    if not os.path.exists(path):
-        os.makedirs(raw_dir, exist_ok=True)
-        data = get_bytes(NETWORK_URL)
-        with open(path + ".part", "wb") as f:
-            f.write(data)
-        os.replace(path + ".part", path)
-    return path
-
-
 def load_towns() -> Dict[str, object]:
     """{nome dobrado: polígono} dos municípios de MG (malha e nomes do IBGE)."""
     from shapely.geometry import shape
@@ -164,6 +153,6 @@ def load_towns() -> Dict[str, object]:
 def fetch(ctx: BuildContext) -> SourceData:
     """Contrato das fontes (datakit/context.py)."""
     rows = parse(get_text(PAGE))
-    cams, dropped = place(rows, load_network(_ensure_network(ctx.raw_dir)), ctx.snv_routes(), load_towns())
+    cams, dropped = place(rows, load_network(keep_zip(os.path.join(ctx.raw_dir, NETWORK_FILE), NETWORK_URL)), ctx.snv_routes(), load_towns())
     print(f"[der_mg] {len(rows)} radares na tabela, {len(cams)} postos na rodovia; de fora: {dropped}")
     return SourceData(cams)

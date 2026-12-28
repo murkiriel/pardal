@@ -13,7 +13,7 @@ from datakit.common import Camera, CameraKind, haversine_m
 from datakit.common.address import (
     after_street, crossing_types, parse_crossing, parse_number, street_key, street_type,
 )
-from datakit.sources import cnefe
+from datakit.sources import _http, cnefe
 from datakit.sources.inmetro import Meter
 
 HEADER = ("COD_UNICO_ENDERECO;DSC_LOCALIDADE;NOM_TIPO_SEGLOGR;NOM_TITULO_SEGLOGR;NOM_SEGLOGR;NUM_ENDERECO;"
@@ -217,7 +217,7 @@ class Register(unittest.TestCase):
         self.assertEqual(cnefe.file_for("EMBU DAS ARTES", {"EMBU": "3515004_EMBU.zip"}), "3515004_EMBU.zip")
         self.assertEqual(cnefe.file_for("MOGI MIRIM", {"MOJIMIRIM": "3530805_MOJI-MIRIM.zip"}), "3530805_MOJI-MIRIM.zip")
         raw = tempfile.mkdtemp()
-        with mock.patch.object(cnefe, "get_bytes", return_value=b"zip") as get:
+        with open(self.zip, "rb") as f, mock.patch.object(_http, "get_bytes", return_value=f.read()) as get:
             path = cnefe.ensure("PB", "2507507_JO%c3%83O_PESSOA.zip", raw)
             self.assertEqual(cnefe.ensure("PB", "2507507_JO%c3%83O_PESSOA.zip", raw), path)
         self.assertEqual(get.call_count, 1)                           # o cadastro do Censo não muda: baixa uma vez

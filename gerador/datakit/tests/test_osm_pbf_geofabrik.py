@@ -78,7 +78,7 @@ class Base(unittest.TestCase):
             f.write(stamp)
 
     def urlopen(self, answers: dict):
-        """urlopen simulado: `answers` por nome de arquivo (exceção ou nada = abre com STAMP)."""
+        """urlopen simulado: `answers` por nome de arquivo (exceção, Content-Length ou nada = abre com STAMP)."""
         asked: list = []
 
         class Resp(io.BytesIO):
@@ -96,7 +96,10 @@ class Base(unittest.TestCase):
             answer = answers.get(url.rsplit("/", 1)[-1])
             if isinstance(answer, BaseException):
                 raise answer
-            return Resp(b"pbf")
+            resp = Resp(b"pbf")
+            if isinstance(answer, int):                    # o tamanho anunciado, maior que o que chega
+                resp.headers = {**Resp.headers, "Content-Length": str(answer)}
+            return resp
         fake.asked = asked  # type: ignore[attr-defined]
         return fake
 
@@ -130,6 +133,18 @@ class RegionFolder(Base):
         self.assertEqual(sorted(os.listdir(self.raw)), ["centro-oeste-latest.osm.pbf", "centro-oeste.last-modified"])
         with open(os.path.join(self.raw, "centro-oeste.last-modified")) as f:
             self.assertEqual(f.read(), STAMP)
+
+
+    def test_a_a_download_cut_in_the_middle_is_tried_again_and_does_not_replace_the_stored_file(self):
+        # para o urllib a conexão que cai não é erro: a leitura acaba e o pedaço parecia o arquivo inteiro
+        self.stored("sul")
+        answers = {f"sul-{v}.osm.pbf": 10 for v in ("latest", "261122", "261121", "261120", "261119")}
+        w0 = len(failures.warnings())
+        ex, _, urlopen = self.run_extract("sul", urlopen=self.urlopen(answers))
+        self.assertGreaterEqual([u.rsplit("/", 1)[-1] for u in urlopen.asked].count("sul-latest.osm.pbf"), 2)
+        with open(ex.path, "rb") as f:
+            self.assertEqual(f.read(), b"guardado")
+        self.assertIn("OSM sul: baixar a versão nova falhou (ConnectionError)", " ".join(failures.warnings()[w0:]))
 
 
 class DatedFallback(Base):

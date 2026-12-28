@@ -1,8 +1,10 @@
 """Cópia da última leitura boa de cada fonte (datakit/source_cache.py) e a reserva do SNV."""
+import json
 import os
 import shutil
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 
 from datakit import failures, source_cache
@@ -10,8 +12,19 @@ from datakit.common.model import Camera, CameraKind
 from datakit.context import BuildContext, SourceData
 
 
+PAGE = b"<html><body>Servi\xc3\xa7o indispon\xc3\xadvel</body></html>"   # o que um portal responde, com status 200, quando cai
+
+
 def _cam(lat=-15.8, lng=-47.9):
     return Camera(lat, lng, CameraKind.FIXED, 60, "TESTE", True)
+
+
+def _zip(path):
+    """Um zip inteiro em `path`; devolve os bytes dele."""
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("dado.csv", "1")
+    with open(path, "rb") as f:
+        return f.read()
 
 
 class _Isolated(unittest.TestCase):
@@ -181,7 +194,7 @@ class SnvStoredVersionTest(_Isolated):
     def test_listing_down_uses_the_newest_stored_zips(self):
         from datakit.sources import snv
         for name in ("snv_rota_202607A.zip", "snv_rota_202610A.zip", "snv_base_202610A.zip"):
-            open(os.path.join(self.raw, name), "wb").close()
+            _zip(os.path.join(self.raw, name))
         with mock.patch.object(snv, "_latest", side_effect=ConnectionError("webdav fora")):
             routes, base, version = snv.ensure(self.raw)
         self.assertEqual((os.path.basename(routes), os.path.basename(base), version),
@@ -194,6 +207,66 @@ class SnvStoredVersionTest(_Isolated):
             with self.assertRaises(ConnectionError):
                 snv.ensure(self.raw)
 
+    def test_new_version_that_does_not_download_uses_the_stored_one(self):
+        from datakit.sources import snv
+        for name in ("snv_rota_202610A.zip", "snv_base_202610A.zip"):
+            _zip(os.path.join(self.raw, name))
+
+        def answer(chunks):
+            r = mock.MagicMock()
+            r.__enter__.return_value.iter_content.return_value = chunks
+            return mock.patch.object(snv, "session", lambda: mock.Mock(get=mock.Mock(return_value=r)))
+
+        def newest(folder, pattern):
+            return "rota_202701A.zip" if folder == snv.ROUTES else "202701A.zip"
+        for why in (answer([PAGE]), mock.patch.object(snv, "_fetch", side_effect=ConnectionError("caiu no meio"))):
+            with mock.patch.object(snv, "_latest", newest), why:
+                routes, base, version = snv.ensure(self.raw)
+            self.assertEqual((os.path.basename(routes), os.path.basename(base), version),
+                             ("snv_rota_202610A.zip", "snv_base_202610A.zip", "202610A"))
+        self.assertEqual((len(self.new_warnings()), self.new_failures()), (2, []))
+        # a página de erro não ficou no lugar da versão nova: a próxima geração tenta de novo
+        self.assertEqual(sorted(os.listdir(self.raw)), ["snv_base_202610A.zip", "snv_rota_202610A.zip"])
+
+
+class KeptDownloadTest(_Isolated):
+    """O que fica em data/raw/ serve às próximas gerações: uma página de erro ali quebraria todas."""
+
+    def test_only_a_whole_zip_is_kept(self):
+        from datakit.sources import _http
+        path = os.path.join(self.raw, "cnefe", "x.zip")
+        with mock.patch.object(_http, "get_bytes", return_value=PAGE):
+            with self.assertRaisesRegex(RuntimeError, "a.gov.br não devolveu o zip x.zip"):
+                _http.keep_zip(path, "https://a.gov.br/x.zip")
+        self.assertEqual(os.listdir(os.path.dirname(path)), [])
+        good = _zip(os.path.join(self.raw, "bom.zip"))
+        with open(path, "wb") as f:
+            f.write(good[:-10])                                  # um guardado pela metade é baixado de novo
+        with mock.patch.object(_http, "get_bytes", return_value=good) as get:
+            self.assertEqual(_http.keep_zip(path, "https://a.gov.br/x.zip"), path)
+            _http.keep_zip(path, "https://a.gov.br/x.zip")
+        self.assertEqual(get.call_count, 1)
+        self.assertTrue(zipfile.is_zipfile(path))
+
+    def test_state_mesh_is_kept_only_with_the_27_states(self):
+        from datakit.common import ufpoly
+        square = {"type": "Polygon", "coordinates": [[[-44, -23], [-43, -23], [-43, -22], [-44, -22], [-44, -23]]]}
+
+        def mesh(codes):
+            return json.dumps({"features": [{"properties": {"codarea": c}, "geometry": square} for c in codes]}).encode()
+        path = os.path.join(self.raw, ufpoly.MESH_FILE)
+        for answer in (PAGE, mesh(["33", "35"])):
+            with mock.patch("datakit.sources._http.get_bytes", return_value=answer):
+                self.assertEqual(ufpoly.polygons(self.raw), {})
+            self.assertFalse(os.path.exists(path))
+        self.assertEqual([f.rsplit("UFs ", 1)[-1] for f in self.new_failures()], ["(faltam 27)", "(faltam 25)"])
+        with open(path, "wb") as f:                              # o que já ficou estragado se conserta sozinho
+            f.write(PAGE)
+        with mock.patch("datakit.sources._http.get_bytes", return_value=mesh(ufpoly.IBGE_UF)) as get:
+            self.assertEqual(len(ufpoly.polygons(self.raw)), 27)
+            self.assertEqual(len(ufpoly.polygons(self.raw)), 27)
+        self.assertEqual(get.call_count, 1)
+
 
 class CnefeStoredListingTest(_Isolated):
     def test_listing_down_uses_the_stored_zips_of_that_uf(self):
@@ -201,13 +274,17 @@ class CnefeStoredListingTest(_Isolated):
         folder = os.path.join(self.raw, cnefe.FOLDER)
         os.makedirs(folder)
         for name in ("5208707_GOIÂNIA.zip", "5201108_ANÁPOLIS.zip", "5300108_BRASÍLIA.zip"):
-            open(os.path.join(folder, name), "wb").close()
-        with mock.patch.object(cnefe, "get_text", side_effect=ConnectionError("ftp fora")):
-            files = cnefe.municipality_files("GO", self.raw)
-        self.assertEqual(sorted(files), ["ANAPOLIS", "GOIANIA"])   # Brasília é de outra UF (53)
+            _zip(os.path.join(folder, name))
+        # fora do ar, ou uma página sem a lista: sem ela, cada município virava "sem arquivo de endereços", e os radares da
+        # UF que vêm dos endereços sumiam só com avisos
+        for answer in ({"side_effect": ConnectionError("ftp fora")}, {"return_value": PAGE.decode()}):
+            with mock.patch.object(cnefe, "get_text", **answer):
+                files = cnefe.municipality_files("GO", self.raw)
+            self.assertEqual(sorted(files), ["ANAPOLIS", "GOIANIA"])   # Brasília é de outra UF (53)
         # o caminho que ensure() monta a partir do href é o do arquivo guardado (sem baixar)
-        self.assertTrue(os.path.exists(cnefe.ensure("GO", cnefe.file_for("Goiânia", files), self.raw)))
-        self.assertEqual(len(self.new_warnings()), 1)
+        with mock.patch("datakit.sources._http.get_bytes", side_effect=AssertionError("não era para baixar")):
+            self.assertTrue(os.path.exists(cnefe.ensure("GO", cnefe.file_for("Goiânia", files), self.raw)))
+        self.assertEqual(len(self.new_warnings()), 2)
 
     def test_listing_down_without_stored_zips_raises(self):
         from datakit.sources import cnefe

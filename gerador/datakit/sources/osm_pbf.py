@@ -936,15 +936,20 @@ def _remote_last_modified(url: str) -> str:
 
 def _download(url: str, path: str) -> str:
     """Baixa para path (via .part, para um download interrompido não parecer completo);
-    devolve o Last-Modified."""
+    devolve o Last-Modified. A conexão que cai no meio não é erro para o urllib (a leitura só acaba): quem diz que faltou
+    é o tamanho anunciado, e aí vale tentar de novo."""
     tmp = path + ".part"
     with urlopen(Request(url, headers=UA), timeout=HTTP_TIMEOUT) as r, open(tmp, "wb") as f:
         last_mod = r.headers.get("Last-Modified", "")
+        size = int(r.headers.get("Content-Length") or 0)
         while True:
             chunk = r.read(1 << 20)
             if not chunk:
                 break
             f.write(chunk)
+        got = f.tell()
+    if got < size:
+        raise ConnectionError(f"download incompleto: {got} de {size} bytes de {url}")
     os.replace(tmp, path)
     return last_mod
 

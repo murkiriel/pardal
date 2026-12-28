@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Dict, Optional
+from typing import Dict
 
 MESH_URL = ("https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR"
             "?formato=application/vnd.geo%2Bjson&intrarregiao=UF&qualidade=maxima")
@@ -24,20 +24,38 @@ IBGE_UF = {"11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP
            "51": "MT", "52": "GO", "53": "DF"}
 
 
-def _ensure_mesh(raw_dir: str) -> Optional[str]:
+def _read_mesh(path: str) -> list:
+    """As UFs da malha em `path`; [] se o arquivo não está lá ou não é uma malha."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return list(json.load(f)["features"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def _mesh(raw_dir: str) -> list:
+    """As UFs da malha do IBGE: a guardada em raw_dir ou, sem ela, a que baixar agora. Só fica guardada a que tem as 27:
+    outra resposta com status 200 ali derrubaria toda geração dali em diante. Falha: [] e a falha registrada."""
     path = os.path.join(raw_dir, MESH_FILE)
-    if not os.path.exists(path):
-        try:
-            os.makedirs(raw_dir, exist_ok=True)
-            from datakit.sources._http import get_bytes
-            data = get_bytes(MESH_URL)
-            with open(path, "wb") as f:
-                f.write(data)
-        except Exception as e:  # noqa: BLE001
-            from datakit import failures
-            failures.record("IBGE (malha das UFs; recorte por bbox)", e)
-            return None
-    return path
+    stored = _read_mesh(path)
+    if stored:
+        return stored
+    try:
+        os.makedirs(raw_dir, exist_ok=True)
+        from datakit.sources._http import get_bytes
+        data = get_bytes(MESH_URL)
+        with open(path + ".part", "wb") as f:
+            f.write(data)
+        features = _read_mesh(path + ".part")
+        missing = set(IBGE_UF) - {str(ft.get("properties", {}).get("codarea")) for ft in features}
+        if missing:
+            raise RuntimeError(f"a resposta não é a malha das 27 UFs (faltam {len(missing)})")
+        os.replace(path + ".part", path)
+        return features
+    except Exception as e:  # noqa: BLE001
+        from datakit import failures
+        failures.record("IBGE (malha das UFs; recorte por bbox)", e)
+        return []
 
 
 def polygons(raw_dir: str) -> Dict[str, object]:
@@ -48,13 +66,11 @@ def polygons(raw_dir: str) -> Dict[str, object]:
     except Exception:  # noqa: BLE001
         print("[ufpoly] shapely não instalado; recorte por bbox")
         return {}
-    path = _ensure_mesh(raw_dir)
-    if path is None:
+    features = _mesh(raw_dir)
+    if not features:
         return {}
-    with open(path, encoding="utf-8") as f:
-        gj = json.load(f)
     out: Dict[str, object] = {}
-    for ft in gj.get("features", []):
+    for ft in features:
         props = ft.get("properties", {})
         uf = IBGE_UF.get(str(props.get("codarea"))) or props.get("SIGLA") or props.get("sigla")
         if not uf:

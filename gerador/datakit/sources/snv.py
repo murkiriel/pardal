@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import zipfile
 from typing import Optional, Tuple
 
 import requests
@@ -46,7 +47,10 @@ def _fetch_once(folder: str, name: str, dest: str) -> None:
         with open(tmp, "wb") as f:
             for chunk in r.iter_content(1 << 20):
                 f.write(chunk)
-        os.replace(tmp, dest)
+    if not zipfile.is_zipfile(tmp):
+        os.remove(tmp)
+        raise RuntimeError(f"o DNIT não devolveu o zip {name}")
+    os.replace(tmp, dest)
 
 
 def load_routes(raw_dir: str):
@@ -63,11 +67,11 @@ def load_routes(raw_dir: str):
 
 def ensure(raw_dir: str) -> Tuple[str, str, str]:
     """(caminho do zip das rotas, caminho do zip da base, versão ex. '202607A'). Se a pasta do DNIT não
-    responder, usa as versões mais novas já baixadas em raw_dir (aviso); sem elas, a falha sobe."""
+    responder, ou a versão nova não baixar inteira, usa as mais novas já baixadas em raw_dir (aviso); sem
+    elas, a falha sobe."""
     os.makedirs(raw_dir, exist_ok=True)
     try:
-        route_zip = _latest(ROUTES, r"^rota_\d{6}[A-Z]\.zip$")
-        base = _latest(BASES, r"^\d{6}[A-Z]\.zip$")
+        return _newest(raw_dir)
     except Exception as e:  # noqa: BLE001 — decide abaixo se há cópia guardada
         stored = _stored(raw_dir)
         if stored is None:
@@ -75,12 +79,18 @@ def ensure(raw_dir: str) -> Tuple[str, str, str]:
         from datakit import failures
         failures.warn("SNV", f"pasta do DNIT falhou ({describe(e)}); usada a versão guardada {stored[2]}")
         return stored
+
+
+def _newest(raw_dir: str) -> Tuple[str, str, str]:
+    """As versões mais novas da pasta do DNIT, baixadas se ainda não estão em raw_dir."""
+    route_zip = _latest(ROUTES, r"^rota_\d{6}[A-Z]\.zip$")
+    base = _latest(BASES, r"^\d{6}[A-Z]\.zip$")
     version = route_zip[len("rota_"):-len(".zip")]
     paths = []
     for folder, name, local in ((ROUTES, route_zip, f"snv_rota_{version}.zip"),
                                 (BASES, base, f"snv_base_{base[:-4]}.zip")):
         path = os.path.join(raw_dir, local)
-        if not os.path.exists(path):
+        if not zipfile.is_zipfile(path):
             print(f"[snv] baixando {name}")
             _fetch(folder, name, path)
         paths.append(path)
@@ -89,7 +99,7 @@ def ensure(raw_dir: str) -> Tuple[str, str, str]:
 
 def _stored(raw_dir: str) -> Optional[Tuple[str, str, str]]:
     """As versões mais novas das rotas e da base do SNV já baixadas em raw_dir, ou None."""
-    names = os.listdir(raw_dir)
+    names = [n for n in os.listdir(raw_dir) if zipfile.is_zipfile(os.path.join(raw_dir, n))]
     routes = sorted(n for n in names if re.fullmatch(r"snv_rota_\d{6}[A-Z]\.zip", n))
     bases = sorted(n for n in names if re.fullmatch(r"snv_base_\d{6}[A-Z]\.zip", n))
     if not routes or not bases:
