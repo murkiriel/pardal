@@ -144,16 +144,21 @@ def geocode_query(addr: str) -> Optional[str]:
     """'AVENIDA AREIA BRANCA,PROXIMO AO Nº 1672 - SENTIDO X' -> 'AVENIDA AREIA BRANCA 1672'.
     None se não houver número de porta. Puro, testado."""
     street = addr.split(",")[0].strip()
-    m = re.search(r"N[º°O]?\.?\s*(\d{1,5})", addr, re.I)
+    m = re.search(r"N(?:[º°O]|UMERO)?\.?\s*(\d{1,5})", addr, re.I)
     if not street or not m:
         return None
     return f"{street} {m.group(1)}"
 
 
 def _geocode(q: str) -> Optional[Tuple[float, float]]:
-    j = get_json(GEOCODE, params={"SingleLine": q, "outSR": 4326, "f": "json", "maxLocations": 1}, timeout=60)
+    """O ponto do número de porta. Sem o número na base, a resposta é o meio da rua ("StreetName"), e a pontuação só cai na
+    proporção das letras: "RUA PROFESSORA FRANCISCA PIRAGIBE 30" fazia 95 com a rua inteira."""
+    j = get_json(GEOCODE, params={"SingleLine": q, "outSR": 4326, "f": "json", "maxLocations": 1, "outFields": "Addr_type"},
+                 timeout=60)
     cands = j.get("candidates") or []
     if not cands or cands[0].get("score", 0) < MIN_SCORE:
+        return None
+    if (cands[0].get("attributes") or {}).get("Addr_type") == "StreetName":
         return None
     loc = cands[0]["location"]
     return loc["y"], loc["x"]

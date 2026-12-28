@@ -798,6 +798,16 @@ class Rio(unittest.TestCase):
         self.assertEqual(rio.geocode_query("AVENIDA AREIA BRANCA,PROXIMO AO Nº 1672 - SENTIDO X"),
                          "AVENIDA AREIA BRANCA 1672")
         self.assertIsNone(rio.geocode_query("AVENIDA X,PROXIMO AO TERMINAL - SENTIDO Y"))
+        self.assertEqual(rio.geocode_query("ESTRADA DA BARRA DA TIJUCA,PROXIMO AO NUMERO 1006 - SENTIDO ITANHANGA"),
+                         "ESTRADA DA BARRA DA TIJUCA 1006")
+
+    def test_the_middle_of_the_street_is_not_the_house_number(self):
+        # respostas do geocodificador da prefeitura em 2026-12-28; a segunda rua tem 95 de pontuação e não tem o número
+        found = {"score": 99.5, "location": {"x": -43.685315, "y": -22.940344}, "attributes": {"Addr_type": "StreetAddress"}}
+        street = {"score": 95, "location": {"x": -43.375202, "y": -22.926618}, "attributes": {"Addr_type": "StreetName"}}
+        for answer, expected in ((found, (-22.940344, -43.685315)), (street, None), ({**found, "attributes": {}}, (-22.940344, -43.685315))):
+            with mock.patch.object(rio, "get_json", lambda url, params, timeout, a=answer: {"candidates": [a]}):
+                self.assertEqual(rio._geocode("RUA 1"), expected)
 
     def test_segment_points(self):
         pts = rio.segment_points([[[-43.2, -22.9], [-43.19, -22.9]]], 40)
