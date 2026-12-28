@@ -14,6 +14,9 @@ costuma ser por faixa de endereços). Fica com o primeiro que basta ou, no fim, 
 responde 403 conta como fechado; o que responde erro 5xx conta como aberto, porque o problema é dele e
 trocar de servidor não ajuda.
 
+No empate vale o que foi tentado antes, e a cada dia começa outro provedor. Em 27/12/2026 os de Fortaleza e os da Eisenia
+abriam 6 de 10: por uns Curitiba não abria, pelos outros a SIE-SC. Com a ordem fixa, Curitiba não seria lida nunca.
+
 Sai com 0 se há um túnel de pé com saída no Brasil, e com 1 se não há: quem chama decide seguir sem ele.
 Nada da configuração vai para o log, só o nome público do servidor. O que toca a máquina (`System`) é
 injetado, para os testes usarem um falso (datakit/tests/test_tunnel.py).
@@ -29,6 +32,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import requests
@@ -93,8 +97,9 @@ def _value(conf: str, key: str) -> str:
     return m.group(1) if m else ""
 
 
-def order(servers: Sequence[Server], conf: str) -> List[Optional[Server]]:
-    """A ordem de tentar: None (o servidor da própria configuração), um de cada outro provedor, os demais."""
+def order(servers: Sequence[Server], conf: str, turn: int = 0) -> List[Optional[Server]]:
+    """A ordem de tentar: None (o servidor da própria configuração), um de cada outro provedor, os demais. `turn`: a vez de
+    qual dos outros provedores vir primeiro."""
     own_key = _value(conf, "PublicKey")
     own = next((s for s in servers if s.pubkey == own_key), None)
     others = sorted((s for s in servers if s.pubkey != own_key), key=lambda s: s.name)
@@ -104,7 +109,8 @@ def order(servers: Sequence[Server], conf: str) -> List[Optional[Server]]:
     for s in others:
         (rest if s.provider in seen else first).append(s)
         seen.add(s.provider)
-    return [None, *first, *rest]
+    turn = turn % len(first) if first else 0
+    return [None, *first[turn:], *first[:turn], *rest]
 
 
 def render(conf: str, ips: Sequence[str], server: Optional[Server]) -> str:
@@ -189,8 +195,8 @@ class System:
 
 # ── a escolha ────────────────────────────────────────────────────────────────
 
-def up(conf: str, hosts: Sequence[str], system: System, clock: Callable[[], float] = time.monotonic) -> bool:
-    """Deixa de pé o túnel pelo servidor que mais sites aceitam. False se nenhum saiu pelo Brasil."""
+def up(conf: str, hosts: Sequence[str], system: System, clock: Callable[[], float] = time.monotonic, turn: int = 0) -> bool:
+    """Deixa de pé o túnel pelo servidor que mais sites aceitam. False se nenhum saiu pelo Brasil. `turn`: ver order()."""
     sites = [h for h in hosts if h != EXIT_HOST]
     servers, ips = system.relays(), system.addresses(hosts)
     if not ips:
@@ -201,7 +207,7 @@ def up(conf: str, hosts: Sequence[str], system: System, clock: Callable[[], floa
     best: Optional[Tuple[int, Optional[Server], List[str]]] = None
     current: Optional[Server] = None
     standing = False
-    for server in order(servers, conf):
+    for server in order(servers, conf, turn):
         if best is not None and clock() - start > BUDGET_S:
             print("[túnel] acabou o tempo de procurar servidor")
             break
@@ -242,7 +248,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not conf.strip() or not hosts:
         print("[túnel] faltam WG_CONF ou TUNNEL_HOSTS")
         return 1
-    return 0 if up(conf, hosts, System()) else 1
+    return 0 if up(conf, hosts, System(), turn=date.today().toordinal()) else 1
 
 
 if __name__ == "__main__":

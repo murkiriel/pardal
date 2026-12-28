@@ -263,7 +263,8 @@ servidor da configuração: o túnel subia e saía por São Paulo, mas o IBGE re
 dele, caía junto) e a PRF, o DER-SE e o DNIT não abriam conexão. Como a chave da conta vale em todos os servidores da Mullvad, o
 passo do túnel abre cada site pelo servidor da configuração e, se mais de um não atender, tenta os outros do Brasil, começando
 pelos de outro provedor. O log diz quantos sites abriram por servidor e quais ficaram fechados; se nenhum servidor basta, fica o
-melhor, com aviso. Um site com página que denuncia o bloqueio sem erro (a CET-Rio) tem a sua verificação em `CHECKS`.
+melhor, com aviso. No empate, cada dia ganha um provedor: em 27/12 os de Fortaleza não abriam Curitiba e os da Eisenia não abriam a
+SIE-SC, e assim cada uma é lida dia sim, dia não. Um site com página que denuncia o bloqueio sem erro (a CET-Rio) tem a sua verificação em `CHECKS`.
 
 ## Correções à mão
 

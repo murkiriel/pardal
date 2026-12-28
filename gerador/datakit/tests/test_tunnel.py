@@ -4,6 +4,7 @@ import io
 import os
 import sys
 import unittest
+from datetime import date
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
@@ -148,6 +149,18 @@ class Choice(unittest.TestCase):
         self.assertEqual(s.standing, C.name)
         self.assertEqual(s.log[-1], C.name)     # voltou para o melhor depois de tentar todos
         self.assertIn("::warning::a VPN não abriu 2 sites", out)
+
+    def test_a_tie_goes_to_each_provider_in_turn(self):
+        # 27/12/2026: por Fortaleza não abria Curitiba, pela Eisenia não abria a SIE-SC, e ganhava sempre Fortaleza
+        both = ["www.gov.br", "der.se.gov.br"]
+        for turn, winner in ((0, C.name), (1, E.name), (2, C.name)):
+            s = Fake([A, C, E], {"conf": [*both, "dados.antt.gov.br"], C.name: both, E.name: both[::-1]})
+            self.assertTrue(run(s, turn=turn)[0])
+            self.assertEqual((s.log[0], s.standing), ("conf", winner), turn)
+        with mock.patch.dict(os.environ, {"WG_CONF": CONF, "TUNNEL_HOSTS": "www.gov.br"}), \
+                mock.patch.object(tunnel, "up", return_value=True) as up:
+            self.assertEqual(tunnel.main(["up"]), 0)
+        self.assertEqual(up.call_args.kwargs["turn"], date.today().toordinal())
 
     def test_server_that_does_not_come_up_is_skipped(self):
         s = Fake([A, C, E], {E.name: []})
