@@ -240,9 +240,10 @@ Brasil, 17.391 deles passagens de nível; os perigos marcados com `hazard=*` ain
 
 **Pedágios (CSV, só por estado):** `lat,lng,kind,name,source`. As praças das rodovias federais concedidas vêm da ANTT
 (com o nome da praça, só as ativas) e as demais do OpenStreetMap (`barrier=toll_booth`, `highway=toll_gantry`); o
-mesmo pedágio nas duas fontes, a até 300 m, fica um só, com o nome da ANTT. `kind` = `PLAZA` (praça com cabine) ou
-`FREE_FLOW` (pórtico eletrônico, sem parar). Sem preço: as tabelas de tarifa publicadas estão desatualizadas. No
-`catalogo.json`, a entrada `tolls` (pacote no schema 4).
+mesmo pedágio nas duas fontes, a até 300 m, fica um só, com o nome da ANTT. Quando a ANTT dá a coordenada arredondada
+(duas casas decimais), a posição é a da praça do OSM que arredonda para o mesmo ponto (`source` = `ANTT+OSM`). `kind` =
+`PLAZA` (praça com cabine) ou `FREE_FLOW` (pórtico eletrônico, sem parar). Sem preço: as tabelas de tarifa publicadas estão
+desatualizadas. No `catalogo.json`, a entrada `tolls` (pacote no schema 4).
 
 **Trechos aptos ao radar portátil (CSV, só por estado):** `road,km_from,km_to,valid_from,wkt,speed_fines_12m`. A relação que a PRF
 publica (Res. Contran 798/2020, art. 7º): os trechos das rodovias federais onde a fiscalização de velocidade com

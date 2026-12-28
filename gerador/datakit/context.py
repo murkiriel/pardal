@@ -284,7 +284,9 @@ class BuildContext:
         """As praças de pedágio federais da ANTT, baixadas uma vez por execução; falha vira lista vazia, registrada."""
         if self._antt_tolls is None:
             from datakit.sources import antt_pedagio
-            self._antt_tolls = self._cached("ANTT (pedágios)", antt_pedagio.load, [])
+            read = self._cached("ANTT (pedágios)", antt_pedagio.load, [])
+            # o tipo sai do nome aqui de novo: a cópia guardada pode ser de antes da regra de hoje
+            self._antt_tolls = [antt_pedagio.toll(t.lat, t.lng, t.name) for t in read]
             print(f"[build] ANTT: {len(self._antt_tolls)} praças de pedágio")
         return self._antt_tolls
 

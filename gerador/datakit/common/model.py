@@ -318,7 +318,7 @@ class Toll:
     lng: float
     kind: str  # PLAZA | FREE_FLOW
     name: str
-    source: str  # ANTT | OSM
+    source: str  # ANTT | OSM | ANTT+OSM (o nome da ANTT na posição do OSM)
     source_ref: Optional[Tuple[str, str]] = field(default=None, compare=False)
 
     HEADER = ("lat", "lng", "kind", "name", "source")
@@ -334,11 +334,27 @@ def merge_tolls(antt: List[Toll], osm: List[Toll]) -> List[Toll]:
     """As praças da ANTT, e as do OSM que não ficam a até TOLL_SAME_M de nenhuma delas; o OSM sozinho também se junta
     (as cabines de uma praça, uma por pista): uma por TOLL_SAME_M."""
     from datakit.common.geo import haversine_m
-    kept: List[Toll] = list(antt)
+    kept: List[Toll] = [_unrounded(t, osm) for t in antt]
     for t in osm:
         if all(haversine_m((t.lat, t.lng), (k.lat, k.lng)) > TOLL_SAME_M for k in kept):
             kept.append(t)
     return kept
+
+
+def _unrounded(t: Toll, osm: List[Toll]) -> Toll:
+    """A praça da ANTT na posição do OSM, se a dela foi arredondada: 34 das 289 têm só duas casas decimais, e 25 dessas caem a
+    mais de 100 m da rodovia, onde o app não avisa. A prova de que é a mesma praça é a posição do OSM, arredondada do mesmo
+    jeito, dar exatamente o ponto da ANTT: vale para 31 das 34 (a até 637 m; medido em 28/12/2026). As outras ficam como estão."""
+    from dataclasses import replace
+    from datakit.common.geo import haversine_m
+    here = (t.lat, t.lng)
+    if (round(t.lat, 2), round(t.lng, 2)) != here:
+        return t
+    same = [o for o in osm if (round(o.lat, 2), round(o.lng, 2)) == here]
+    if not same:
+        return t
+    at = min(same, key=lambda o: haversine_m(here, (o.lat, o.lng)))
+    return replace(t, lat=at.lat, lng=at.lng, source=join_sources(t.source, at.source))
 
 
 # No mesmo ponto, o radar de velocidade ganha do avanço de sinal: quem lê avisa do limite, e o motorista que respeita o
