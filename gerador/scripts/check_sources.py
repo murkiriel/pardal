@@ -115,7 +115,7 @@ SOURCES = [
 
 
 def _looks_blocked(body: bytes) -> bool:
-    b = body[:2000].lower()
+    b = body[:2000].lower().replace(b"cdnjs.cloudflare.com", b"")   # as páginas da PRF puxam um estilo de lá
     return any(s in b for s in (b"captcha", b"access denied", b"forbidden", b"cloudflare", b"request rejected",
                                 b"location.replace", b"bot protection"))
 

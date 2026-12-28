@@ -3,6 +3,7 @@
     python -m unittest discover -s datakit/tests -t .
 """
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -847,6 +848,17 @@ class Rio(unittest.TestCase):
 
 
 class SourceChecker(unittest.TestCase):
+    def test_a_page_that_loads_a_style_from_cloudflare_is_not_a_block(self):
+        """As três páginas da PRF respondem com o dado e saíam como "página de bloqueio"."""
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "check_sources.py")
+        spec = importlib.util.spec_from_file_location("check_sources", path)
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        page = (b'<!doctype html><html lang="pt-br"><head><title data-react-helmet="true">Dados Abertos da PRF</title><link rel="preload" '
+                b'href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style"/>')
+        self.assertFalse(checker._looks_blocked(page))
+        self.assertTrue(checker._looks_blocked(b"<!DOCTYPE html><title>Attention Required! | Cloudflare</title>"))
+
     def test_every_source_module_is_checked(self):
         """scripts/check_sources.py diz se cada fonte responde daqui; faltavam a PRF, o DER-MG, a SIE-SC, Curitiba e mais três."""
         import ast
