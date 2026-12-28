@@ -79,9 +79,9 @@ on:
         type: boolean
         default: false
 
+# Cada job recebe só o que usa; escrever no repositório, só o que publica.
 permissions:
-  contents: write
-  actions: read      # o job "interval" lista as execuções de hoje
+  contents: read
 
 concurrency:
   group: gerar-dados
@@ -95,6 +95,9 @@ jobs:
     if: github.event_name != 'schedule' || github.repository == 'murkiriel/pardal'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read      # lista as execuções de hoje
     outputs:
       run: ${{ steps.today.outputs.run }}
     steps:
@@ -140,6 +143,8 @@ jobs:
     if: needs.interval.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    permissions:
+      contents: write    # o commit semanal e as releases
     outputs:
       # fontes paradas há STALE_DAYS dias ou mais (JSON, [] se nenhuma): lido do catálogo do build pelo
       # scripts/routine.py stale; o notify repassa ao aviso
@@ -168,6 +173,9 @@ jobs:
         with:
           repository: murkiriel/pardal
           path: pardal
+          # o token que escreve no repositório não fica no disco durante os testes e o build, que leem arquivos de
+          # dezenas de sites: só o passo que publica o recebe (gh auth setup-git)
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -281,6 +289,7 @@ jobs:
               python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json \
                 --release-only --skip-if-same --create ;;
             commit)
+              gh auth setup-git      # o git deste passo usa o GH_TOKEN
               git -C .. config user.name "Murkiriel"
               git -C .. config user.email "14956419+Murkiriel@users.noreply.github.com"
               head_before=$(git -C .. rev-parse HEAD)

@@ -893,6 +893,35 @@ class DailyIntervalCountsOnlyScheduledGenerations(unittest.TestCase):
         self.assertIn('if [ "$gen" = "success" ]; then n=$((n + 1)); fi', job)
 
 
+class LeastPrivilege(unittest.TestCase):
+    """O que escreve no repositório fica só no job que publica, e o token dele fora do disco durante o build."""
+
+    def _workflow(self, name):
+        with open(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".github", "workflows", name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_only_the_generation_job_writes_to_the_repository(self):
+        text = self._workflow("gerar-dados.yml")
+        before, jobs = text.split("\njobs:\n", 1)
+        self.assertNotIn("write", before.split("\npermissions:\n", 1)[1].split("\n\n", 1)[0])
+        interval, rest = jobs.split("\n  generate:\n", 1)
+        generate, notify = rest.split("\n  notify:\n", 1)
+        self.assertEqual([part.count("contents: write") for part in (interval, generate, notify)], [0, 1, 0])
+        for name in ("testes.yml", "vigia.yml"):
+            self.assertNotIn("contents: write", self._workflow(name))
+
+    def test_the_build_does_not_see_the_token(self):
+        generate = self._workflow("gerar-dados.yml").split("\n  generate:\n", 1)[1].split("\n  notify:\n", 1)[0]
+        steps = generate.split("\n    steps:\n", 1)[1].split("\n      - ")
+        checkout = [s for s in steps if "actions/checkout@" in s]
+        self.assertEqual(len(checkout), 1)
+        self.assertIn("persist-credentials: false", checkout[0])
+        with_token = [s.strip().splitlines()[0] for s in steps if "github.token" in s or "GITHUB_TOKEN" in s]
+        self.assertEqual(with_token, ["name: Confere e monta (publica e cria a release se for o caso)"])
+        publish = next(s for s in steps if "github.token" in s)
+        self.assertLess(publish.index("gh auth setup-git"), publish.index(" --push"))
+
+
 class TunnelStepNeverFailsTheJob(unittest.TestCase):
     """O passo do túnel roda com bash -e: qualquer comando que falhe fora de um `|| down` derruba a geração
     inteira, quando a intenção é seguir sem o túnel (as fontes de TUNNEL_HOSTS caem nas cópias guardadas).
