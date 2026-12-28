@@ -136,7 +136,8 @@ def build_one(uf: str, ctx: BuildContext, packs_dir: str, split: "_Split | None"
     probes = [c for c in listed if c.heading_hint]
     cited = street_check.cited(listed) + street_check.cited(ctx.enforcement_cameras())
     spots = road_check.spots(c for c in listed if c.source in road_check.CHECKED) + road_check.spots(ctx.prf_concessions())
-    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes, cited, spots)
+    doors = street_check.cited(ctx.inmetro_doors(region))
+    ex, osm_cams, osm_lims, osm_structs, probe_dirs = ctx.osm(region, probes, cited, spots, doors)
     nat = ctx.national()
 
     osm_c = split.points(uf, "osm-radares", osm_cams)
@@ -287,6 +288,10 @@ def main(argv=None) -> int:
 
     if not args.all and not args.uf:
         ap.error("informe --uf <UF> ou --all")
+    targets = sorted(UF_BBOX) if args.all else [u.strip().upper() for u in args.uf.split(",") if u.strip()]
+    unknown = [u for u in targets if u not in UF_BBOX]
+    if unknown:
+        ap.error(f"UF desconhecida: {', '.join(unknown)}")
 
     marker = os.path.join(args.dist, IN_PROGRESS_MARKER)
     os.makedirs(args.dist, exist_ok=True)
@@ -295,16 +300,12 @@ def main(argv=None) -> int:
         f.write(f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ} {' '.join(argv or sys.argv[1:])}\n")
 
     ctx = BuildContext(args.raw, refresh_osm=not args.osm_local, sources=OFFICIAL,
-                       edition_dir=None if args.no_edition else args.edition)
+                       edition_dir=None if args.no_edition else args.edition, ufs=targets)
     if ctx.edition is not None:
         print(f"[build] edição publicada de reserva: {ctx.edition.root} (de {ctx.edition.built_at})")
     ctx.corrections()   # arquivo inválido para aqui, antes de baixar qualquer coisa
     poly = {} if args.no_polygon else ctx.polygons()
     split = _Split(UfAssigner(poly) if poly else None)
-    targets = sorted(UF_BBOX) if args.all else [u.strip().upper() for u in args.uf.split(",") if u.strip()]
-    unknown = [u for u in targets if u not in UF_BBOX]
-    if unknown:
-        ap.error(f"UF desconhecida: {', '.join(unknown)}")
 
     # agrupa por região só pra ordem de download previsível
     targets.sort(key=lambda u: (geofabrik_region(u), u))

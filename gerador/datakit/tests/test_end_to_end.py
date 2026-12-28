@@ -30,6 +30,7 @@ SEA = (-22.87, -43.00)                       # ~18 km: mar aberto
 GONE = (-22.85, -43.27)                      # a fonte diz que há radar; quem passou lá não viu nenhum
 WRONG = (-22.91, -43.24)                     # a fonte cita a via continental, que passa a ~4 km dali
 LOST = (-22.93, -43.28)                      # a fonte diz que está na BR-101, 1 km depois do da ponte, e ele está a 15 km dela
+HOUSE = (-22.94946, -43.245)                 # a casa do endereço de um medidor do Inmetro, 60 m ao norte da via continental
 
 
 def _east(lat, lng, m):
@@ -91,6 +92,18 @@ def _meter(record):
                   km=321.0, limit_kmh=60)
 
 
+def _meter_by_address(record):
+    """Um medidor que só tem o endereço, na via continental do OSM (Avenida Teste)."""
+    return record(uf="RJ", municipality="RIO DE JANEIRO", local="AV. TESTE, Nº 500", fixed=True, valid=True, road=None, km=None,
+                  limit_kmh=50)
+
+
+def _cnefe_streets(zip_path, wanted):
+    """O cadastro do IBGE: a casa do número 500 da Avenida Teste."""
+    from datakit.sources import cnefe
+    return {"TESTE": [cnefe.Point(500, *HOUSE)]}
+
+
 def _rio_street():
     """O trecho oficial do Rio sobre a via continental do OSM (nós 10-11, lat -22.95), um pouco ao lado."""
     from datakit import limit_lines
@@ -103,7 +116,8 @@ class EndToEnd(unittest.TestCase):
     def test_build_one_state(self):
         from datakit import build, corrections, failures
         from datakit.common import lrs
-        from datakit.sources import antt_pedagio, antt_placas, cet_sp, dnit_icm, inmetro, osm_pbf, prf_accidents, prf_concessions, prf_fines, prf_portable_radar, rio, snv
+        from datakit.sources import (antt_pedagio, antt_placas, cet_sp, cnefe, dnit_icm, inmetro, osm_pbf, prf_accidents, prf_concessions,
+                                     prf_fines, prf_portable_radar, rio, snv)
 
         with tempfile.TemporaryDirectory() as tmp:
             raw = os.path.join(tmp, "raw")
@@ -114,6 +128,8 @@ class EndToEnd(unittest.TestCase):
                                       sha256="0" * 64, bytes=os.path.getsize(pbf))
             polys = {"RJ": box(-43.30, -23.00, -43.18, -22.80), "ES": box(-41.0, -21.0, -40.0, -20.0)}
             before, warned = list(failures._FAILURES), list(failures._WARNINGS)
+            failures._FAILURES.clear()      # o que outro teste deixou no processo não é deste build
+            failures._WARNINGS.clear()
 
             def no_network(*a, **k):
                 raise AssertionError("o teste não pode ir à rede")
@@ -135,15 +151,16 @@ class EndToEnd(unittest.TestCase):
                     mock.patch.object(prf_concessions, "load", lambda: _concessions(prf_concessions.Record)), \
                     mock.patch.object(dnit_icm, "load",
                                       lambda: ("2026-08", [RoughKm("RJ", 101, 10.0, 11.0, False, "BAD")])), \
-                    mock.patch.object(inmetro, "load", lambda raw_dir: [_meter(inmetro.Meter)]), \
+                    mock.patch.object(inmetro, "load", lambda raw_dir: [_meter(inmetro.Meter), _meter_by_address(inmetro.Meter)]), \
+                    mock.patch.multiple(cnefe, municipality_files=lambda uf, raw_dir: {"RIODEJANEIRO": "x.zip"},
+                                        ensure=lambda uf, href, raw_dir: href, read_streets=_cnefe_streets), \
                     mock.patch.multiple(rio, load_limits=lambda: [], load_limit_lines=lambda: [_rio_street()]), \
                     mock.patch.multiple(cet_sp, load_limits=lambda: [], load_limit_lines=lambda: []), \
                     mock.patch("datakit.sources._http.session", no_network):
                 try:
                     code = build.main(["--uf", "RJ", "--raw", raw, "--packs", os.path.join(tmp, "packs"),
                                        "--dist", os.path.join(tmp, "dist")])
-                    new_failures = failures.recorded()[len(before):]
-                    new_warnings = failures.warnings()[len(warned):]
+                    new_failures, new_warnings = failures.recorded(), failures.warnings()
                 finally:
                     failures._FAILURES[:], failures._WARNINGS[:] = before, warned
 
@@ -179,9 +196,12 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((joined["source"], joined["limit_kmh"], joined["direction_deg"]), ("ANTT+OSM", "60", "90"))
         bridge = by_pos[(round(BRIDGE[0], 5), round(BRIDGE[1], 5))]
         self.assertEqual((bridge["source"], bridge["direction_deg"]), ("ANTT", "270"))
+        # o medidor que só tem endereço sai na avenida, em frente à casa do número
+        meter = next(c for c in cams if c["source"] == "INMETRO")
+        self.assertEqual((float(meter["lat"]), float(meter["lng"]), meter["limit_kmh"]), (-22.95, HOUSE[1], "50"))
         # de fora: o do mar aberto, o corrigido à mão, os que não estão na rua ou na rodovia que a fonte cita e o da PRF, que é o
         # da ponte de novo
-        self.assertEqual(len(cams), 2)
+        self.assertEqual(len(cams), 3)
         # o medidor diz 60, e a PRF, 80 como a ANTT; e a correção vencida não mexe no dado novo
         self.assertEqual(bridge["limit_kmh"], "80")
         status = next(s for s in manifest["sources"] if s["name"] == "Inmetro (situação)")
@@ -200,7 +220,7 @@ class EndToEnd(unittest.TestCase):
                                 for x in limit_lines), [("40", "RIO", "", "", ""), ("80", "OSM", "trunk", "0", "")])
         self.assertTrue(all(x["wkt"].startswith("LINESTRING(") for x in limit_lines))
         self.assertEqual(catalog["ufs"]["RJ"]["limit_lines"]["count"], 2)
-        self.assertEqual(manifest["counts"], {"cameras": 2, "cameras_with_limit": 2, "cameras_inactive": 0,
+        self.assertEqual(manifest["counts"], {"cameras": 3, "cameras_with_limit": 3, "cameras_inactive": 0,
                                               "sections": 0, "red_lights": 0, "limits": len(lims), "structs": 1,
                                               "bumps": 1, "hazards": 0, "tolls": 1, "portable_radar": 0, "potholes": 0,
                                               "moto_accidents": 0, "limit_lines": 2,
@@ -220,7 +240,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual({(t, sid, frm) for t, _, sid, frm, _ in events if sid},
                          {("BUMP", "node/3", "OSM"), ("TOLL", "node/5", "OSM"), ("STRUCTURE", "way/101", "OSM")})
         self.assertTrue(all(obs == "2026-09-30" for _, src, _, _, obs in events if src == "OSM"))
-        self.assertEqual(catalog["ufs"]["RJ"]["sqlite"]["counts"]["CAMERA"], 2)
+        self.assertEqual(catalog["ufs"]["RJ"]["sqlite"]["counts"]["CAMERA"], 3)
         self.assertEqual(catalog["ufs"]["RJ"]["sqlite"]["count"], len(events))
         self.assertTrue(zst)
         self.assertFalse(marker)

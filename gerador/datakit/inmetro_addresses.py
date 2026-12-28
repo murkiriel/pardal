@@ -4,7 +4,8 @@ O Inmetro lista todo medidor de velocidade aferido do país, com a velocidade de
 validade da aferição, mas sem coordenada. Onde o local é "rodovia + km", só serve para a situação
 (inmetro_status.py). Onde é endereço ("rua + número" ou cruzamento de duas ruas), o CNEFE do IBGE
 (sources/cnefe.py) dá o ponto: medido nas cinco capitais com lista oficial, mediana de 23 m até o
-radar publicado mais perto e 89% a até 100 m (FONTES.md).
+radar publicado mais perto e 89% a até 100 m (FONTES.md). O ponto de "rua + número" é o da casa: leva a rua em `Camera.streets`,
+e a montagem o põe nela, em frente à casa (street_check.Frontage).
 
 A posição é pior que a das fontes com coordenada própria e que a do OSM, então o medidor nunca
 move um radar conhecido: a até JOIN_M de um, só o confirma (a fonte ganha "+INMETRO", o limite é
@@ -103,12 +104,14 @@ def geocode(meters: Iterable[Meter], uf: str, raw_dir: str) -> List[Camera]:
             failures.record(f"CNEFE {city}/{uf}", e)
             continue
         for local, limit in sorted(locals_.items()):
-            if not (parse_number(local) or parse_crossing(local)):
+            numbered = parse_number(local)
+            if not (numbered or parse_crossing(local)):
                 continue
             n_addressable += 1
             point = _resolve(local, streets)
             if point:
-                out.append(Camera(point[0], point[1], CameraKind.FIXED, limit, SOURCE, True))
+                out.append(Camera(point[0], point[1], CameraKind.FIXED, limit, SOURCE, True,
+                                  streets=(numbered[0],) if numbered else ()))
     print(f"[build] Inmetro {uf}, endereços: {n_places} locais, {n_addressable} com rua + número ou "
           f"cruzamento, {len(out)} localizados pelo CNEFE")
     return out

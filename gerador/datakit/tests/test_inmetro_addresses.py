@@ -245,6 +245,8 @@ class Geocode(unittest.TestCase):
         ])
         self.assertEqual([(c.source, c.kind, c.active) for c in cams], [("INMETRO", CameraKind.FIXED, True)] * 2)
         self.assertEqual(sorted(c.limit_kmh for c in cams), [40, 50])
+        # o do número leva a rua dele, para a montagem o pôr nela; o do cruzamento já está entre as duas
+        self.assertEqual(sorted((c.limit_kmh, c.streets) for c in cams), [(40, ()), (50, ("CABO BRANCO",))])
         for c in cams:
             self.assertLess(haversine_m((c.lat, c.lng), (-7.1000, -34.7980)), 15)
 
@@ -329,6 +331,26 @@ class ContextPoints(unittest.TestCase):
             ctx.inmetro_points("GO")
             ctx.inmetro_points("PE")
         self.assertEqual(seen, [("GO", ["BRASÍLIA"]), ("PE", ["RECIFE"])])
+
+    def test_the_point_moves_to_the_street_the_extract_shows(self):
+        """A passada do extrato, uma só por região, recebe os endereços das UFs deste build; o radar sai na rua que ela acha, e
+        na casa quando ela não acha."""
+        from datakit.context import BuildContext
+        ctx = BuildContext(tempfile.mkdtemp(), ufs=["DF", "GO", "PE"])
+        ctx._national = {"meter_list": [_meter("BRASÍLIA", "X", uf="GO"), _meter("RECIFE", "Y", uf="PE"),
+                                        _meter("CUIABÁ", "Z", uf="MT")]}
+        seen = []
+
+        def fake(meters, uf, raw_dir):
+            seen.append(uf)
+            return [Camera(-15.8, -47.9, limit_kmh=60, source="INMETRO", streets=("BRASIL",)), Camera(-15.9, -47.9, source="INMETRO")]
+        with mock.patch.object(inmetro_addresses, "geocode", fake):
+            self.assertEqual([c.streets for c in ctx.inmetro_doors("centro-oeste")], [("BRASIL",), ()])
+            self.assertEqual(seen, ["GO"])                            # sem o MT, que não é deste build
+            ctx.fronts = {(-15.8, -47.9, ("BRASIL",)): (-15.8004, -47.9001)}
+            points = ctx.inmetro_points("DF")
+        self.assertEqual(seen, ["GO"])
+        self.assertEqual([(c.lat, c.lng, c.limit_kmh) for c in points], [(-15.8004, -47.9001, 60), (-15.9, -47.9, None)])
 
 
 if __name__ == "__main__":

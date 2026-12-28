@@ -26,7 +26,7 @@ from typing import Dict, Iterable, List, Mapping, Optional, Protocol, Sequence, 
 from datakit.common.geo import haversine_m
 from datakit.common.lrs import _proj_seg
 from datakit.common.model import Camera, _audit_row
-from datakit.common.spatial import lat_span_deg, lng_span_deg
+from datakit.common.spatial import cells_around
 from datakit.street_check import Tags
 
 Road = Tuple[str, int]                 # ("SP", 294), ("BR", 116)
@@ -75,10 +75,8 @@ class RoadCheck:
             lat, lng, road = spot
             self._gap[spot] = float("inf")
             cells = self._cells.setdefault(road, {})
-            dy, dx = lat_span_deg(REACH_M), lng_span_deg(REACH_M, lat)
-            for y in range(int((lat - dy) // _CELL), int((lat + dy) // _CELL) + 1):
-                for x in range(int((lng - dx) // _CELL), int((lng + dx) // _CELL) + 1):
-                    cells.setdefault((y, x), []).append(spot)
+            for cell in cells_around(lat, lng, REACH_M, _CELL):
+                cells.setdefault(cell, []).append(spot)
 
     def way(self, tags: Tags, pts: Sequence[Tuple[float, float]]) -> None:
         ref = tags.get("ref")

@@ -41,7 +41,7 @@ from datakit.common.direction import orient_to_hint
 from datakit.common.spatial import lat_span_deg, lng_span_deg
 from datakit.road_check import RoadCheck
 from datakit.sources._http import HTTP_TIMEOUT, UA, get_text, with_retries
-from datakit.street_check import StreetCheck
+from datakit.street_check import Frontage, StreetCheck
 from datakit.common import (
     Bump, Camera, CameraKind, Hazard, Limit, Struct, Toll,
     parse_maxspeed, in_bbox, haversine_m, rdp, sample_polyline,
@@ -371,12 +371,13 @@ def load_hazards(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]
 def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None,
          probes: Optional[List[Camera]] = None, probe_out: Optional[Dict] = None,
          lines_out: Optional[List[Piece]] = None, streets: Optional[StreetCheck] = None,
-         roads: Optional[RoadCheck] = None) -> Tuple[List[Camera], List[Limit], List[Struct]]:
+         roads: Optional[RoadCheck] = None, doors: Optional[Frontage] = None
+         ) -> Tuple[List[Camera], List[Limit], List[Struct]]:
     """probes: radares de outras fontes com heading_hint; para cada um que casar com uma via,
     probe_out[(lat, lng, hint)] = rumo do trânsito (graus). lines_out: recebe uma `Piece` por via com limite
     (sinalizado ou estimado), na mesma passada dos pontos (line_specs); quem chama junta e corta os trechos
-    (datakit/limit_lines.py). streets e roads: veem cada via, para achar os pontos longe da rua, ou da rodovia, que a
-    fonte cita."""
+    (datakit/limit_lines.py). streets, roads e doors: veem cada via, para achar os pontos longe da rua, ou da rodovia, que a
+    fonte cita, e o lugar da rua em frente a cada casa."""
     probe_grid = _probe_grid(probes or [])
     probe_found: Dict[Tuple[float, float, str], List[Tuple[float, float, bool]]] = {}
     fb: Dict[int, Tuple[int, bool]] = {}   # nid do radar 'forward'/'backward' -> (índice, forward?)
@@ -433,6 +434,8 @@ def load(pbf_path: str, bbox: Optional[Tuple[float, float, float, float]] = None
                 streets.way(tags, pts)
             if roads is not None:
                 roads.way(tags, pts)
+            if doors is not None:
+                doors.way(tags, pts)
             if probe_grid and hw in _INFER_CLASSES:
                 ow = tags.get("oneway", "")
                 if ow == "-1":

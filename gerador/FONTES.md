@@ -1379,6 +1379,20 @@ casos e quase nenhum tem radar por perto para julgar); "o número mais perto" ac
 lugar com mais endereços" 5 de 13, e por isso não entram. No país: 2.854 pontos iguais, 172 mudam
 até 100 m, 34 mudam mais (10 passam a coincidir com radar conhecido; antes, nenhum) e 45 somem.
 
+**A casa e a rua (2026-12-28).** O ponto do cadastro é o da casa, e o medidor fica na rua: metade dos
+pontos está a 7 m ou mais da rua do endereço, e 110, a mais de 45 m (terreno grande, esquina). Em 53
+endereços a casa fica mais perto de outra rua do que da citada (em 42 a menos de 15 m de uma transversal),
+e o alerta saía na rua errada: o radar da Avenida Brasília, 4689, em Curitiba, saía na Rua Jacob Teides
+Sobrinho. Agora o endereço com número leva a rua, e a leitura do extrato do OSM acha o ponto dela mais perto
+da casa (`street_check.Frontage`): a até 100 m, o radar sai ali; mais longe, ou se o OSM não tem rua com esse
+nome, fica na casa. Com o OSM e o Inmetro de novembro, 2.100 dos 2.221 endereços vão para a rua, 120 deles
+por 30 m ou mais. Contra os 549 que têm um radar de órgão a até 300 m, a distância mediana cai de 20 para
+17 m (304 chegam mais perto, 71 se afastam); dos 14 que andam 45 m ou mais, 12 chegam mais perto e 1 se
+afasta. Contra os radares do OSM, 27 e 5 dos 32 que andam isso. Acima de 100 m a prova se perde (contra o
+OSM, 9 chegam mais perto e 7 se afastam), e daí o limite. O cruzamento fica onde estava: o ponto já está
+entre as duas ruas, e pô-lo numa delas não o aproxima de radar nenhum (mediana de 33 m antes e depois).
+Custa cerca de 40 segundos a mais na leitura dos cinco extratos.
+
 Custo: o cadastro de 295 municípios soma 1,1 GB e é baixado uma vez (o Censo não muda); com os
 arquivos em `data/raw/cnefe/`, a geocodificação do país leva cerca de 2 minutos.
 

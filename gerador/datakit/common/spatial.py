@@ -32,6 +32,14 @@ def lng_span_deg(m: float, lat: float) -> float:
     return m / (M_PER_DEG * math.cos(math.radians(worst))) * _FOLGA
 
 
+def cells_around(lat: float, lng: float, m: float, cell: float) -> Iterator[Tuple[int, int]]:
+    """As células de `cell` graus que cobrem m metros em volta do ponto."""
+    dlat, dlng = lat_span_deg(m), lng_span_deg(m, lat)
+    for y in range(int((lat - dlat) // cell), int((lat + dlat) // cell) + 1):
+        for x in range(int((lng - dlng) // cell), int((lng + dlng) // cell) + 1):
+            yield y, x
+
+
 class Grid(Generic[T]):
     """Pontos indexados para achar os que estão a até radius_m de um ponto."""
 

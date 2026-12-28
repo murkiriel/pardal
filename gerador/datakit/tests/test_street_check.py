@@ -1,5 +1,5 @@
 """Conferência da coordenada pela rua que a fonte cita (street_check.py). Os pontos são linhas reais das listas de Santo André
-e de São Luís, e as vias, trechos do OSM das duas cidades (novembro de 2026).
+e de São Luís e endereços reais do Inmetro no Paraná e em Santa Catarina, e as vias, trechos do OSM dali (novembro de 2026).
 
     python -m unittest discover -s datakit/tests -t .
 """
@@ -17,8 +17,8 @@ except ImportError:  # pragma: no cover
 
 from datakit import street_check
 from datakit.common import Camera, EnforcementCamera
-from datakit.common.address import cited_streets, same_street, street_key
-from datakit.street_check import StreetCheck
+from datakit.common.address import cited_streets, parse_number, same_street, street_key
+from datakit.street_check import Frontage, StreetCheck
 
 ESTADOS = ({"highway": "trunk", "name": "Avenida dos Estados", "maxspeed": "60"},
            [(-23.65009, -46.523729), (-23.652004, -46.521203), (-23.652547, -46.519928), (-23.6521, -46.5162)])
@@ -40,6 +40,19 @@ PIRELLI_ACESSO = (-23.6656, -46.498461, "RUA GIOVANNI B. PIRELLI X ROT. ACESSO V
 FORQUILHA = (-2.55255, -44.219853, "Av. Guajajaras x Estrada de Ribamar")
 
 
+# medidores do Inmetro com o ponto que o cadastro do IBGE dá para a casa do número, e as ruas em volta dela
+BRASILIA_4689 = (-25.486995, -49.291901, "AV BRASÍLIA, PX AO Nº 4689")                   # Curitiba: numa esquina
+ZARUR_976 = (-23.399739, -51.964654, "AV. ALZIRO ZARUR N 976")                            # Maringá: num terreno grande
+GUANABARA_2286 = (-26.318273, -48.824494, "RUA GUANABARA, PRÓX. AO N°2286")               # Joinville: a rua passa a 247 m
+BRASILIA = ({"name": "Avenida Brasília"}, [(-25.487457, -49.292306), (-25.487262, -49.292389), (-25.487141, -49.29244),
+                                           (-25.487067, -49.292466)])
+TEIDES = ({"name": "Rua Jacob Teides Sobrinho"}, [(-25.486818, -49.291745), (-25.487262, -49.292389)])
+ZARUR = ({"name": "Avenida Alziro Zarur"}, [(-23.400595, -51.964129), (-23.400346, -51.964615), (-23.400089, -51.965004)])
+ZARUR_BACK = ({"name": "Avenida Alziro Zarur"}, [(-23.400121, -51.965224), (-23.400271, -51.965021), (-23.400407, -51.96479)])
+SOLIMOES = ({"name": "Rua Solimões"}, [(-26.318068, -48.824408), (-26.318108, -48.824326), (-26.318088, -48.824196)])
+GUANABARA = ({"name": "Rua Guanabara"}, [(-26.320553, -48.824415), (-26.320526, -48.824279), (-26.320267, -48.823256)])
+
+
 def camera(spot):
     lat, lng, local = spot
     return Camera(lat, lng, source="SANTO-ANDRE", streets=cited_streets(local))
@@ -52,6 +65,15 @@ def misplaced(spots, ways):
         check.way(tags, pts)
     by_point = {(s[0], s[1]): s[2] for s in spots}
     return {by_point[p[:2]]: round(d) for p, d in check.misplaced().items()}
+
+
+def fronts(spots, ways):
+    """{local: onde o radar fica}, dos que têm a rua do endereço por perto."""
+    check = Frontage((lat, lng, (parse_number(local)[0],)) for lat, lng, local in spots)
+    for tags, pts in ways:
+        check.way(tags, pts)
+    by_point = {(s[0], s[1]): s[2] for s in spots}
+    return {by_point[p[:2]]: (round(lat, 5), round(lng, 5)) for p, (lat, lng) in check.found().items()}
 
 
 class CitedStreets(unittest.TestCase):
@@ -120,6 +142,22 @@ class Misplaced(unittest.TestCase):
             self.assertEqual(street_check.drop("SP", [other], wrong), [])
             self.assertEqual(street_check.drop("SP", [good, bad], {}), [good, bad])
         self.assertIn("SANTO-ANDRE em -23.682143,-46.539697 fica a 3842 m da rua que a fonte cita (DOS ESTADOS)", out.getvalue())
+
+    def test_the_meter_is_on_the_street_and_not_at_the_house(self):
+        """A casa da esquina fica a 6 m da transversal e a 56 m da avenida do endereço, e o radar saía na transversal. No terreno
+        grande, a 52 m de qualquer via: vai para a pista mais perto da avenida."""
+        ways = [BRASILIA, TEIDES, ZARUR, ZARUR_BACK]
+        want = {BRASILIA_4689[2]: (-25.48718, -49.29243), ZARUR_976[2]: (-23.40012, -51.96495)}
+        self.assertEqual(fronts([BRASILIA_4689, ZARUR_976], ways), want)
+        self.assertEqual(fronts([BRASILIA_4689, ZARUR_976], ways[::-1]), want)
+        straight = ({"name": "Avenida Alziro Zarur"}, [(-23.40012, -52.2), (-23.40012, -51.7)])     # só com os nós das pontas
+        self.assertEqual(fronts([ZARUR_976], [straight]), {ZARUR_976[2]: (-23.40012, -51.96465)})
+
+    def test_without_the_street_of_the_address_nearby_it_stays_at_the_house(self):
+        """A rua que passa ao lado não é a do endereço, e a do endereço está longe demais: nada diz onde o radar fica."""
+        self.assertEqual(fronts([GUANABARA_2286], [SOLIMOES, GUANABARA]), {})
+        self.assertEqual(fronts([BRASILIA_4689], [TEIDES, ({}, BRASILIA[1])]), {})
+        self.assertEqual(Frontage([(*GUANABARA_2286[:2], ())]).found(), {})
 
     @unittest.skipIf(osmium is None, "pyosmium não instalado")
     def test_reads_the_streets_in_the_same_pass_of_the_extract(self):

@@ -173,7 +173,7 @@ class JuizDeFora(unittest.TestCase):
             points = ctx.inmetro_points("MG")
         self.assertNotIn((bad.lat, bad.lng), [(p.lat, p.lng) for p in points])
         self.assertEqual(len(points), len(cams) - 1)
-        self.assertTrue([local for local in asked if "BRASIL" in local.upper() and "669" in local], asked)
+        self.assertIn("AV. BRASIL, Nº 248", asked)
 
     def test_nothing_read_or_nothing_confirmed_is_an_error(self):
         """Sem o Inmetro a fonte não inventa: falha, e o build usa a cópia guardada."""
