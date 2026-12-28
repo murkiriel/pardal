@@ -57,6 +57,33 @@ class BuildContextTests(unittest.TestCase):
         self.assertEqual(len(new_failures), 1)
         self.assertIn("RUIM", new_failures[0])
 
+    def test_a_limit_that_no_sign_shows_is_not_the_radar_limit(self):
+        """A linha da ANTT da BR-101/SC km 40,9 traz 10 km/h para carro e 80 para caminhão (Inmetro, PRF e OSM: 100), e saía assim.
+        Vale também para a cópia guardada, que a fonte usa quando está fora do ar."""
+        from datakit import failures
+        from datakit.common import Camera
+        from datakit.context import SourceData, BuildContext
+        up = [True]
+
+        class Source:
+            @staticmethod
+            def fetch(ctx):
+                if not up[0]:
+                    raise ConnectionError("fora do ar")
+                return SourceData([Camera(-26.3 - i / 100, -48.8, limit_kmh=v, source="ANTT")
+                                   for i, v in enumerate((10, 59, 20, 100, 130, 140, None))])
+
+        want = [None, None, 20, 100, 130, None, None]
+        raw = tempfile.mkdtemp()
+        before = list(failures._WARNINGS)
+        try:
+            with mock.patch.dict(failures._STALE):
+                for up[0] in (True, False):
+                    got = BuildContext(raw, sources={"ANTT": Source}).official()["ANTT"].cameras
+                    self.assertEqual(want, [c.limit_kmh for c in got], up[0])
+        finally:
+            failures._WARNINGS[:] = before
+
     def test_snv_routes_and_polygons_are_loaded_once_per_context(self):
         from datakit.common import ufpoly
         from datakit.context import BuildContext

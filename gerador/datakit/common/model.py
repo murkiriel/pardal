@@ -72,6 +72,12 @@ class Camera:
                       float(end_lng) if end_lng else None, parse_dir(r.get("direction_deg")))
 
 
+def plate_kmh(kmh: Optional[int]) -> Optional[int]:
+    """O limite, se é um número de placa (de 10 em 10, de 20 a 130); senão None. Limite errado é pior que nenhum: sem ele,
+    o radar ainda toma o do medidor do Inmetro ou o do OSM."""
+    return kmh if kmh is not None and 20 <= kmh <= 130 and kmh % 10 == 0 else None
+
+
 @dataclass(frozen=True)
 class Limit:
     """Ponto de limite. `estimated`: não é valor sinalizado, e sim estimado pela classe da via

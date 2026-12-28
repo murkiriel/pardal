@@ -19,11 +19,11 @@ a falha vira aviso. O código da fonte na coluna `source` dos CSVs é o nome del
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from datakit import corrections, failures, limit_lines, source_cache
-from datakit.common.model import Camera, Limit
+from datakit.common.model import Camera, Limit, plate_kmh
 from datakit.corrections import Correction
 from datakit.sources.inmetro import Meter, MeterSpots
 from datakit.street_check import Cited, StreetCheck
@@ -47,6 +47,18 @@ def _try(label: str, fn, default):
     except Exception as e:  # noqa: BLE001
         failures.record(label, e)
         return default
+
+
+def _plates_only(name: str, cams: Iterable[Camera]) -> List[Camera]:
+    """Os radares sem o limite que não existe em placa (`plate_kmh`). A ANTT trazia 10 km/h para carro e 80 para caminhão num
+    radar da BR-101 que o Inmetro, a PRF e o OSM dão como de 100. Vale para a leitura do dia, a cópia e a edição."""
+    out = []
+    for c in cams:
+        if c.limit_kmh != plate_kmh(c.limit_kmh):
+            print(f"[build] {name}: {c.limit_kmh} km/h em {c.lat:.6f},{c.lng:.6f} não é limite de placa: fica sem limite")
+            c = replace(c, limit_kmh=None)
+        out.append(c)
+    return out
 
 
 class BuildContext:
@@ -155,6 +167,7 @@ class BuildContext:
                 read = self._cached_extra if getattr(mod, "OPTIONAL", False) else self._cached
                 try:
                     loaded = read(name, lambda mod=mod: mod.fetch(self), SourceData(), owns=owns, cameras=codes)
+                    loaded.cameras = _plates_only(name, loaded.cameras)
                     print(f"[build] {name}: {len(loaded.cameras)} radares (nacional)")
                 except NotImplementedError as e:
                     loaded = SourceData()
