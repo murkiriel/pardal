@@ -17,6 +17,7 @@ OpenStreetMap mapeia, com a origem de cada radar. Atualizada todo dia, sem conta
 
 | Quero | Baixe |
 |---|---|
+| Só ver no mapa e avisar um erro | [mapa dos radares](https://murkiriel.github.io/pardal/), no navegador |
 | Radares no meu GPS (iGO, Garmin, TomTom) | [`pardal-gps.zip`](https://github.com/Murkiriel/pardal/releases/latest/download/pardal-gps.zip) (desde janeiro de 2027) |
 | Radares num app de mapa ou no Google Earth | [`radares.gpx`](brasil/radares.gpx) · [`radares.kml`](brasil/radares.kml) |
 | Radares numa planilha ou num programa | [`radares.csv`](brasil/radares.csv) · [`radares.geojson`](brasil/radares.geojson) |
@@ -344,6 +345,8 @@ pinned by commit SHA, but the live sources are not archived. Data licensed under
 MIT. Not an official source; road signs always prevail. Sister projects: basemap
 ([Carcará](https://github.com/Murkiriel/carcara)), routing ([Andorinha](https://github.com/Murkiriel/andorinha)) and
 search ([Sabiá](https://github.com/Murkiriel/sabia)).
+
+Map of all radars, with a link to report a wrong one: <https://murkiriel.github.io/pardal/>.
 
 <sub>Palavras-chave: radares Brasil, lista de radares, localização de radares, base de
 radares, radares fixos, pardais, lombada eletrônica, radar de trecho, avanço de sinal,

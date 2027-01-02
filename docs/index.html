@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src https://tile.openstreetmap.org https://unpkg.com data:; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+  <title>Pardal: mapa dos radares do Brasil</title>
+  <meta name="description" content="Veja no mapa os radares de velocidade do Brasil, de dados abertos, e avise o que estiver errado.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+  <header>
+    <a class="nome" href="https://github.com/Murkiriel/pardal">Pardal</a>
+    <label>Mostrar
+      <select id="filtro">
+        <option value="todos">todos os radares ativos</option>
+        <option value="duas">com duas fontes ou mais</option>
+        <option value="osm">só do OpenStreetMap</option>
+        <option value="fora">que o OpenStreetMap não tem</option>
+        <option value="inativos">desativados</option>
+      </select>
+    </label>
+    <button id="aqui" type="button">Onde estou</button>
+    <span id="estado" role="status">Carregando os radares…</span>
+  </header>
+  <main id="mapa"></main>
+  <footer>
+    Vermelho: radar de velocidade. Amarelo: avanço de sinal. Toque num ponto para ver a fonte ou avisar um erro.
+    Dados do repositório, atualizados toda semana, sob <a href="https://github.com/Murkiriel/pardal#licença-e-atribuição">ODbL</a>,
+    © colaboradores do OpenStreetMap e outras fontes.
+  </footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script src="mapa.js"></script>
+</body>
+</html>

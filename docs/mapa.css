@@ -1,0 +1,10 @@
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; color: #1c2530; background: #fff; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem .75rem; border-bottom: 1px solid #d5dbe1; }
+.nome { font-weight: 700; font-size: 1.1rem; color: inherit; text-decoration: none; }
+select, button { font: inherit; padding: .2rem .4rem; }
+#estado { color: #52606d; }
+#mapa { flex: 1; min-height: 0; }
+footer { padding: .35rem .75rem; font-size: .8rem; color: #52606d; border-top: 1px solid #d5dbe1; }
+.radar p { margin: .25rem 0; }
+.radar a { display: block; margin-top: .25rem; }

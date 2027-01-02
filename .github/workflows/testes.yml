@@ -12,12 +12,18 @@ on:
       - "gerador/**"
       - "scripts/**"
       - "exemplos/**"
+      - "docs/index.html"
+      - "docs/mapa.js"
+      - ".github/ISSUE_TEMPLATE/**"
       - ".github/workflows/**"
   pull_request:
     paths:
       - "gerador/**"
       - "scripts/**"
       - "exemplos/**"
+      - "docs/index.html"
+      - "docs/mapa.js"
+      - ".github/ISSUE_TEMPLATE/**"
       - ".github/workflows/**"
   workflow_dispatch:
 
