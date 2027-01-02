@@ -11,11 +11,13 @@ on:
     paths:
       - "gerador/**"
       - "scripts/**"
+      - "exemplos/**"
       - ".github/workflows/**"
   pull_request:
     paths:
       - "gerador/**"
       - "scripts/**"
+      - "exemplos/**"
       - ".github/workflows/**"
   workflow_dispatch:
 

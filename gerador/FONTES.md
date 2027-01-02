@@ -936,7 +936,7 @@ cruzamentos perigosos. Ficaram de fora: semáforos (`highway=traffic_signals`, m
 Centro-Oeste, que não pedem aviso), travessias de pedestre e placas de pare e de dê a preferência.
 
 Também da análise dos mesmos apps, as recomendações de uso para quem faz app (aviso pela distância na rota, filtro de
-sentido só com GPS preciso, grupos de alerta, dois avisos por radar) estão no README, seção "Para quem faz app de alerta".
+sentido só com GPS preciso, grupos de alerta, dois avisos por radar) estão em docs/PARA_APPS.md, "Para quem faz app de alerta".
 
 ### Limites como trechos (2026-11-08)
 
