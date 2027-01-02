@@ -4,6 +4,7 @@
   const DADOS = "https://raw.githubusercontent.com/Murkiriel/pardal/main/brasil/radares.csv";
   const REPO = "https://github.com/Murkiriel/pardal";
   const TIPOS = { FIXED: "Radar de velocidade", SECTION: "Velocidade média no trecho", RED_LIGHT: "Avanço de sinal" };
+  const ROSA = ["norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"];
 
   const estado = document.getElementById("estado");
   const filtro = document.getElementById("filtro");
@@ -62,7 +63,8 @@
     caixa.className = "radar";
     caixa.append(elemento("strong", (TIPOS[r.kind] || r.kind) + (r.limit_kmh ? ", " + r.limit_kmh + " km/h" : "")));
     caixa.append(elemento("p", "Fonte: " + r.source.split("+").join(", ") + (r.active === "0" ? " (desativado)" : "")));
-    if (r.direction_deg) caixa.append(elemento("p", "Vale para quem vai no rumo " + r.direction_deg + "°"));
+    if (r.direction_deg) caixa.append(elemento("p", "Vale para quem vai para o " + ROSA[Math.round(r.direction_deg / 45) % 8] +
+      " (" + r.direction_deg + "°)"));
     caixa.append(elemento("p", onde));
     const consulta = new URLSearchParams({
       template: "dado-errado.yml", title: "Dado errado: " + onde, lugar: onde,
