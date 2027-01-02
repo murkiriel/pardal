@@ -22,7 +22,6 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 GENERATOR_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, GENERATOR_DIR)
-from datakit.common.geo import haversine_m  # noqa: E402
 from datakit.common.spatial import Grid  # noqa: E402
 
 SAME_M = 30.0        # o mesmo limite que o gerador usa para juntar o radar do OSM com o oficial
@@ -113,8 +112,6 @@ def diff(before: Sequence[Row], after: Sequence[Row]) -> List[Row]:
         if was is not None and now is not None:
             for c in _BEFORE:
                 row[f"before_{c}"] = was.get(c) or ""
-        if change == "CHANGED" and was is not None and now is not None and haversine_m(_at(was), _at(now)) > SAME_M:
-            row["change"] = "MOVED"
         out.append(row)
     return sorted(out, key=lambda r: (KINDS.index(r["change"]), float(r["lat"]), float(r["lng"]), r["kind"]))
 
