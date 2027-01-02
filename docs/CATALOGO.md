@@ -147,6 +147,10 @@ O fluxo de instalação, igual para os quatro:
 7. Validar o conjunto: os `requires` presentes e, se `mix_generations` for `false`, o mesmo `build_id` em tudo.
 8. Ativar por troca atômica e manter a versão anterior até a próxima ativação válida.
 
+O que um leitor confere é o `sha256`. Quem quiser uma prova a mais confere também a origem: nas releases que têm o selo
+(desde janeiro de 2027; nas de antes o comando não acha nada), `gh attestation verify <arquivo> -R Murkiriel/<gerador>`
+diz de qual workflow e de qual commit o arquivo saiu.
+
 ## Por que os campos têm estes nomes
 
 Algumas escolhas de nome e de lugar, e o motivo:
@@ -196,8 +200,8 @@ igual nos quatro repositórios.
 ### Carcará
 
 - **Arquivos:** `base` (o Brasil do zoom 0 ao 9), um `uf` por estado (zoom 0 a 15), um `uf_light` por estado (zoom 0
-  a 13, `id` `<UF>-leve`) e `resources` (`id` `recursos`: fontes e ícones). Os de tiles têm também `minzoom`, `maxzoom`
-  e `tiles`.
+  a 13, `id` `<UF>-leve`) e `resources` (`id` `recursos`: fontes, ícones e os estilos prontos). Os de tiles têm também
+  `minzoom`, `maxzoom` e `tiles`.
 - **Formato:** `format` `pmtiles` (`media_type` `application/vnd.pmtiles`, `unpack` vazio, `bytes_unpacked` `null`):
   PMTiles v3 com tiles MVT comprimidos em gzip. Os recursos são `glyphs-sprites` (`application/gzip`, `unpack`
   `["gzip", "tar"]`), sob `OFL-1.1 AND MIT`.
@@ -209,8 +213,11 @@ igual nos quatro repositórios.
   `template`, o caminho dentro dele; e as fontes e variações publicadas).
 - **`osm_snapshot`:** a data do OpenStreetMap do build da Protomaps; sem `md5` (a Protomaps publica o BLAKE3 do
   build, que vai em `sources`).
-- **Estilo pronto:** quando sair, entra como um arquivo `kind` `style`, `format` `maplibre-style`, `media_type`
-  `application/json`, `region` `null` e `requires` `["recursos"]`.
+- **Estilos prontos:** vão dentro de `recursos`, em `styles/` (`docs/ESTILOS.md` do Carcará). Se um dia saírem também
+  como arquivos próprios, entram com `kind` `style`, `format` `maplibre-style`, `media_type` `application/json`,
+  `region` `null` e `requires` `["recursos"]`.
+- **Fora do catálogo, de propósito:** o `LICENCA-DADOS.txt` e o `SHA256SUMS.txt` (o sha256 de cada arquivo da release,
+  para quem confere à mão).
 
 <a id="andorinha"></a>
 
@@ -241,7 +248,8 @@ igual nos quatro repositórios.
   `valhalla_mobile_version` (a biblioteca Android/iOS que embute esse mesmo commit), `valhalla_mobile_artifact` e
   `valhalla_mobile_aar_sha256` (o AAR conferido), `valhalla_mobile_abis` (as ABIs que a biblioteca traz) e
   `required_config` (igual à chave `required_config` do topo, que continua valendo). Todos vêm de
-  `gerador/andorinha/config.py`; um leitor recusa a geração se `tile_format_version` não for a do motor dele.
+  `gerador/andorinha/config.py`. O motor do leitor tem de ser da mesma série de `tile_format_version` (3.9) e nunca mais
+  velho que ele; um leitor recusa a geração que não cumpre isso.
 - **`sources`:** o extrato do OpenStreetMap (`md5`), a cópia da malha das UFs do IBGE (`sha256`) e o zip de fusos do
   timezone-boundary-builder (`sha256`); com os arquivos dos municípios, também a cópia da malha municipal do IBGE
   (`ibge-malha-municipios`, sha256 do conteúdo descompactado) e as tabelas de pesos (`pesos-moto-municipios` e
@@ -292,6 +300,8 @@ igual nos quatro repositórios.
   o `release.py` montá-los, e o `release.py` recusa criar a release se o que montou não for o que o catálogo diz, ou
   se a etiqueta já existir. No commit semanal a release sai mesmo com os dados iguais aos da anterior, para as URLs
   do catálogo do repositório terem para onde apontar.
+- **Fora do catálogo, de propósito:** a release leva também o `pardal-gps.zip` (os radares para aparelhos de GPS) e o
+  `mudancas.csv` (o que mudou desde a anterior). São para pessoas: um leitor não precisa deles.
 - **`mix_generations`:** `true` (cada estado é independente).
 - **`compatibility.pardal`:** `pack_schema` (a versão do formato dos CSVs), `sqlite_schema_version`,
   `sqlite_min_version` (3.22.0), `sqlite_spec` (o formato do banco, no commit da geração) e a ordem das coordenadas
@@ -306,3 +316,4 @@ igual nos quatro repositórios.
 | 1 | 2026-11-11 | Primeira versão. |
 | 1 | 2026-11-14 | Andorinha: arquivos `auxiliary` por estado com os contornos dos municípios e os pesos da moto. Só acrescenta; a versão não muda. |
 | 1 | 2026-11-14 | Andorinha: o peso da moto por estado (`state_weights`) nos arquivos `auxiliary`. Só acrescenta; a versão não muda. |
+| 1 | 2027-01-02 | Andorinha: a regra da versão do motor (mesma série, nunca mais velho que os tiles). Como conferir a origem de um arquivo. Carcará: os estilos prontos vão nos recursos. Carcará e Pardal: os anexos que ficam fora do catálogo. Só texto: nenhuma chave muda. |

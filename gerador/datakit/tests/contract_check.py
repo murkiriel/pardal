@@ -19,7 +19,7 @@ SPEC_FILE = "CATALOGO.md"
 # O sha256 dos dois documentos, iguais nos quatro repositórios. Mudou um? Mude igual nos quatro e troque o hash aqui,
 # neste arquivo, que também é o mesmo nos quatro.
 SHARED_DOCS = {
-    SPEC_FILE: "ccecbc0f8f76a504b09af82022822ae2d34693c3d65d8e2f5c1c53b659a05349",
+    SPEC_FILE: "e00600f186ee358478b63d28ef75e315603ecded153f88b260e3cd6a83310c12",
     SCHEMA_FILE: "c227cc7bc066bcc57940e90e38685fee8ba64f2344c115e939a3b80d0c3678a2",
 }
 
