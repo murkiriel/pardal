@@ -50,6 +50,33 @@ Só radares ativos.
 
 Dos 19.657 radares ativos, 12.839 estão em alguma fonte além do OpenStreetMap, e 10.022 deles (78%) não estão no OpenStreetMap: não há nele um radar a até 30 m. No outro sentido, 6.818 radares vêm só do OpenStreetMap.
 
+## Posição: onde o OpenStreetMap também marcou um radar
+
+Quem mapeia no OpenStreetMap vê o radar na rua. Aqui, para cada fonte: quantos radares dela têm um radar do OpenStreetMap a até 500 m e, desses, em quantos os dois estão no mesmo lugar (até 50 m).
+
+| Fonte | Radares ativos | Com radar do OSM por perto | Desses, no mesmo lugar |
+|---|---|---|---|
+| CET-SP | 908 | 784 | 87% |
+| CURITIBA | 308 | 264 | 84% |
+| PMF | 196 | 162 | 78% |
+| EPTC | 101 | 68 | 78% |
+| DER-SP | 1.206 | 460 | 75% |
+| DNIT | 1.398 | 671 | 75% |
+| DER-PE | 170 | 67 | 73% |
+| INMETRO | 3.149 | 1.409 | 73% |
+| TRANSALVADOR | 102 | 56 | 71% |
+| ANTT | 927 | 530 | 71% |
+| DER-GO | 805 | 123 | 68% |
+| BHTRANS | 360 | 281 | 49% |
+| PCR | 79 | 30 | 37% |
+| RIO | 319 | 152 | 34% |
+| DETRAN-DF | 2.333 | 702 | 28% |
+| DER-MG | 564 | 109 | 20% |
+
+Número baixo não diz quem está errado, nem que os dois são o mesmo radar. Diz onde a posição merece menos confiança e onde vale conferir: o radar que vem só de uma fonte do fim da lista. Há motivos conhecidos: o cadastro do Detran-DF é de 2019; o DER-MG publica só a rodovia e o km; o Rio, só o endereço.
+
+Com menos de 30 casos por perto, sem percentagem: AGETO-TO, DER-SE, DETRAN-MA, JOINVILLE, JUIZ-DE-FORA, MOGI-SP, PMJP, PRF, SANTO-ANDRE, SEINFRA-BA, SEMTRAN-PVH.
+
 ## Quando cada fonte foi lida
 
 Data da última leitura boa. Fonte fora do ar fica com a cópia, e a data não anda. A data é a da leitura, não a do cadastro: um órgão pode publicar hoje um arquivo de anos atrás (o do Detran-DF é de 2019).

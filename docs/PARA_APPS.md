@@ -29,6 +29,9 @@ que já existem:
   (`RED_LIGHT`), perigos na via (lombadas, buracos, passagens de nível, curvas), pontos de atenção (pedágio, área
   escolar, travessia de animais, radar portátil) e câmeras de outras infrações (`cameras_fiscalizacao.csv`: faixa exclusiva,
   conversão proibida, rodízio; por `kind`).
+- **Confie mais no radar com duas fontes.** `source` com `+` é o sinal mais forte. Radar que vem de uma fonte só tem a posição
+  tão boa quanto a lista dela: a tabela de posição do [QUALIDADE.md](QUALIDADE.md#posição-onde-o-openstreetmap-também-marcou-um-radar)
+  mostra em quais isso é menos certo.
 - **Fale pouco.** Dois avisos por radar (longe e perto) bastam, e silêncio se o veículo já estiver abaixo do limite;
   `active = 0` não deve avisar.
 - **Atualize só o que mudou.** O anexo `mudancas.csv` da release diz os radares novos, retirados, movidos e alterados desde a

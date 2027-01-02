@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import Dict, List, Optional, Sequence, Tuple
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -49,6 +50,59 @@ def _line(area: str, rows: Sequence[Row]) -> str:
         n = sum(counts(r, s) for r, s in zip(rows, sources))
         cells.append(f"{100 * n / len(rows):.0f}%" if rows else "—")
     return "| " + " | ".join(cells) + " |"
+
+
+NEAR_M, SAME_M = 500.0, 50.0      # "há um radar do OSM por perto" e "é no mesmo lugar"
+MIN_CASES = 30                    # com menos casos que isto a percentagem não diz nada
+_CELL = 0.006                     # grade da procura, em graus: maior que NEAR_M em todo o país
+
+
+def agreement(radars: Sequence[Row]) -> Dict[str, Tuple[int, int, int]]:
+    """{fonte: (radares, com radar do OSM a até NEAR_M, desses com um a até SAME_M)}, para cada fonte que não é o OSM."""
+    grid: Dict[Tuple[int, int], List[Tuple[float, float]]] = defaultdict(list)
+    points = [(float(r["lat"]), float(r["lng"]), set(r["source"].split("+"))) for r in radars]
+    for lat, lng, sources in points:
+        if "OSM" in sources:
+            grid[(math.floor(lat / _CELL), math.floor(lng / _CELL))].append((lat, lng))
+    out: Dict[str, List[int]] = defaultdict(lambda: [0, 0, 0])
+    for lat, lng, sources in points:
+        if sources == {"OSM"}:
+            continue
+        if "OSM" in sources:
+            nearest = 0.0       # juntados: o OSM o viu a até 30 m
+        else:
+            i, j, k = math.floor(lat / _CELL), math.floor(lng / _CELL), math.cos(math.radians(lat))
+            nearest = min((math.hypot(a - lat, (b - lng) * k) * 111_195 for di in (-1, 0, 1) for dj in (-1, 0, 1)
+                           for a, b in grid.get((i + di, j + dj), ())), default=math.inf)
+        for name in sources - {"OSM"}:
+            out[name][0] += 1
+            out[name][1] += nearest <= NEAR_M
+            out[name][2] += nearest <= SAME_M
+    return {name: (c[0], c[1], c[2]) for name, c in out.items()}
+
+
+def _agreement_section(radars: Sequence[Row]) -> List[str]:
+    found = sorted(agreement(radars).items(), key=lambda s: (-s[1][2] / max(1, s[1][1]), s[0]))
+    enough = [(name, c) for name, c in found if c[1] >= MIN_CASES]
+    if not enough:
+        return []
+    few = sorted(name for name, c in found if c[1] < MIN_CASES)
+    return [
+        "## Posição: onde o OpenStreetMap também marcou um radar",
+        "",
+        f"Quem mapeia no OpenStreetMap vê o radar na rua. Aqui, para cada fonte: quantos radares dela têm um radar do "
+        f"OpenStreetMap a até {NEAR_M:.0f} m e, desses, em quantos os dois estão no mesmo lugar (até {SAME_M:.0f} m).",
+        "",
+        "| Fonte | Radares ativos | Com radar do OSM por perto | Desses, no mesmo lugar |",
+        "|---|---|---|---|",
+        *(f"| {name} | {_fmt(total)} | {_fmt(near)} | {100 * same / near:.0f}% |" for name, (total, near, same) in enough),
+        "",
+        "Número baixo não diz quem está errado, nem que os dois são o mesmo radar. Diz onde a posição merece menos confiança e "
+        "onde vale conferir: o radar que vem só de uma fonte do fim da lista. Há motivos conhecidos: o cadastro do Detran-DF "
+        "é de 2019; o DER-MG publica só a rodovia e o km; o Rio, só o endereço.",
+        *(["", f"Com menos de {MIN_CASES} casos por perto, sem percentagem: {', '.join(few)}."] if few else []),
+        "",
+    ]
 
 
 def _by_date(source_dates: dict) -> List[Tuple[str, List[str]]]:
@@ -102,6 +156,7 @@ def render(catalog: dict, states: Dict[str, List[Row]]) -> str:
         f"nele um radar a até 30 m. No outro sentido, {_fmt(len(everything) - len(official))} radares vêm só do "
         "OpenStreetMap.",
         "",
+        *_agreement_section(everything),
         "## Quando cada fonte foi lida",
         "",
         "Data da última leitura boa. Fonte fora do ar fica com a cópia, e a data não anda. A data é a da leitura, não a do "

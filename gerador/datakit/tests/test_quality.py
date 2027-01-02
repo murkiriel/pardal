@@ -62,6 +62,17 @@ class Quality(unittest.TestCase):
         self.assertIn("Em AC, só há lista federal", text)
         self.assertIn("edição de 01/01/2027", text)
 
+    def test_position_agreement_with_openstreetmap_by_source(self):
+        def at(metres, source):       # ao norte de um ponto, em metros
+            return {"lat": str(-16.0 + metres / 111_195), "lng": "-49.0", "source": source}
+        radars = [at(0, "OSM"), at(40, "DNIT"), at(200, "DNIT"), at(2000, "DNIT"), at(3000, "DER-GO+OSM")]
+        self.assertEqual(quality.agreement(radars), {"DNIT": (3, 2, 1), "DER-GO": (1, 1, 1)})
+        radars = [at(0, "OSM")] + [at(10, "DNIT")] * 20 + [at(300, "DNIT")] * 10 + [at(20, "PRF")]
+        section = "\n".join(quality._agreement_section(radars))
+        self.assertIn("| DNIT | 30 | 30 | 67% |", section)
+        self.assertIn("sem percentagem: PRF.", section)
+        self.assertEqual(quality._agreement_section([at(0, "OSM"), at(10, "PRF")]), [])
+
     def test_without_radars_nothing_is_written(self):
         with tempfile.TemporaryDirectory() as repo:
             _write(repo, "catalogo.json", json.dumps(CATALOG))
