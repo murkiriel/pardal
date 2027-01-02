@@ -275,6 +275,10 @@ jobs:
           prev="$RUNNER_TEMP/catalogo_anterior.json"
           curl -sfL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/catalogo.json" -o "$prev" \
             || cp ../catalogo.json "$prev" 2>/dev/null || cp ../catalog.json "$prev"
+          # os radares da mesma release, para o mudancas.csv; sem eles a release sai sem a lista do que mudou
+          radars="$RUNNER_TEMP/radares_anteriores.zip"
+          curl -sfL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/pardal-brasil-radares.zip" -o "$radars" \
+            || rm -f "$radars"
           flags=""
           [ "$ACCEPT_FAILURES" = "true" ] && flags="$flags --accept-failures"
           [ "$ACCEPT_DROP" = "true" ] && flags="$flags --accept-drop"
@@ -289,12 +293,12 @@ jobs:
           case "$mode" in
             none)
               python scripts/publish.py $flags
-              python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json
+              python scripts/release.py --previous "$prev" --previous-radars "$radars" --warnings data/dist/catalogo.json
               echo "Conferido e montado; sem publicar (publish=$PUBLISH, repositório=$GITHUB_REPOSITORY)." ;;
             release)
               # monta na cópia de trabalho (sem commit) e cria só a release, se houver dado novo
               python scripts/publish.py $flags
-              python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json \
+              python scripts/release.py --previous "$prev" --previous-radars "$radars" --warnings data/dist/catalogo.json \
                 --release-only --skip-if-same --create ;;
             commit|recommit)
               [ "$mode" = "recommit" ] && flags="$flags --even-if-same"
@@ -305,7 +309,7 @@ jobs:
               python scripts/publish.py --commit $flags
               if [ "$(git -C .. rev-parse HEAD)" != "$head_before" ]; then
                 # o commit só sai daqui: com os anexos montados e conferidos e a etiqueta do dia livre
-                python scripts/release.py --previous "$prev" --warnings data/dist/catalogo.json \
+                python scripts/release.py --previous "$prev" --previous-radars "$radars" --warnings data/dist/catalogo.json \
                   --skip-if-same --push --create
               else
                 echo "Nada mudou nos dados do repositório: sem commit e sem release."

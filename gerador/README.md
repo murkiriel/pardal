@@ -221,7 +221,10 @@ Cada publicação vira também uma **release** (`dados-AAAA-MM-DD`), com a nota 
 estado (e a diferença para a geração anterior) e os anexos `pardal-<UF>.zip`, `pardal-brasil.zip`,
 `pardal-brasil-radares.zip`, `pardal-<UF>.sqlite.zst` (o banco de cada estado, nas gerações depois de 2026-11-11),
 `catalogo.json` e `SHA256SUMS.txt`; cada zip leva o `LICENCA-DADOS.txt` (ODbL, ©
-colaboradores do OpenStreetMap e as fontes do pacote) (`scripts/release.py`; roda também
+colaboradores do OpenStreetMap e as fontes do pacote). Vão ainda o `pardal-gps.zip` (os radares para iGO, Garmin e
+TomTom, `scripts/gps.py`) e o `mudancas.csv` (o que mudou nos radares desde a release anterior, `scripts/changes.py`,
+com o resumo na nota). Esses dois ficam fora do catálogo, e a falta de um deles vira aviso no log, sem segurar a
+release (`scripts/release.py`; roda também
 à mão depois de um `publish.py --commit`, com `--push --create`). O link
 `https://github.com/Murkiriel/pardal/releases/latest/download/pardal-SP.zip` sempre aponta para a
 versão mais recente. Releases com mais de 90 dias são apagadas, menos as semanais (as que foram

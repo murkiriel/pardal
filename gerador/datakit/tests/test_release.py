@@ -149,6 +149,70 @@ class DailyRelease(unittest.TestCase):
         self.assertIn("no commit desta versão", rel.release_notes(cat, None, [], "u"))
 
 
+class Additions(unittest.TestCase):
+    """pardal-gps.zip e mudancas.csv: vão na release quando dá, e a falta deles nunca a segura."""
+    HEADER = "lat,lng,kind,limit_kmh,source,active,end_lat,end_lng,direction_deg\n"
+    RADAR = "-16.680000,-49.250000,FIXED,60,DNIT,1,,,\n"
+    NEW = "-23.500000,-46.600000,FIXED,40,OSM,1,,,\n"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo, self.out = tmp.name, os.path.join(tmp.name, "_out")
+        os.makedirs(os.path.join(self.repo, "brasil"))
+        self._write("brasil/radares.csv", self.HEADER + self.RADAR + self.NEW)
+        self._write("catalogo.json", json.dumps(_cat("2027-01-02T12:00:00Z", BR={"cameras": 2})))
+        self._write("antes.csv", self.HEADER + self.RADAR)
+        self._write("antes.json", json.dumps(_cat("2027-01-01T12:00:00Z", BR={"cameras": 1})))
+
+    def _write(self, name, text):
+        with open(os.path.join(self.repo, *name.split("/")), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def _read(self, name):
+        with open(os.path.join(self.out, name), encoding="utf-8") as f:
+            return f.read()
+
+    def _main(self, *more):
+        self.assertEqual(rel.main(["--repo", self.repo, "--out", self.out, "--previous",
+                                   os.path.join(self.repo, "antes.json"), *more]), 0)
+
+    def test_the_release_says_what_changed_and_carries_the_gps_files(self):
+        self._main("--previous-radars", os.path.join(self.repo, "antes.csv"))
+        sums, notes = self._read("SHA256SUMS.txt"), self._read("NOTAS.md")
+        self.assertIn("  pardal-gps.zip", sums)
+        self.assertIn("  mudancas.csv", sums)
+        self.assertIn("## O que mudou nos radares", notes)
+        self.assertIn("Desde a edição de 01/01/2027: 1 novo, 0 retirados", notes)
+        self.assertIn("- `pardal-gps.zip`", notes)
+        self.assertIn("NEW,", self._read("mudancas.csv"))
+
+    def test_without_the_previous_radars_there_is_no_change_list(self):
+        self._write("pagina.csv", "<html>Not Found</html>")
+        for more in ((), ("--previous-radars", os.path.join(self.repo, "nao-existe.zip")),
+                     ("--previous-radars", os.path.join(self.repo, "pagina.csv"))):
+            self._main(*more)
+            self.assertNotIn("mudancas.csv", self._read("SHA256SUMS.txt"))
+            self.assertNotIn("## O que mudou", self._read("NOTAS.md"))
+
+    def test_a_broken_gps_file_does_not_hold_the_release(self):
+        with mock.patch.object(rel, "license_text", return_value="x"), \
+                mock.patch.dict("sys.modules", {"gps": mock.Mock(NAME="pardal-gps.zip",
+                                                                  build=mock.Mock(side_effect=KeyError("lat")))}):
+            assets = [os.path.basename(a) for a in rel.build_assets(self.repo, self.out)]
+        self.assertNotIn("pardal-gps.zip", assets)
+        self.assertEqual(assets[-2:], ["catalogo.json", "SHA256SUMS.txt"])
+
+    def test_the_workflow_hands_the_previous_radars_to_every_call(self):
+        path = os.path.join(os.path.dirname(_PATH), "..", "..", ".github", "workflows", "gerar-dados.yml")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        calls = text.count('python scripts/release.py --previous "$prev"')
+        self.assertEqual(calls, 3)
+        self.assertEqual(text.count('python scripts/release.py --previous "$prev" --previous-radars "$radars"'), calls)
+        self.assertIn("releases/latest/download/pardal-brasil-radares.zip", text)
+
+
 class FakeGitHub:
     """As releases de um GitHub de mentira, por trás do `gh`. `create`: a resposta de cada tentativa de criar ("ok", "erro",
     "rascunho" = cai no meio dos anexos, "sem resposta" = sai, mas o gh diz que falhou); acabada a lista, "ok"."""

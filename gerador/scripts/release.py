@@ -27,8 +27,13 @@ Anexos:
     (cada zip leva o LICENCA-DADOS.txt: ODbL, © colaboradores do OpenStreetMap e as fontes)
     pardal-brasil.zip             o Brasil inteiro (os mesmos arquivos de brasil/)
     pardal-brasil-radares.zip     só os radares do Brasil, nos quatro formatos (para GPS e apps)
+    pardal-gps.zip                os radares para iGO, Garmin e TomTom (scripts/gps.py)
+    mudancas.csv                  os radares que mudaram desde a release anterior (scripts/changes.py; --previous-radars)
     catalogo.json                  o índice dos pacotes
     SHA256SUMS.txt                sha256 de cada anexo
+
+O pardal-gps.zip e o mudancas.csv são acréscimos: ficam fora do catálogo, e se um deles não sair a release sai sem ele,
+com um aviso no log.
 """
 from __future__ import annotations
 
@@ -216,11 +221,41 @@ def predict_zips(dist: str, catalog: dict, repo_url: str = REPO_URL) -> Dict[str
     return out
 
 
+def gps_asset(repo: str, out: str, license: str) -> Optional[str]:
+    """O pardal-gps.zip, ou None: sem radar, ou com o erro no log (ele não segura a release)."""
+    try:
+        import gps
+        return gps.build(repo, os.path.join(out, gps.NAME), license)
+    except Exception as e:  # noqa: BLE001 — acréscimo: nunca derruba a publicação
+        print(f"::warning::pardal-gps.zip não saiu ({type(e).__name__}: {e})")
+        return None
+
+
+def radar_changes(repo: str, out: str, previous_radars: str, previous: Optional[dict]) -> Tuple[Optional[str], List[str]]:
+    """(mudancas.csv, o trecho da nota), comparando o radares.csv da release anterior (`previous_radars`: o
+    pardal-brasil-radares.zip dela) com o desta. (None, []) se não deu para comparar."""
+    try:
+        import changes
+        found = changes.diff(changes.read_radars(previous_radars),
+                             changes.read_radars(os.path.join(repo, "brasil", "radares.csv")))
+        changes.assign_states(found, os.path.join(repo, "brasil", "ufs.geojson"))
+        os.makedirs(out, exist_ok=True)
+        path = os.path.join(out, changes.NAME)
+        changes.write(path, found)
+        built = str((previous or {}).get("built_at", ""))
+        since = f"{built[8:10]}/{built[5:7]}/{built[0:4]}" if len(built) >= 10 else "a release anterior"
+        return path, changes.notes(found, since)
+    except Exception as e:  # noqa: BLE001 — acréscimo: nunca derruba a publicação
+        print(f"::warning::mudancas.csv não saiu ({type(e).__name__}: {e})")
+        return None, []
+
+
 def build_assets(repo: str, out: str, dist: Optional[str] = None,
-                 repo_url: str = REPO_URL) -> List[str]:
+                 repo_url: str = REPO_URL, extra: Sequence[str] = ()) -> List[str]:
     """Monta os zips em out/ a partir de brasil/ e estados/ do repositório, mais os arquivos de cada
     estado que vão só na release (do build em `dist`); cada zip leva o LICENCA-DADOS.txt. Os bancos SQLite
-    dos estados (do build) vão como anexos próprios. Devolve os anexos."""
+    dos estados (do build) vão como anexos próprios, assim como o pardal-gps.zip e os arquivos de `extra`.
+    Devolve os anexos."""
     os.makedirs(out, exist_ok=True)
     with open(_catalog_path(repo), encoding="utf-8") as f:
         catalog = json.load(f)
@@ -236,6 +271,8 @@ def build_assets(repo: str, out: str, dist: Optional[str] = None,
         if name.startswith("pardal-brasil"):
             assets.append(os.path.join(out, name))
             _zip(assets[-1], files, arcdir, license)
+    packed = gps_asset(repo, out, license_text(catalog, None, repo_url))
+    assets += ([packed] if packed else []) + list(extra)
     cat = os.path.join(out, "catalogo.json")
     with open(_catalog_path(repo), "rb") as fi, open(cat, "wb") as fo:
         fo.write(fi.read())
@@ -295,10 +332,11 @@ def data_fingerprint(cat: Optional[dict]) -> set:
 
 
 def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo_url: str,
-                  in_repo: bool = True) -> str:
+                  in_repo: bool = True, changed: Sequence[str] = (), with_gps: bool = False) -> str:
     """Texto da release (Markdown): resumo do Brasil, downloads, tabela por estado com a
     diferença para a geração anterior, avisos. `in_repo`: os mesmos arquivos foram para o
-    repositório nesta geração (domingo) ou só para a release (os outros dias). Puro, testado."""
+    repositório nesta geração (domingo) ou só para a release (os outros dias). `changed`: o trecho
+    do radar_changes. `with_gps`: o pardal-gps.zip está entre os anexos. Puro, testado."""
     d = str(cat.get("built_at", ""))
     data = f"{d[8:10]}/{d[5:7]}/{d[0:4]}"
     br, br0 = _counts(cat, "BR"), _counts(previous, "BR")
@@ -313,6 +351,8 @@ def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo
     for k, rot in (("cameras", "Radares"), ("limits", "Pontos de limite sinalizado"),
                    ("limits_estimated", "Pontos de limite estimado"), ("structs", "Pontes e túneis")):
         L.append(f"| {rot} | {_fmt(br.get(k))}{_delta(br.get(k), br0.get(k))} |")
+    if changed:
+        L += ["", *changed]
     L += ["", "## Downloads", "",
           "- `pardal-<UF>.zip` — um estado: todos os arquivos dele, inclusive os limites em trechos "
           "(`limites_trechos.csv`, que só existe aqui, não no repositório)",
@@ -320,6 +360,8 @@ def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo
           "índice por célula e os trechos sem WKT (formato em `docs/FORMATO_SQLITE.md`)",
           "- `pardal-brasil.zip` — o Brasil inteiro",
           "- `pardal-brasil-radares.zip` — só os radares do Brasil, nos quatro formatos (GPS e apps)",
+          *(["- `pardal-gps.zip` — os radares prontos para iGO, Garmin e TomTom, do Brasil e de cada estado"]
+            if with_gps else []),
           "- `catalogo.json` — índice dos pacotes; `SHA256SUMS.txt` — para conferir os arquivos",
           "",
           "Cada zip traz o `LICENCA-DADOS.txt`: os dados são ODbL 1.0 (© colaboradores do OpenStreetMap); "
@@ -396,6 +438,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=REPO)
     ap.add_argument("--previous", help="catalogo.json publicado antes desta geração (para as diferenças)")
+    ap.add_argument("--previous-radars",
+                    help="pardal-brasil-radares.zip (ou radares.csv) da release anterior, para o mudancas.csv")
     ap.add_argument("--warnings", help="catalogo.json do build (data/dist), com a lista de avisos")
     ap.add_argument("--out", default=os.path.join(GENERATOR_DIR, "data", "release"))
     ap.add_argument("--dist", default=os.path.join(GENERATOR_DIR, "data", "dist"),
@@ -434,14 +478,20 @@ def main(argv=None) -> int:
                 push(args.repo)
             return 0
         print("Os dados são os mesmos da geração anterior, mas o catálogo do repositório aponta para esta release.")
-    assets = build_assets(args.repo, args.out, args.dist, args.repo_url)
+    extra: List[str] = []
+    changed: List[str] = []
+    if args.previous_radars and os.path.exists(args.previous_radars):
+        listed, changed = radar_changes(args.repo, args.out, args.previous_radars, previous)
+        extra = [listed] if listed else []
+    assets = build_assets(args.repo, args.out, args.dist, args.repo_url, extra)
     problems = contract_mismatches(cat, assets)
     if problems:
         raise SystemExit("o catálogo (contract) não descreve os anexos montados; nada foi publicado:\n  "
                          + "\n  ".join(problems))
     notes_path = os.path.join(args.out, "NOTAS.md")
     with open(notes_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(release_notes(cat, previous, warnings, args.repo_url, in_repo=not args.release_only))
+        f.write(release_notes(cat, previous, warnings, args.repo_url, in_repo=not args.release_only, changed=changed,
+                              with_gps=any(os.path.basename(a) == "pardal-gps.zip" for a in assets)))
     tag = tag_for(cat)
     d = str(cat.get("built_at", ""))
     title = f"Dados de {d[8:10]}/{d[5:7]}/{d[0:4]}"
