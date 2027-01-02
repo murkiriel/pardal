@@ -96,6 +96,7 @@ abrir, fica o arquivo guardado, também com aviso.
 | `datakit/build_ufs.py` | `brasil/ufs.geojson`: contorno simplificado de cada UF (malha do IBGE) e a chave `ufs_geojson` do catálogo |
 | `datakit/build_sqlite.py` | O pacote de cada UF num banco SQLite (`pardal-<UF>.sqlite.zst`, só na release; a entrada `sqlite` do catálogo): gravado das listas do pacote (`build_pack.py`), conferido contra os CSVs da geração e compactado (`build_catalog.py`). Também gera os bancos a partir dos CSVs já publicados (`python run.py datakit.build_sqlite --states ../estados ...`). Formato em [`docs/FORMATO_SQLITE.md`](../docs/FORMATO_SQLITE.md) |
 | `scripts/publish.py` | Confere falhas, quedas e tamanhos e copia `data/dist/` (que já tem a estrutura `brasil/`, `estados/`, `catalogo.json`) para a raiz do repositório |
+| `scripts/release.py` | Monta os anexos e a nota da release; `scripts/gps.py` (iGO, Garmin, TomTom), `scripts/changes.py` (o que mudou) e `scripts/quality.py` (medidas por estado) são as partes dela e do publish |
 | `datakit/failures.py` | Registro das fontes que falharam na execução |
 
 Cada download tenta 3 vezes quando a falha é passageira (conexão caiu, 5xx), com no máximo 20 s
@@ -134,7 +135,8 @@ dois lados — para conferir as junções.
 `python scripts/check_sources.py` testa, em segundos, se cada fonte responde de onde se está
 rodando (útil antes de um build em máquina nova ou na nuvem).
 
-Com `--commit`, o `publish.py` põe no commit só `brasil/`, `estados/` e `catalogo.json` —
+O `publish.py` também escreve o `docs/QUALIDADE.md` (medidas por estado, refeitas dos arquivos montados;
+`scripts/quality.py`). Com `--commit`, ele põe no commit só `brasil/`, `estados/`, `catalogo.json` e esse arquivo —
 nunca outras mudanças pendentes no repositório.
 
 O `publish.py` não monta os arquivos se:

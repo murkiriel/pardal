@@ -10,6 +10,7 @@ Estrutura gerada (na raiz, um nível acima de gerador/):
     brasil/radares.csv|gpx|kml|geojson, brasil/limites.csv, brasil/limites_estimados.csv[.gz],
     brasil/estruturas.csv
     estados/<UF>/radares.csv|gpx|kml|geojson, limites.csv, estruturas.csv
+    docs/QUALIDADE.md             medidas por estado, refeitas desses arquivos (scripts/quality.py)
 
 data/dist já tem essa estrutura (os mesmos nomes do pacote ao repositório): aqui só se copia.
 Confere o sha256 de cada arquivo do catálogo antes de copiar. Arquivo que não existe mais no
@@ -46,6 +47,8 @@ _RELEASE_ONLY_NAME = re.compile(r"^limites_trechos\.csv$")
 _RELEASE_ASSET_NAME = re.compile(r"^pardal-[A-Z]{2}\.sqlite\.zst$")
 _MANAGED = ("brasil", "estados")
 CATALOG = "catalogo.json"
+# As medidas por estado (scripts/quality.py): vão no commit junto com os dados, e sozinhas não fazem um (a data muda sempre).
+QUALITY = "docs/QUALIDADE.md"
 # Nome do catálogo até o schema 1: lido como o publicado anterior se o novo ainda não existir, e
 # apagado do repositório na publicação (entra no commit como remoção).
 OLD_CATALOG = "catalog.json"
@@ -246,6 +249,16 @@ def catalog_block(published: dict, dist: str, repo: str, committed: bool, packs:
         generator_commit=_git_head(repo), repo=slug, extracts=catalog_contract.osm_extracts(_manifests(packs)))
 
 
+def write_quality(repo: str) -> None:
+    """O docs/QUALIDADE.md dos arquivos recém-montados. É acréscimo: um erro aqui vira aviso e não segura os dados."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import quality
+        quality.write(repo)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::{QUALITY} não foi escrito ({type(e).__name__}: {e})")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=REPO, help="raiz do repositório (padrão: pasta acima de gerador/)")
@@ -319,6 +332,7 @@ def main(argv=None) -> int:
     if os.path.exists(os.path.join(args.repo, OLD_CATALOG)):
         os.remove(os.path.join(args.repo, OLD_CATALOG))
     print(f"{len(wanted)} arquivos montados em {args.repo}")
+    write_quality(args.repo)
 
     if not args.commit:
         return 0
@@ -328,7 +342,7 @@ def main(argv=None) -> int:
     # Só os dados: o commit nunca leva o que mais estiver pendente no repositório (código do
     # gerador ainda não revisado, arquivos soltos). Inclui caminhos que só existem no índice
     # (pasta apagada por inteiro), para a remoção também entrar.
-    paths = [p for p in (*_MANAGED, CATALOG, OLD_CATALOG)
+    paths = [p for p in (*_MANAGED, CATALOG, OLD_CATALOG, QUALITY)
              if os.path.exists(os.path.join(args.repo, p)) or subprocess.run(
                  ["git", "-C", args.repo, "ls-files", "--", p], capture_output=True, text=True).stdout.strip()]
     git("add", "-A", "--", *paths)
@@ -337,11 +351,15 @@ def main(argv=None) -> int:
     if not staged:
         print("nada mudou")
         return 0
-    if staged == [CATALOG] and not args.even_if_same:
+    if set(staged) <= {CATALOG, QUALITY} and not args.even_if_same:
         # só o catálogo mudou (data de geração; os sha256 dos arquivos são os mesmos): não vale um
         # commit nem uma release sem dado novo
-        git("reset", "-q", "--", CATALOG)
-        git("checkout", "--", CATALOG)
+        git("reset", "-q", "--", *staged)
+        for path in staged:
+            if subprocess.run(["git", "-C", args.repo, "cat-file", "-e", f"HEAD:{path}"], capture_output=True).returncode:
+                os.remove(os.path.join(args.repo, *path.split("/")))     # ainda não estava no repositório
+            else:
+                git("checkout", "--", path)
         print("nada mudou nos dados (só a data do catálogo)")
         return 0
     git("commit", "-m", f"Dados gerados em {cat.get('built_at', '')}")
