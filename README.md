@@ -21,7 +21,7 @@ OpenStreetMap mapeia, com a origem de cada radar. Atualizada todo dia, sem conta
 | Radares no meu GPS (iGO, Garmin, TomTom) | [`pardal-gps.zip`](https://github.com/Murkiriel/pardal/releases/latest/download/pardal-gps.zip) (desde janeiro de 2027) |
 | Radares num app de mapa ou no Google Earth | [`radares.gpx`](brasil/radares.gpx) · [`radares.kml`](brasil/radares.kml) |
 | Radares numa planilha ou num programa | [`radares.csv`](brasil/radares.csv) · [`radares.geojson`](brasil/radares.geojson) |
-| Tudo de um estado, limites inclusive | `https://github.com/Murkiriel/pardal/releases/latest/download/pardal-SP.zip` (troque a sigla) |
+| Tudo de um estado, limites inclusive | [`pardal-SP.zip`](https://github.com/Murkiriel/pardal/releases/latest/download/pardal-SP.zip) (troque a sigla no endereço) |
 | Tudo do Brasil | [`pardal-brasil.zip`](https://github.com/Murkiriel/pardal/releases/latest/download/pardal-brasil.zip) |
 | Um app que atualiza sozinho | [`catalogo.json`](catalogo.json) e `pardal-<UF>.sqlite.zst` ([para quem faz app](docs/PARA_APPS.md)) |
 
