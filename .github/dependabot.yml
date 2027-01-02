@@ -1,0 +1,29 @@
+# Avisa das versões novas por pull request: uma vez por mês e tudo junto por tipo. O projeto anda sozinho, e um pull
+# request por pacote e por semana só faria barulho. Nada entra sem os testes passarem e sem alguém aceitar. Uma versão só
+# é proposta com uma semana de vida, para dar tempo de um pacote adulterado ser descoberto e tirado do ar.
+#
+# O que olhar em cada um:
+# - Python: o requirements.txt e o requirements-dev.txt saem refeitos pelo uv, com os hashes. Versão nova do pypdf pede a
+#   conferência dos PDFs que o gerador lê (gerador/README.md, "Atualizar o pypdf").
+# - Actions: o SHA e a etiqueta em comentário mudam juntos em todos os workflows.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv   # é o uv que gera os requirements travados (o comando está no topo de cada um)
+    directory: /gerador
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]

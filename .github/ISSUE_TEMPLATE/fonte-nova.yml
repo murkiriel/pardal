@@ -1,0 +1,29 @@
+name: Fonte nova
+description: Uma lista de radares ou de limites que o Pardal ainda não lê
+title: "Fonte nova: "
+body:
+  - type: input
+    id: orgao
+    attributes:
+      label: De quem é
+      placeholder: Órgão, prefeitura ou projeto
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Endereço do arquivo ou da página
+    validations:
+      required: true
+  - type: input
+    id: licenca
+    attributes:
+      label: Licença
+      description: O que a página diz sobre reuso. "Não diz" também é resposta.
+    validations:
+      required: true
+  - type: textarea
+    id: conteudo
+    attributes:
+      label: O que a lista tem
+      description: Coordenada, endereço ou rodovia e km? Limite? Sentido? De quando é?

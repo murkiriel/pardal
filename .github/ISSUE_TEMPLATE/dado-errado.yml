@@ -1,0 +1,52 @@
+name: Dado errado ou faltando
+description: Um radar ou limite de velocidade que não bate com a rua
+title: "Dado errado: "
+body:
+  - type: dropdown
+    id: o-que
+    attributes:
+      label: O que está errado
+      options:
+        - Não há radar nesse lugar
+        - Falta um radar
+        - O radar está no lugar errado
+        - O limite de velocidade está errado
+        - O sentido está errado
+        - Outra coisa
+    validations:
+      required: true
+  - type: input
+    id: lugar
+    attributes:
+      label: Onde
+      description: Latitude e longitude, ou o link do lugar num mapa.
+      placeholder: "-16.680000,-49.255000"
+    validations:
+      required: true
+  - type: input
+    id: arquivo
+    attributes:
+      label: O que o arquivo diz
+      description: A linha do radares.csv ou do limites.csv, se você a tiver. A coluna source diz de onde veio.
+  - type: textarea
+    id: rua
+    attributes:
+      label: O que há na rua
+    validations:
+      required: true
+  - type: dropdown
+    id: como
+    attributes:
+      label: Como você sabe
+      options:
+        - Passei no local
+        - Documento ou página do órgão (ponha o link abaixo)
+        - Imagem de satélite ou de rua
+        - Me contaram
+    validations:
+      required: true
+  - type: textarea
+    id: mais
+    attributes:
+      label: Link ou outra informação
+      description: Não mande placa de veículo, rosto nem o arquivo de uma viagem.

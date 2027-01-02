@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Se usar estes dados, cite o projeto e os colaboradores do OpenStreetMap."
+title: "Pardal: radares e limites de velocidade do Brasil"
+type: dataset
+authors:
+  - name: "Pardal"
+abstract: >-
+  Dados abertos de radares de velocidade e de limites de velocidade das vias do Brasil, juntados de fontes oficiais
+  (DNIT, ANTT, PRF, Inmetro, DERs estaduais e prefeituras) e do OpenStreetMap, em CSV, GeoJSON, KML, GPX e SQLite.
+license:
+  - ODbL-1.0
+  - MIT
+repository-code: "https://github.com/Murkiriel/pardal"
+url: "https://github.com/Murkiriel/pardal"
+keywords:
+  - radares
+  - limite de velocidade
+  - Brasil
+  - speed cameras
+  - speed limits
+  - OpenStreetMap

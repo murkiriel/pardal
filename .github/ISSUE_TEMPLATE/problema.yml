@@ -1,0 +1,21 @@
+name: Problema com um arquivo, o gerador ou a documentação
+description: Arquivo que não abre, aparelho que não lê, erro ao rodar, texto confuso
+title: "Problema: "
+body:
+  - type: textarea
+    id: o-que
+    attributes:
+      label: O que aconteceu
+      description: E o que você esperava.
+    validations:
+      required: true
+  - type: input
+    id: arquivo
+    attributes:
+      label: Arquivo e edição
+      placeholder: "pardal-gps.zip, dados-2027-01-10"
+  - type: input
+    id: onde
+    attributes:
+      label: Aparelho ou programa
+      placeholder: "Garmin modelo tal, QGIS, Python 3.12"
