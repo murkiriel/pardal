@@ -266,8 +266,10 @@ de medir, seção "Resultado da implementação", e endereço sem número cai no
 lombadas, rodovia + km), DER-ES (392, rodovia + km), DER-RJ (radar portátil, rodovia + km), SMTT Aracaju
 (44, endereço; API JSON), IMMU Manaus (endereço e sentido), Araguaína-TO (endereço), Cariacica-ES (13
 pontos num mapa do Google My Maps ligado pela prefeitura; candidata, não medida). Joinville-SC saiu desta lista
-em 2026-12-25 (estudos técnicos com coordenada, seção abaixo). Campo Grande, Macapá, Boa Vista, Cuiabá, Teresina e
-Belém só têm notícia ou portaria, sem lista.
+em 2026-12-25 (estudos técnicos com coordenada, seção abaixo). Campo Grande, Macapá, Boa Vista, Cuiabá e Belém só
+têm notícia ou portaria, sem lista. Teresina tem lista oficial
+(`teresina.pi.gov.br/strans/localizacao-de-radares/`, PDF de 06/2026), mas, pelo que se sabe dela, só com a latitude;
+a página não abriu daqui em 2027-01-02. Volta a ser candidata com a coordenada inteira.
 
 ### Mogi das Cruzes — lista da Prefeitura (2026-11-17)
 
