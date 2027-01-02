@@ -57,8 +57,13 @@ jobs:
       - name: Dependências
         run: pip install -q --require-hashes -r requirements-dev.txt
 
+      # Os testes provocam avisos de propósito (um catálogo sem os campos, uma fonte que cai). Com os comandos parados até
+      # o fim do passo, o GitHub não os mostra como se fossem desta execução.
       - name: Testes do gerador
-        run: python -m unittest discover -s datakit/tests -t .
+        run: |
+          echo "::stop-commands::testes-do-gerador"
+          trap 'echo "::testes-do-gerador::"' EXIT
+          python -m unittest discover -s datakit/tests -t .
 
       - name: Estilo (ruff)
         run: python -m ruff check datakit scripts run.py

@@ -563,6 +563,14 @@ class WorkflowWiring(unittest.TestCase):
         with open(self.PATH, encoding="utf-8") as f:
             self.text = f.read()
 
+    def test_warnings_the_tests_provoke_are_not_shown_as_the_runs_own(self):
+        for name in ("gerar-dados.yml", "testes.yml"):
+            with open(os.path.join(os.path.dirname(self.PATH), name), encoding="utf-8") as f:
+                step = f.read().split("- name: Testes do gerador\n", 1)[1].split("\n\n", 1)[0]
+            body = [ln.strip() for ln in step.split("run: |\n", 1)[1].splitlines()]
+            self.assertEqual(body, ['echo "::stop-commands::testes-do-gerador"', "trap 'echo \"::testes-do-gerador::\"' EXIT",
+                                    "python -m unittest discover -s datakit/tests -t ."], name)
+
     def test_generate_exposes_the_list_read_from_the_build_catalog(self):
         generate = self.text.split("\n  generate:\n", 1)[1].split("\n  notify:\n", 1)[0]
         self.assertIn("stale: ${{ steps.stale.outputs.stale }}", generate)

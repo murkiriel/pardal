@@ -378,7 +378,9 @@ def release_notes(cat: dict, previous: Optional[dict], warnings: List[str], repo
                  f"| {_fmt(c.get('limits'))}{_delta(c.get('limits'), c0.get('limits'))} "
                  f"| {_fmt(c.get('structs'))}{_delta(c.get('structs'), c0.get('structs'))} |")
     if has_previous:
-        L += ["", "Entre parênteses, a diferença para a geração anterior."]
+        moved = any(" (" in row for row in L if row.startswith("|"))
+        L += ["", "Entre parênteses, a diferença para a geração anterior." if moved
+              else "Nenhum destes números mudou desde a geração anterior."]
     if warnings:
         L += ["", "## Avisos", "",
               "O que pediu atenção nesta geração. Fonte que falhou foi lida da cópia anterior guardada:", ""]

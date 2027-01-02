@@ -32,15 +32,23 @@ class Notes(unittest.TestCase):
         self.assertIn("| Pontos de limite estimado | 4 (−1) |", n)
         self.assertIn("| Pontos de limite sinalizado | 100 |", n)          # sem mudança: sem parênteses
         self.assertIn("| GO | 1.431 (+3) | 125.500 | 4.929 |", n)
+        self.assertIn("Entre parênteses, a diferença para a geração anterior.", n)
         self.assertIn("## Avisos", n)
         self.assertIn("https://github.com/x/y/releases/latest/download/pardal-SP.zip", n)
         self.assertNotIn("| BR |", n)
         self.assertEqual(rel.tag_for(new), "dados-2026-10-01")
 
+    def test_same_counts_as_before_say_so(self):
+        same = {"BR": {"cameras": 17798, "limits": 100}, "GO": {"cameras": 1428}}
+        n = rel.release_notes(_cat("2026-10-01T06:40:00Z", **same), _cat("2026-09-30T12:13:21Z", **same), [], "u")
+        self.assertIn("Nenhum destes números mudou desde a geração anterior.", n)
+        self.assertNotIn("Entre parênteses", n)
+
     def test_first_release_has_no_differences(self):
         n = rel.release_notes(_cat("2026-10-01T06:40:00Z", BR={"cameras": 1}, GO={"cameras": 1}), None, [], "u")
         self.assertNotIn("(+", n)
         self.assertNotIn("diferença para a geração anterior", n)
+        self.assertNotIn("desde a geração anterior", n)
         self.assertNotIn("## Avisos", n)
 
 

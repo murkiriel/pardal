@@ -194,9 +194,14 @@ jobs:
       - name: Dependências
         run: pip install -q --require-hashes -r pardal/gerador/requirements.txt
 
+      # Os testes provocam avisos de propósito (um catálogo sem os campos, uma fonte que cai). Com os comandos parados até
+      # o fim do passo, o GitHub não os mostra como se fossem desta execução.
       - name: Testes do gerador
         working-directory: pardal/gerador
-        run: python -m unittest discover -s datakit/tests -t .
+        run: |
+          echo "::stop-commands::testes-do-gerador"
+          trap 'echo "::testes-do-gerador::"' EXIT
+          python -m unittest discover -s datakit/tests -t .
 
       # restore e save separados: o actions/cache sozinho só salva se o job inteiro passar, e as
       # cópias boas de hoje valem mesmo num dia em que a publicação foi barrada
