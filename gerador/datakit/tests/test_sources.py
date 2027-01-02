@@ -87,6 +87,105 @@ class Lrs(unittest.TestCase):
         self.assertFalse(in_ranges([(10.0, 20.0)], 25.0))
 
 
+class InmetroReserve(unittest.TestCase):
+    """Em janeiro de 2027 o servicos.rbmlq.gov.br deixou de existir no DNS. O mesmo dado sai em XML do PSIE."""
+
+    @staticmethod
+    def record(checked="04/08/2026", local="BR 364 KM 123,830", uf="SP"):
+        return {"SiglaUf": uf, "Municipio": "SAO PAULO", "LocalVerificacao": local, "DataUltimaVerificacao": checked,
+                "DataValidade": "03/08/2027", "UltimoResultado": "Aprovado", "TipoMedidor": "Fixo",
+                "Faixas": [{"NumeroSerie": "A1", "Sentido": "CRESCENTE", "VelocidadeNominal": "40"},
+                           {"NumeroSerie": "A1", "Sentido": "", "VelocidadeNominal": "60"}]}
+
+    @staticmethod
+    def xml(records):
+        def tags(d):
+            return "".join(f"<{k}>{v}</{k}>" for k, v in d.items() if k != "Faixas")
+        items = "".join(
+            f"<DadosAbertosMedidoresVelocidade>{tags(r)}<Faixas>"
+            + "".join(f"<Faixa>{tags(f)}</Faixa>" for f in r["Faixas"])
+            + "</Faixas><Historico><Certificado><DataValidade>01/01/2001</DataValidade></Certificado></Historico>"
+              "</DadosAbertosMedidoresVelocidade>" for r in records)
+        return f'<?xml version="1.0"?><ArrayOfDadosAbertosMedidoresVelocidade>{items}' \
+               '</ArrayOfDadosAbertosMedidoresVelocidade>'.encode()
+
+    def run_load(self, raw, answer, today=date(2027, 1, 10)):
+        """inmetro.load com o endereço de sempre fora do ar e `answer(url)` no da reserva; só SP, GO e AC."""
+        from datakit import failures
+        asked = []
+
+        def get(url, **_):
+            if "psie" not in url:
+                raise requests.ConnectionError("sem DNS", request=requests.Request("GET", url))
+            asked.append(url.split("/dados-abertos/")[1].split("/")[0])
+            return answer(url)
+
+        with mock.patch.object(failures, "_FAILURES", []), mock.patch.object(failures, "_WARNINGS", []), \
+                mock.patch.object(failures, "_STALE", {}), mock.patch.object(inmetro, "get_bytes", get), \
+                mock.patch.object(inmetro, "UF_BBOX", dict.fromkeys(("AC", "GO", "SP"))), \
+                mock.patch.object(inmetro.time, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()):
+            meters = inmetro.load(raw, today)
+            return meters, asked, sleep, failures.stale(), failures.recorded()
+
+    def copy(self, raw, uf, records, saved=datetime(2026, 12, 23, 12)):
+        path = os.path.join(raw, "inmetro", f"{uf}.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(records, f)
+        os.utime(path, (saved.timestamp(), saved.timestamp()))
+        return path
+
+    def test_the_xml_reads_like_the_json(self):
+        records = [self.record(), self.record(local="AV. BRASIL, 100")]
+        today = date(2027, 1, 10)
+        self.assertEqual(inmetro.parse(inmetro._from_xml(self.xml(records)), "SP", today),
+                         inmetro.parse(records, "SP", today))
+        for other in (b"<html><body>erro</body></html>", b"Acesso negado"):
+            with self.assertRaises(ValueError):
+                inmetro._from_xml(other)
+
+    def test_newer_data_replaces_the_copy_and_keeps_its_own_date(self):
+        with tempfile.TemporaryDirectory() as raw:
+            paths = {uf: self.copy(raw, uf, [self.record(uf=uf)]) for uf in ("AC", "GO", "SP")}
+            new = self.xml([self.record("04/08/2026"), self.record("08/01/2027", "BR 116 KM 10")])
+            meters, asked, sleep, stale, failed = self.run_load(raw, lambda url: new)
+            self.assertEqual(asked, ["SP", "AC", "GO"])                    # SP primeiro
+            self.assertEqual([c.args for c in sleep.call_args_list], [(inmetro.RESERVE_WAIT_S,)] * 2)
+            self.assertEqual((len(meters), failed), (6, []))
+            self.assertEqual({s["copy_date"] for s in stale}, {"2027-01-08"})
+            self.assertEqual(date.fromtimestamp(os.path.getmtime(paths["SP"])), date(2027, 1, 8))
+            with open(paths["SP"], encoding="utf-8") as f:
+                self.assertEqual(len(json.load(f)), 2)
+
+    def test_data_no_newer_than_the_copy_stops_at_the_first_request(self):
+        """Um espelho parado numa data velha não pode trocar a cópia nem fazê-la valer como de hoje."""
+        with tempfile.TemporaryDirectory() as raw:
+            paths = [self.copy(raw, uf, [self.record(uf=uf)]) for uf in ("AC", "GO", "SP")]
+            same = self.xml([self.record()])
+            meters, asked, sleep, stale, failed = self.run_load(raw, lambda url: same)
+            self.assertEqual((asked, sleep.call_count, len(meters), failed), (["SP"], 0, 3, []))
+            self.assertEqual({s["copy_date"] for s in stale}, {"2026-12-23"})
+            self.assertEqual({date.fromtimestamp(os.path.getmtime(p)) for p in paths}, {date(2026, 12, 23)})
+
+    def test_an_error_page_or_a_dead_reserve_leaves_everything_as_before(self):
+        def dead(url):
+            raise requests.ConnectTimeout("x")
+        for answer in (lambda url: b"<html>Erro</html>", dead):
+            with tempfile.TemporaryDirectory() as raw:
+                self.copy(raw, "GO", [self.record(uf="GO")])
+                meters, asked, _, stale, failed = self.run_load(raw, answer)
+                self.assertEqual((asked, [m.uf for m in meters]), (["SP"], ["GO"]))
+                self.assertEqual([s["source"] for s in stale], ["Inmetro GO"])
+                self.assertEqual(sorted(w.split(":")[0] for w in failed), ["Inmetro AC", "Inmetro SP"])
+
+    def test_a_recent_copy_does_not_ask_the_reserve(self):
+        with tempfile.TemporaryDirectory() as raw:
+            for uf in ("AC", "GO", "SP"):
+                self.copy(raw, uf, [self.record(uf=uf)], saved=datetime(2027, 1, 8, 12))
+            meters, asked, _, stale, _ = self.run_load(raw, lambda url: b"")
+            self.assertEqual((asked, len(meters), len(stale)), ([], 3, 3))
+
+
 class Inmetro(unittest.TestCase):
     REC = {"SiglaUf": "GO", "Municipio": "ABADIA DE GOIÁS", "LocalVerificacao": "BR 060 KM  181,000",
            "TipoMedidor": "Fixo", "DataValidade": "20/08/2027", "UltimoResultado": "Aprovado",

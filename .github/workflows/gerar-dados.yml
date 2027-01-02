@@ -174,7 +174,7 @@ jobs:
       TUNNEL_HOSTS: >-
         servicos.dnit.gov.br servicos.rbmlq.gov.br dados.antt.gov.br servicodados.ibge.gov.br
         www.to.gov.br der.se.gov.br cetrio.prefeitura.rio transito.curitiba.pr.gov.br www.gov.br www.sie.sc.gov.br
-        am.i.mullvad.net
+        psie.inmetro.gov.br am.i.mullvad.net
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Código e dados publicados

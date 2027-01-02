@@ -74,6 +74,7 @@ SOURCES = [
     ("PRF (portátil)", "página dos trechos críticos", lambda: _req("GET", prf_portable_radar.PAGE)),
     ("PRF (multas e acidentes)", "página dos dados abertos", lambda: _req("GET", prf_fines.PAGE)),
     ("Inmetro", "medidores de SP (json)", lambda: _req("GET", inmetro.URL.format(uf="SP"))),
+    ("Inmetro (reserva)", "medidores do AC no PSIE (xml)", lambda: _req("GET", inmetro.RESERVE_URL.format(uf="AC"))),
     ("DER-GO (lista)", "página com a lista de equipamentos em PDF", lambda: _req("GET", der_go.PAGE)),
     ("DER-GO (malha)", "KMZ do mapa rodoviário (HEAD)", lambda: _req("HEAD", der_go.MAP_KMZ)),
     ("Artesp", "planilha de recursos (xlsx)", lambda: _req("GET", der_sp.ARTESP_XLSX)),

@@ -623,6 +623,18 @@ perde com a fonte parada: o radar novo ou desligado depois dela.
 de registros, com medidor, e com pelo menos metade dos registros da cópia guardada. Página de bloqueio com código 200, lista vazia ou
 arquivo pela metade valem como download que falhou (usa a cópia, com aviso; sem cópia que se leia, é falha e barra a publicação).
 
+**O endereço sumiu, e há uma reserva (2027-01-02).** O domínio `rbmlq.gov.br` deixou de resolver: os servidores de nome dele não
+respondem (conferido também pelo DNS público do Google). Não é arquivo mudado de lugar; é o endereço inteiro fora. O Inmetro tem o mesmo
+dado em XML no PSIE, `https://psie.inmetro.gov.br/dados-abertos/<UF>/medidores.xml`, com os mesmos campos. Em 02/01/2027 esse endereço
+**não respondeu** do Brasil (tempo esgotado), então nada garante que ele volte a atualizar. Se responder (`sources/inmetro.py`, `_Reserve`):
+
+- só é tentado quando o endereço de sempre falha e a cópia guardada tem 3 dias ou mais;
+- só troca a cópia se traz uma verificação mais nova que a dela, e passa na mesma conferência de tamanho;
+- a cópia fica com a data dos dados, e não com a do download: um espelho parado não faz medidor velho valer como de hoje;
+- o primeiro pedido é o de SP; se falha ou não traz novidade, não há outro naquela geração;
+- entre um pedido e outro espera 120 s, por cortesia com o servidor;
+- sai pelo túnel, sem pesar na escolha do servidor da VPN.
+
 ### Placas da ANTT: o arquivo mudou, a placa de 40 e a pista marginal (2026-12-24)
 
 **O arquivo.** O KMZ das placas de velocidade sumiu do conjunto `sinalizacao` entre as gerações de 8 e 9 de dezembro. A leitura parava com

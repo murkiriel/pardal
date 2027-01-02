@@ -1028,6 +1028,9 @@ class TunnelStepNeverFailsTheJob(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             hosts = f.read().split("TUNNEL_HOSTS: >-", 1)[1].split("PYTHONUNBUFFERED", 1)[0].split()
         self.assertLessEqual(set(tunnel.CHECKS), set(hosts))
+        self.assertLessEqual(set(tunnel.SPARE_HOSTS), set(hosts))
+        from datakit.sources import inmetro
+        self.assertIn(inmetro.RESERVE_URL.split("/")[2], hosts)       # a reserva do Inmetro também sai pelo Brasil
         self.assertIn(tunnel.EXIT_HOST, hosts)
 
 

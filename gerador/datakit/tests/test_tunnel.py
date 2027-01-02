@@ -194,6 +194,24 @@ class Choice(unittest.TestCase):
             self.assertNotIn(secret, out)
 
 
+class SpareHosts(unittest.TestCase):
+    def test_a_spare_address_goes_through_the_tunnel_but_does_not_choose_the_server(self):
+        asked = {}
+
+        class Seen(Fake):
+            def addresses(self, hosts):
+                asked["routed"] = list(hosts)
+                return self.ips
+
+            def closed(self, hosts):
+                asked["checked"] = list(hosts)
+                return []
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(tunnel.up(CONF, ["www.gov.br", *tunnel.SPARE_HOSTS], Seen([A], {"conf": []})))
+        self.assertEqual(asked, {"routed": ["www.gov.br", *tunnel.SPARE_HOSTS], "checked": ["www.gov.br"]})
+
+
 class Relays(unittest.TestCase):
     def test_list_that_does_not_answer_uses_the_stored_one(self):
         with mock.patch.object(tunnel.requests, "get", side_effect=tunnel.requests.ConnectionError("fora")), \

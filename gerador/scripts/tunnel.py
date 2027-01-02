@@ -45,6 +45,8 @@ PORT = 51820
 CONNECT_S, READ_S = 8, 15
 # Sites fechados que ainda valem como "este servidor basta": sempre há um portal do governo fora do ar.
 ENOUGH_CLOSED = 1
+# Endereços reserva (a fonte principal é outra): vão pelo túnel, mas não contam na escolha do servidor.
+SPARE_HOSTS = ("psie.inmetro.gov.br",)
 # Tempo total para procurar servidor. Depois disto fica o melhor que apareceu.
 BUDGET_S = 420.0
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"}
@@ -197,7 +199,7 @@ class System:
 
 def up(conf: str, hosts: Sequence[str], system: System, clock: Callable[[], float] = time.monotonic, turn: int = 0) -> bool:
     """Deixa de pé o túnel pelo servidor que mais sites aceitam. False se nenhum saiu pelo Brasil. `turn`: ver order()."""
-    sites = [h for h in hosts if h != EXIT_HOST]
+    sites = [h for h in hosts if h != EXIT_HOST and h not in SPARE_HOSTS]
     servers, ips = system.relays(), system.addresses(hosts)
     if not ips:
         print("[túnel] nenhum dos sites resolveu o nome")
