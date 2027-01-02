@@ -235,9 +235,10 @@ e fecha a issue (job `notify`, `scripts/routine.py notify`). Disparos à mão n�
 Alerta de fonte parada: quando uma fonte cai numa cópia antiga, o build grava no `catalogo.json` do
 build (`data/dist/`, não vai para o repositório) o campo `stale`, `[{"source", "copy_date", "reason"}]`,
 junto do aviso (`failures.warn(..., copy_date=...)`). O job `generate` lê esse campo (`routine.py stale`)
-e passa ao `notify` as fontes com cópia de 3 dias ou mais (`STALE_DAYS`); com elas a issue abre ou recebe
-comentário mesmo com a geração verde, e só fecha quando não há falha nem fonte parada. As notas da
-release já traziam os avisos, mas só nos dias com release.
+e passa ao `notify` as fontes com cópia de 3 dias ou mais (`STALE_DAYS`); com elas a issue abre mesmo com a geração
+verde e só fecha quando não há falha nem fonte parada. O corpo da issue diz o que está parado hoje e desde quando, e é
+reescrito a cada geração, o que não manda aviso a ninguém; comentário novo só quando a lista muda ou a geração falha. As
+notas da release já traziam os avisos, mas só nos dias com release.
 
 **Publicação parada** (workflow `.github/workflows/vigia.yml`, `scripts/routine.py watch`, desde 24/12/2026). Os dois avisos acima
 são um job da própria geração e só falam quando ela roda. Se o workflow estiver desligado, com erro no arquivo ou sem

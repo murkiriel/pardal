@@ -21,10 +21,10 @@ o datakit/failures.py preenche junto do aviso), com a idade da cópia na data da
 só as de STALE_DAYS dias ou mais. Sem catálogo, ou sem o campo, imprime [].
 
 `notify`: issue fixa ISSUE_TITLE. Geração agendada que falhou, ou que passou mas deixou alguma fonte
-parada há STALE_DAYS dias ou mais (`--stale`, a saída do `stale`), abre a issue (ou comenta nela, se
-já estiver aberta), com a data e o link da execução e a lista das fontes; a primeira geração que passar
-sem fonte parada comenta e fecha. As notas da release já listam os avisos, mas só nos dias em que há
-release: a fonte parada precisa de um aviso que apareça todo dia.
+parada há STALE_DAYS dias ou mais (`--stale`, a saída do `stale`), abre a issue. O corpo dela diz o que
+vale agora (o que está parado e desde quando) e é reescrito a cada geração; comentário só quando a lista
+muda ou a geração falha. A primeira geração que passar sem fonte parada comenta e fecha. As notas da
+release já listam os avisos, mas só nos dias em que há release.
 
 `watch`: issue fixa WATCH_TITLE, no workflow vigia.yml, separado. O `notify` roda dentro da geração e só fala quando ela roda:
 com o workflow desligado (o GitHub faz isso sozinho no repositório público que fica IDLE_DAYS dias sem commit), com erro no
@@ -38,10 +38,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
-from typing import Callable, List, Optional, Sequence
+from datetime import date, datetime, timedelta, timezone
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 BRT = timezone(timedelta(hours=-3))   # Brasília, sem horário de verão desde 2019
 KEEP_DAYS = 90
@@ -140,7 +141,7 @@ def _open_issue(repo: str, gh: Gh, title: str = ISSUE_TITLE) -> Optional[dict]:
     `--app` filtra no GitHub, senão 30 issues alheias tirariam a do robô da página; ele só funciona junto do `--search` (sem
     ele o gh devolve uma lista vazia, visto em 28/12/2026 com o gh 2.103.3)."""
     found = json.loads(gh(["issue", "list", "--repo", repo, "--state", "open", "--app", ROBOT, "--search",
-                           f'in:title "{title}"', "--json", "number,title,updatedAt,author"]) or "[]")
+                           f'in:title "{title}"', "--json", "number,title,updatedAt,author,body"]) or "[]")
     return next((i for i in found if i.get("title") == title
                  and (i.get("author") or {}).get("login") == f"app/{ROBOT}"), None)
 
@@ -166,39 +167,120 @@ def stale_sources(catalog: dict, min_days: int = STALE_DAYS) -> List[dict]:
     return sorted(found, key=lambda e: (-e["days"], e["source"]))
 
 
-def _stale_lines(stale: Sequence[dict]) -> str:
-    return "\n".join(f"- {e['source']}: cópia de {e['copy_date']} ({e['days']} dias)"
-                     + (f" — {e['reason']}" if e.get("reason") else "") for e in stale)
+# O estado fica escondido no corpo da issue, para a geração seguinte saber o que mudou.
+_STATE_OPEN, _STATE_CLOSE = "<!-- pardal-estado: ", " -->"
+_FOOTER = ("Este texto é reescrito a cada geração. Comentário novo só quando a lista muda ou a geração falha. Esta issue é "
+           "aberta e fechada pelo workflow Gerar dados (.github/workflows/gerar-dados.yml): fecha sozinha na primeira geração "
+           "que passar sem fonte parada.")
+
+
+def _state_of(body: Optional[str]) -> Optional[dict]:
+    """O que a issue dizia ({"falhou", "fontes": [[fonte, data da cópia, motivo]]}), ou None sem estado que se leia."""
+    try:
+        state = json.loads((body or "").split(_STATE_OPEN, 1)[1].split(_STATE_CLOSE, 1)[0])
+        return {"falhou": bool(state["falhou"]), "fontes": [[str(x) for x in (s, d, r)] for s, d, r in state["fontes"]]}
+    except (IndexError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _names(sources: Sequence[str]) -> str:
+    """Os nomes numa frase; as 26 listas do Inmetro viram uma entrada só."""
+    ufs = sorted(s[len("Inmetro "):] for s in sources if re.fullmatch(r"Inmetro [A-Z]{2}", s))
+    rest = [s for s in sources if not re.fullmatch(r"Inmetro [A-Z]{2}", s)]
+    if len(ufs) == 1:
+        rest.append(f"Inmetro {ufs[0]}")
+    elif ufs:
+        rest.insert(0, f"Inmetro ({len(ufs)} estados: {', '.join(ufs)})")
+    return ", ".join(rest)
+
+
+def _cell(text: str) -> str:
+    """Texto que vem de erro e de site: sem o que quebra a tabela ou fecha o comentário escondido."""
+    return " ".join(text.split()).replace("|", "/").replace("<", "‹").replace(">", "›")
+
+
+def _table(fontes: Sequence[Sequence[str]], today: date) -> str:
+    """Uma linha por causa (mesma data de cópia e mesmo motivo), da cópia mais velha à mais nova."""
+    groups: Dict[Tuple[str, str], List[str]] = {}
+    for source, copy_date, reason in fontes:
+        groups.setdefault((copy_date, reason), []).append(source)
+    rows = ["| Fonte | Última leitura boa | Parada há | Motivo |", "|---|---|---|---|"]
+    for (copy_date, reason), sources in sorted(groups.items(), key=lambda g: (g[0][0], g[1])):
+        day = date.fromisoformat(copy_date)
+        rows.append(f"| {_cell(_names(sources))} | {day.strftime('%d/%m/%Y')} | {(today - day).days} dias "
+                    f"| {_cell(reason)} |")
+    return "\n".join(rows)
+
+
+def _body(state: dict, run_url: str, now: datetime) -> str:
+    """O corpo da issue: o que vale agora."""
+    hidden = json.dumps(state, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e")
+    fontes = state["fontes"]
+    if state["falhou"]:
+        head = f"falhou: {run_url}\nA edição anterior continua no ar."
+    elif fontes:
+        head = (f"passou, mas há fonte parada: {run_url}\nA edição sai assim mesmo, com os dados da última leitura boa "
+                "dessas fontes.")
+    else:
+        head = f"passou, sem fonte parada: {run_url}"
+    parts = [_STATE_OPEN + hidden + _STATE_CLOSE, f"A geração agendada de {_brasilia(now)} (Brasília) {head}"]
+    if fontes:
+        parts.append(_table(fontes, now.astimezone(BRT).date()))
+    parts.append(_FOOTER)
+    return "\n\n".join(parts)
+
+
+def _news(before: Optional[dict], after: dict, run_url: str, now: datetime) -> str:
+    """O comentário, que é o que avisa quem acompanha: só o que mudou. "" se nada mudou."""
+    lines = []
+    if after["falhou"]:
+        lines.append(f"A geração agendada de {_brasilia(now)} (Brasília) falhou: {run_url}")
+    elif before is None:
+        lines.append(f"Parado em {_brasilia(now)} (Brasília): {_cell(_names([s for s, _, _ in after['fontes']]))}.")
+        lines.append("Desde quando e por quê: no começo desta issue.")
+    else:
+        new, old = [s for s, _, _ in after["fontes"]], [s for s, _, _ in before["fontes"]]
+        if before["falhou"]:
+            lines.append("A geração voltou a passar.")
+        added, gone = [s for s in new if s not in old], [s for s in old if s not in new]
+        if added:
+            lines.append(f"Pararam: {_cell(_names(added))}.")
+        if gone:
+            lines.append(f"Voltaram: {_cell(_names(gone))}.")
+        if lines:
+            lines.insert(0, f"Mudou na geração de {_brasilia(now)} (Brasília): {run_url}")
+    return "\n".join(lines)
 
 
 def notify(repo: str, failed: bool, run_url: str, now: datetime, gh: Gh = real_gh,
            stale: Optional[Sequence[dict]] = None) -> str:
-    """Abre/comenta/fecha a issue de falha. `stale`: fontes paradas (stale_sources); com elas a issue abre
-    ou recebe comentário mesmo que a geração tenha passado. Devolve o que fez:
-    opened|commented|closed|nothing."""
-    when = _brasilia(now)
+    """A issue de falha. O corpo diz o que vale agora e é reescrito a cada geração (sem avisar ninguém); o comentário, que
+    avisa, sai quando a lista de fontes paradas muda ou a geração falha. `stale`: fontes paradas (stale_sources). Devolve o
+    que fez: opened|commented|updated|closed|nothing."""
     issue = _open_issue(repo, gh)
-    number = issue["number"] if issue else None
     stale = [e for e in stale or [] if e.get("days", 0) >= STALE_DAYS]   # a lista pode vir de fora: confere o limite
-    if failed or stale:
-        text = (f"A geração agendada de {when} (Brasília) falhou: {run_url}" if failed
-                else f"A geração agendada de {when} (Brasília) passou, mas há fonte parada: {run_url}")
-        if stale:
-            text += (f"\n\nFontes que usaram cópia de {STALE_DAYS} dias ou mais:\n" + _stale_lines(stale))
-        if number is None:
-            gh(["issue", "create", "--repo", repo, "--title", ISSUE_TITLE, "--body",
-                text + "\n\nEsta issue é aberta e fechada pelo workflow Gerar dados "
-                "(.github/workflows/gerar-dados.yml): fecha sozinha na primeira geração que passar "
-                "sem fonte parada."])
-            return "opened"
-        gh(["issue", "comment", str(number), "--repo", repo, "--body", text])
-        return "commented"
-    if number is None:
-        return "nothing"
-    gh(["issue", "comment", str(number), "--repo", repo, "--body",
-        f"A geração agendada de {when} (Brasília) passou, sem fonte parada: {run_url}"])
-    gh(["issue", "close", str(number), "--repo", repo])
-    return "closed"
+    before = _state_of(issue.get("body")) if issue else None
+    fontes = [[e["source"], e["copy_date"], e.get("reason") or ""] for e in stale]
+    if failed and not fontes and before:
+        fontes = before["fontes"]      # o build nem chegou a dizer: fica a última lista conhecida
+    after = {"falhou": failed, "fontes": fontes}
+    if issue is None:
+        if not failed and not fontes:
+            return "nothing"
+        gh(["issue", "create", "--repo", repo, "--title", ISSUE_TITLE, "--body", _body(after, run_url, now)])
+        return "opened"
+    number = str(issue["number"])
+    gh(["issue", "edit", number, "--repo", repo, "--body", _body(after, run_url, now)])
+    if not failed and not fontes:
+        gh(["issue", "comment", number, "--repo", repo, "--body",
+            f"A geração agendada de {_brasilia(now)} (Brasília) passou, sem fonte parada: {run_url}"])
+        gh(["issue", "close", number, "--repo", repo])
+        return "closed"
+    news = _news(before, after, run_url, now)
+    if not news:
+        return "updated"
+    gh(["issue", "comment", number, "--repo", repo, "--body", news])
+    return "commented"
 
 
 _ENDED = {"success": "passou", "failure": "falhou", "cancelled": "foi cancelada", "timed_out": "passou do tempo",

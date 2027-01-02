@@ -224,7 +224,7 @@ class NotifyStale(unittest.TestCase):
         body = create[create.index("--body") + 1]
         self.assertIn(rt.ISSUE_TITLE, create)
         self.assertIn("22/11/2026 03:30", body)
-        self.assertIn("- OSM sul: cópia de 2026-11-19 (3 dias) — baixar a versão nova falhou (HTTPError)", body)
+        self.assertIn("| OSM sul | 19/11/2026 | 3 dias | baixar a versão nova falhou (HTTPError) |", body)
         self.assertIn(self.URL, body)
 
     def test_it_comments_if_the_issue_is_already_open(self):
@@ -259,7 +259,7 @@ class NotifyStale(unittest.TestCase):
         self.assertEqual(rt.notify("x/y", True, self.URL, self.NOW, gh), "opened")
         body = gh.calls[-1][gh.calls[-1].index("--body") + 1]
         self.assertIn("falhou", body)
-        self.assertNotIn("Fontes que usaram", body)
+        self.assertNotIn("| Fonte |", body)
         gh = FakeGh({("issue", "list"): "[]"})
         self.assertEqual(rt.notify("x/y", True, self.URL, self.NOW, gh, stale=self.PARADA), "opened")
         body = gh.calls[-1][gh.calls[-1].index("--body") + 1]
@@ -280,6 +280,89 @@ class NotifyStale(unittest.TestCase):
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL, "--stale", "isto não é json"])
             rt.main(["notify", "--repo", "x/y", "--run-url", self.URL])
         self.assertEqual([kw["stale"] for _, kw in calls], [self.PARADA, [], []])
+
+
+class IssueText(unittest.TestCase):
+    """A issue diz no começo o que está parado hoje, e só comenta quando isso muda (a de 09/12/2026 passou de 600 linhas em
+    três semanas, uma lista inteira por geração, e o corpo dela seguia falando de Curitiba)."""
+    URL = "https://github.com/x/y/actions/runs/9"
+    NOW = utc("2027-01-01T16:15:00")
+    INMETRO = [_stale(f"Inmetro {uf}", "2026-12-23", 9, "download falhou (ConnectionError em servicos.rbmlq.gov.br)")
+               for uf in ("AC", "AL", "AM")]
+    ANTT = [_stale("ANTT", "2026-12-23", 9, "atualização ConnectionError em dados.antt.gov.br")]
+
+    def _open(self, body=""):
+        return FakeGh({("issue", "list"): json.dumps([issue(7, rt.ISSUE_TITLE, body=body)])})
+
+    @staticmethod
+    def _sent(gh, verb):
+        return [c[c.index("--body") + 1] for c in gh.calls if c[:2] == ["issue", verb]]
+
+    def _body_after(self, stale, body="", failed=False, now=None):
+        gh = self._open(body)
+        rt.notify("x/y", failed, self.URL, now or self.NOW, gh, stale=stale)
+        return self._sent(gh, "edit")[0], gh
+
+    def test_the_body_says_what_is_stopped_today_and_since_when(self):
+        body, _ = self._body_after(self.ANTT + self.INMETRO)
+        self.assertIn("| Inmetro (3 estados: AC, AL, AM) | 23/12/2026 | 9 dias |", body)
+        self.assertIn("| ANTT | 23/12/2026 | 9 dias |", body)
+        shown = body.split("-->", 1)[1]             # o que a pessoa lê, sem o estado escondido
+        self.assertEqual(shown.count("servicos.rbmlq.gov.br"), 1)
+        self.assertIn("01/01/2027 13:15", body)
+        self.assertIn(self.URL, body)
+
+    def test_the_same_list_the_next_day_updates_the_body_without_a_comment(self):
+        body, _ = self._body_after(self.ANTT + self.INMETRO)
+        older = [dict(e, days=10) for e in self.ANTT + self.INMETRO]
+        gh = self._open(body)
+        self.assertEqual(rt.notify("x/y", False, self.URL, utc("2027-01-02T16:15:00"), gh, stale=older), "updated")
+        self.assertIn("10 dias", self._sent(gh, "edit")[0])
+        self.assertEqual(self._sent(gh, "comment"), [])
+
+    def test_a_change_is_commented_in_a_few_lines(self):
+        body, _ = self._body_after(self.ANTT + self.INMETRO)
+        gh = self._open(body)
+        curitiba = _stale("capitais", "2026-12-28", 4)
+        self.assertEqual(rt.notify("x/y", False, self.URL, self.NOW, gh, stale=self.ANTT + [curitiba]), "commented")
+        (comment,) = self._sent(gh, "comment")
+        self.assertIn("Pararam: capitais", comment)
+        self.assertIn("Voltaram: Inmetro (3 estados: AC, AL, AM)", comment)
+        self.assertNotIn("ANTT", comment)
+        self.assertLessEqual(len(comment.splitlines()), 6)
+
+    def test_a_failure_is_always_commented_and_keeps_the_last_list(self):
+        body, _ = self._body_after(self.ANTT)
+        failed, gh = self._body_after([], body=body, failed=True)
+        self.assertIn("falhou", failed)
+        self.assertIn("| ANTT | 23/12/2026 | 9 dias |", failed)
+        self.assertIn("falhou", self._sent(gh, "comment")[0])
+        again = self._open(failed)
+        self.assertEqual(rt.notify("x/y", True, self.URL, self.NOW, again), "commented")
+        back = self._open(failed)
+        self.assertEqual(rt.notify("x/y", False, self.URL, self.NOW, back, stale=self.ANTT), "commented")
+        self.assertIn("voltou a passar", self._sent(back, "comment")[0])
+
+    def test_closing_leaves_the_body_without_the_old_list(self):
+        body, _ = self._body_after(self.ANTT)
+        gh = self._open(body)
+        self.assertEqual(rt.notify("x/y", False, self.URL, self.NOW, gh, stale=[]), "closed")
+        self.assertNotIn("| ANTT |", self._sent(gh, "edit")[0])
+
+    def test_a_reason_cannot_break_the_table_or_the_hidden_state(self):
+        hostile = [_stale("A", "2026-12-20", 12, "x | y --> <!-- z\nfim")]
+        body, _ = self._body_after(hostile)
+        self.assertEqual(body.count("-->"), 1)
+        row = next(line for line in body.splitlines() if line.startswith("| A |"))
+        self.assertEqual(row.count("|"), 5)
+        gh = self._open(body)
+        self.assertEqual(rt.notify("x/y", False, self.URL, self.NOW, gh, stale=hostile), "updated")
+
+    def test_an_unreadable_state_counts_as_a_change(self):
+        for body in ("texto antigo, sem estado", "<!-- pardal-estado: {quebrado -->", "<!-- pardal-estado: [1] -->"):
+            gh = self._open(body)
+            self.assertEqual(rt.notify("x/y", False, self.URL, self.NOW, gh, stale=self.ANTT), "commented")
+            self.assertTrue(self._sent(gh, "edit"))
 
 
 class NotifyStep(unittest.TestCase):
