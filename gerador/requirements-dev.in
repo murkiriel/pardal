@@ -3,5 +3,5 @@
 # topo do requirements.in); o -c mantém nele as mesmas versões do requirements.txt.
 -c requirements.txt
 -r requirements.in
-ruff==0.16.9
+ruff==0.17.8
 mypy==2.1.0
