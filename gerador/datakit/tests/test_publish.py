@@ -955,6 +955,20 @@ class LeastPrivilege(unittest.TestCase):
         for name in ("testes.yml", "vigia.yml"):
             self.assertNotIn("contents: write", self._workflow(name))
 
+    def test_the_seal_of_origin_comes_after_publishing_and_never_fails_the_job(self):
+        text = self._workflow("gerar-dados.yml")
+        interval, rest = text.split("\njobs:\n", 1)[1].split("\n  generate:\n", 1)
+        generate, notify = rest.split("\n  notify:\n", 1)
+        for permission in ("id-token: write", "attestations: write"):
+            self.assertEqual([part.count(permission) for part in (interval, generate, notify)], [0, 1, 0])
+        steps = generate.split("\n    steps:\n", 1)[1].split("\n      - ")
+        names = [s.strip().splitlines()[0] for s in steps]
+        seal = names.index("name: Selo de origem dos anexos")
+        self.assertGreater(seal, names.index("name: Confere e monta (publica e cria a release se for o caso)"))
+        self.assertIn("continue-on-error: true", steps[seal])
+        self.assertIn("subject-checksums: pardal/gerador/data/release/SHA256SUMS.txt", steps[seal])
+        self.assertIn("env.PUBLISH == 'true'", steps[seal])
+
     def test_no_checkout_leaves_the_token_on_the_disk(self):
         """O actions/checkout grava o token no .git/config, onde o código do job o lê; o dos testes é o de um pull request."""
         for name in ("gerar-dados.yml", "testes.yml", "vigia.yml"):
